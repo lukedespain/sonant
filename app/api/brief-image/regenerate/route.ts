@@ -3,18 +3,17 @@ import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { generateImageForBrief } from '@/app/briefs/generateImage';
 import type { Brief } from '@/app/briefs/generate';
-
-const ADMIN_USER_ID = '38ebaf6a-8f02-4e1f-a682-62039fb52756';
+import { isSiteAdmin } from '@/lib/admin';
 
 export async function POST(req: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
 
-  if (!user || user.id !== ADMIN_USER_ID) {
+  if (!isSiteAdmin(user)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
   }
 
-  const { briefId } = await req.json() as { briefId: string };
+  const { briefId, idea } = await req.json() as { briefId: string; idea?: string };
   if (!briefId) return NextResponse.json({ error: 'Missing briefId' }, { status: 400 });
 
   const admin = createAdminClient();
@@ -30,7 +29,7 @@ export async function POST(req: Request) {
   }
 
   const brief = briefRow.generated_content as Brief;
-  const imageUrl = await generateImageForBrief(brief, briefId, admin);
+  const imageUrl = await generateImageForBrief(brief, briefId, admin, idea?.trim().slice(0, 280) || undefined);
 
   if (!imageUrl) {
     return NextResponse.json({ error: 'Image generation failed' }, { status: 500 });

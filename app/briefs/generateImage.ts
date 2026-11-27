@@ -19,21 +19,24 @@ export async function attachImageIfAdmin(
 export async function generateImageForBrief(
   brief: Brief,
   briefId: string,
-  admin: SupabaseClient
+  admin: SupabaseClient,
+  idea?: string
 ): Promise<string | null> {
-  return generateAndUpload(brief, `briefs/${briefId}/${Date.now()}.jpg`, admin);
+  return generateAndUpload(brief, `briefs/${briefId}/${Date.now()}.jpg`, admin, idea);
 }
 
 async function generateAndUpload(
   brief: Brief,
   storagePath: string,
-  admin: SupabaseClient
+  admin: SupabaseClient,
+  idea?: string
 ): Promise<string | null> {
   const falKey = process.env.FAL_API_KEY;
   if (!falKey) { console.error('FAL_API_KEY not set'); return null; }
 
   try {
-    const scene = (brief.story ?? brief.codename ?? 'a music composition scene').slice(0, 280);
+    // An admin's note on what to show replaces the scene drawn from the brief.
+    const scene = (idea || brief.story || brief.codename || 'a music composition scene').slice(0, 280);
     const modeLabel = brief.mode === 'film' ? 'film scene' : brief.mode === 'games' ? 'game world' : 'brand visual';
     const toneClause = [brief.genrePalette, brief.emotionalArc?.slice(0, 80)].filter(Boolean).join(', ');
     const contextLine = toneClause ? `${modeLabel} with ${toneClause} tone, ` : `${modeLabel}, `;

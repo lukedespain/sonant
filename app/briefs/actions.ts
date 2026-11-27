@@ -239,8 +239,7 @@ export async function setDiscoPlaylistId(briefId: string, playlistId: string) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
 
-  const ADMIN_USER_ID = '38ebaf6a-8f02-4e1f-a682-62039fb52756';
-  if (!user || user.id !== ADMIN_USER_ID) return { error: 'Not authorized.' };
+  if (!isSiteAdmin(user)) return { error: 'Not authorized.' };
 
   const admin = createAdminClient();
   const { error } = await admin

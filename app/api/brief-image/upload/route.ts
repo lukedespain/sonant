@@ -2,14 +2,14 @@ import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { revalidatePath } from 'next/cache';
+import { isSiteAdmin } from '@/lib/admin';
 
-const ADMIN_USER_ID = '38ebaf6a-8f02-4e1f-a682-62039fb52756';
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10 MB
 
 export async function POST(req: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user || user.id !== ADMIN_USER_ID) {
+  if (!isSiteAdmin(user)) {
     return NextResponse.json({ error: 'Not authorized' }, { status: 403 });
   }
 
