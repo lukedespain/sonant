@@ -5,15 +5,18 @@ import Link from 'next/link';
 import { StatusPill } from '@/components/ui';
 import HomeStarButton from '@/components/HomeStarButton';
 import FilterMenu from '@/components/FilterMenu';
+import BriefArt from '@/components/BriefArt';
 import { composerStatus } from '@/lib/submission-status';
 import { norm, titleCase } from '@/lib/sound';
-import { IconArrowUpRight, IconBriefs, IconClose, IconSearch } from '@/components/shell/icons';
+import { IconArrowUpRight, IconClose, IconSearch } from '@/components/shell/icons';
 
 export type BriefCard = {
   id: string;
   title: string;
   logline: string;
   imageUrl: string | null;
+  /** Genre and mood words that colour the generated artwork. */
+  artText?: string;
   mode: string;
   genres: string[];
   moods?: string[];
@@ -67,21 +70,12 @@ function Cover({ brief, className = '', admin = false }: { brief: BriefCard; cla
           <HomeStarButton briefId={brief.id} featured={!!brief.featured} />
         </div>
       )}
-      {brief.imageUrl ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={brief.imageUrl}
-          alt=""
-          loading="lazy"
-          className={`absolute inset-0 w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04] ${
-            brief.closed ? 'grayscale opacity-50' : ''
-          }`}
-        />
-      ) : (
-        <div className="absolute inset-0 flex items-center justify-center text-[var(--text-dimmer)]">
-          <IconBriefs size={28} />
-        </div>
-      )}
+      <BriefArt
+        seed={brief.id}
+        text={brief.artText}
+        closed={brief.closed}
+        className="transition-transform duration-700 ease-out group-hover:scale-[1.06]"
+      />
     </div>
   );
 }
@@ -169,10 +163,7 @@ function Row({ brief }: { brief: BriefCard }) {
       className="row-hover grid grid-cols-[56px_minmax(0,1fr)_auto] md:grid-cols-[56px_minmax(0,1fr)_minmax(0,260px)_110px] gap-4 items-center px-4 py-3"
     >
       <span className="relative block w-14 h-10 rounded-lg overflow-hidden bg-[var(--bg-elevated)]">
-        {brief.imageUrl && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={brief.imageUrl} alt="" className="absolute inset-0 w-full h-full object-cover" />
-        )}
+        <BriefArt seed={brief.id} text={brief.artText} size="sm" closed={brief.closed} />
       </span>
       <span className="text-[14px] font-medium truncate">{brief.title}</span>
       <span className="hidden md:block">

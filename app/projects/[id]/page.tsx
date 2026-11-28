@@ -17,8 +17,7 @@ import BriefDocument, { type Brief } from '@/components/BriefDocument';
 import SubmitTrackModal from '@/components/SubmitTrackModal';
 import { AdminMenu, DownloadBriefButton } from '@/components/BriefActions';
 import CloseBriefButton from '@/components/CloseBriefButton';
-import RegenerateImageButton from '@/components/RegenerateImageButton';
-import BriefImageUpload from '@/components/BriefImageUpload';
+import BriefArt from '@/components/BriefArt';
 import DeleteBriefButton from '@/components/DeleteBriefButton';
 import VersionList from '@/components/projects/VersionList';
 import ProjectThread from '@/components/projects/ProjectThread';
@@ -151,8 +150,6 @@ export default async function ProjectPage({
         {isAdmin && (
           <AdminMenu>
             <CloseBriefButton briefId={id} closed={!!brief.closedAt} />
-            <RegenerateImageButton briefId={id} />
-            <BriefImageUpload briefId={id} hasImage={!!brief.imageUrl} />
             <DeleteBriefButton briefId={id} redirectPath="/projects" />
           </AdminMenu>
         )}
@@ -160,10 +157,9 @@ export default async function ProjectPage({
 
       <header className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-8">
         <div className="flex items-start gap-5 min-w-0">
-          {project.imageUrl && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={project.imageUrl} alt="" className="hidden sm:block w-20 h-20 rounded-2xl object-cover shrink-0" />
-          )}
+          <span className="hidden sm:block relative w-20 h-20 rounded-2xl overflow-hidden shrink-0">
+            <BriefArt seed={project.id} text={project.artText} closed={project.closed} />
+          </span>
           <div className="min-w-0">
             <div className="flex items-center gap-2 mb-2">
               <span className="text-[13px] text-[var(--text-muted)]">Client project{project.client ? ` · ${project.client}` : ''}</span>
@@ -193,7 +189,7 @@ export default async function ProjectPage({
 
       {view === 'brief' && (
         <div className="max-w-[920px]">
-          <BriefDocument brief={brief} />
+          <BriefDocument brief={brief} artSeed={id} />
         </div>
       )}
 

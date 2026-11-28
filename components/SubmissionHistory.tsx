@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { EmptyState, StatusPill, btn } from '@/components/ui';
+import BriefArt from '@/components/BriefArt';
 import {
   IconBriefs,
   IconCheck,
@@ -18,6 +19,7 @@ export type SubmissionItem = {
   briefId: string;
   briefCodename: string;
   briefImage?: string | null;
+  briefArtText?: string;
   trackName?: string | null;
   briefType?: string;
   delivery?: 'upload' | 'disco';
@@ -53,12 +55,7 @@ function Artwork({ sub, size = 40 }: { sub: SubmissionItem; size?: number }) {
       className="relative shrink-0 rounded-lg overflow-hidden bg-[var(--bg-elevated)] border border-[var(--border-card)] flex items-center justify-center text-[var(--text-dim)]"
       style={{ width: size, height: size }}
     >
-      {sub.briefImage ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={sub.briefImage} alt="" className="absolute inset-0 w-full h-full object-cover" />
-      ) : (
-        <IconWaveform size={Math.round(size * 0.4)} />
-      )}
+      <BriefArt seed={sub.briefId} text={sub.briefArtText} size="sm" />
     </span>
   );
 }

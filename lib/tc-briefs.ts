@@ -2,6 +2,7 @@ import type { createAdminClient } from '@/lib/supabase/admin';
 import { ADMIN_USER_ID } from '@/lib/admin-ids';
 import { catalogPartnerFromBrief } from '@/lib/partners';
 import type { BriefCard } from '@/components/BriefGrid';
+import { briefArtText } from '@/lib/brief-art';
 
 type AdminClient = ReturnType<typeof createAdminClient>;
 
@@ -42,6 +43,7 @@ function toCard(row: Row, closed = false): BriefCard {
     title: c.projectTitle || c.codename || 'Untitled',
     logline: c.logline || c.project || '',
     imageUrl: c.imageUrl ?? null,
+    artText: briefArtText(c),
     mode: row.mode ?? '',
     genres: row.genres ?? [],
     moods: row.moods ?? [],

@@ -2,6 +2,8 @@ import React from 'react';
 import { catalogPartnerFromBrief } from '@/lib/partners';
 import ThoughtCollectiveMark from '@/components/ThoughtCollectiveMark';
 import { youtubeSearchUrlForTrack } from '@/lib/youtube-search';
+import BriefArt from '@/components/BriefArt';
+import { briefArtText } from '@/lib/brief-art';
 
 export interface Reference {
   track: string;
@@ -89,7 +91,16 @@ function Spec({ label, value }: { label: string; value?: string }) {
   );
 }
 
-export default function BriefDocument({ brief, isFeatured = false }: { brief: Brief; isFeatured?: boolean }) {
+export default function BriefDocument({
+  brief,
+  isFeatured = false,
+  artSeed,
+}: {
+  brief: Brief;
+  isFeatured?: boolean;
+  /** The brief's id. When set, the generated artwork replaces the stored image. */
+  artSeed?: string;
+}) {
   const partner = catalogPartnerFromBrief(brief);
   const isClient = brief.kind === 'client';
   const kindLabel = briefKindLabel(brief, isFeatured);
@@ -149,9 +160,15 @@ export default function BriefDocument({ brief, isFeatured = false }: { brief: Br
           ))}
       </dl>
 
-      {brief.imageUrl && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={brief.imageUrl} alt="" className="w-full aspect-[16/9] md:aspect-[2/1] object-cover mb-6 rounded-2xl print:rounded-none" style={{ display: 'block' }} />
+      {artSeed ? (
+        <div className="relative w-full aspect-[16/9] md:aspect-[2/1] mb-6 rounded-2xl overflow-hidden print:rounded-none [print-color-adjust:exact]">
+          <BriefArt seed={artSeed} text={briefArtText(brief)} size="lg" />
+        </div>
+      ) : (
+        brief.imageUrl && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={brief.imageUrl} alt="" className="w-full aspect-[16/9] md:aspect-[2/1] object-cover mb-6 rounded-2xl print:rounded-none" style={{ display: 'block' }} />
+        )
       )}
 
       {brief.references.length > 0 && (

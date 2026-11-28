@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { isBriefClosed } from '@/lib/brief-status';
 import { readTrackTags } from '@/lib/track-tags';
 import { SUBMISSION_BUCKET } from '@/lib/audio-upload';
+import { briefArtText } from '@/lib/brief-art';
 
 /**
  * Client projects are client briefs (brief_type 'client') that admins send to
@@ -36,6 +37,7 @@ export type ProjectSummary = {
   client: string;
   logline: string;
   imageUrl: string | null;
+  artText: string;
   deadline: string | null;
   demoFee: string | null;
   winFee: string | null;
@@ -78,6 +80,7 @@ export function toProjectSummary(row: BriefRow): ProjectSummary {
     client: str(c.client) ?? '',
     logline: str(c.logline) ?? str(c.ask) ?? str(c.project) ?? '',
     imageUrl: str(c.imageUrl),
+    artText: briefArtText(c),
     deadline: str(c.deadline),
     demoFee: str(c.demoFee),
     winFee: str(c.winFee),

@@ -17,6 +17,7 @@ import { submissionFileName } from '@/lib/submission-files';
 import DashboardView from './DashboardView';
 import { GENRE_OPTIONS, MOOD_OPTIONS, mergeOptions, readSound } from '@/lib/sound';
 import type { Offer } from './OfferCard';
+import { briefArtText } from '@/lib/brief-art';
 
 export default async function DashboardPage({
   searchParams,
@@ -60,7 +61,12 @@ export default async function DashboardPage({
       const content = b.generated_content as { codename?: string; projectTitle?: string; imageUrl?: string } | null;
       return [
         b.id,
-        { name: content?.projectTitle || content?.codename || 'Untitled', kind: classifyBrief(b), image: content?.imageUrl ?? null },
+        {
+          name: content?.projectTitle || content?.codename || 'Untitled',
+          kind: classifyBrief(b),
+          image: content?.imageUrl ?? null,
+          art: briefArtText(content),
+        },
       ];
     })
   );
@@ -71,6 +77,7 @@ export default async function DashboardPage({
     briefId: s.brief_id as string,
     briefCodename: briefMap[s.brief_id as string]?.name ?? 'Untitled',
     briefImage: briefMap[s.brief_id as string]?.image ?? null,
+    briefArtText: briefMap[s.brief_id as string]?.art,
     needsSignature: s.status === 'accepted' && !!handoffs[s.id as string] && !handoffs[s.id as string].agreedAt,
     trackName: fileNames[s.id as string] ?? null,
     briefType: briefMap[s.brief_id as string]?.kind ?? 'catalog',

@@ -17,8 +17,6 @@ import CommunityTracksSection from '@/components/CommunityTracksSection';
 import BriefPanel, { BriefPrimaryAction, type BriefPanelProps } from '@/components/BriefPanel';
 import { composerStatus } from '@/lib/submission-status';
 import { readHandoffs, readRights, validateRights } from '@/lib/handoff';
-import BriefImageUpload from '@/components/BriefImageUpload';
-import RegenerateImageButton from '@/components/RegenerateImageButton';
 import AnnounceBriefButton from '@/components/AnnounceBriefButton';
 import CloseBriefButton from '@/components/CloseBriefButton';
 import HomeStarButton from '@/components/HomeStarButton';
@@ -202,8 +200,6 @@ export default async function BrowseBriefPage({ params }: PageProps) {
               {isClientBrief && <CloseBriefButton briefId={briefRow.id} closed={!!brief.closedAt} />}
               {isFeatured && <HomeStarButton briefId={briefRow.id} featured={!!brief.homeFeatured} variant="menu" />}
               <SunoPromptModal brief={brief} />
-              <RegenerateImageButton briefId={briefRow.id} />
-              <BriefImageUpload briefId={briefRow.id} hasImage={!!brief.imageUrl} />
               {isFeatured && <MoveToPracticeButton briefId={briefRow.id} />}
               <DeleteBriefButton briefId={briefRow.id} redirectPath="/briefs" canMoveToPractice={isFeatured} />
             </AdminMenu>
@@ -234,7 +230,7 @@ export default async function BrowseBriefPage({ params }: PageProps) {
             </div>
           )}
 
-          <BriefDocument brief={brief} isFeatured={isFeatured} />
+          <BriefDocument brief={brief} isFeatured={isFeatured} artSeed={briefRow.id} />
 
           <div className="no-print xl:hidden mt-12">
             <BriefPanel {...panel} />

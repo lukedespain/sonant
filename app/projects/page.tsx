@@ -7,6 +7,7 @@ import { composerHasClientAccess } from '@/lib/verification';
 import { loadProjects, readThread, unreadFor, type ProjectSummary } from '@/lib/projects';
 import { composerStatus } from '@/lib/submission-status';
 import { AppHeader, AppPage, StatusPill, btn, type Tone } from '@/components/ui';
+import BriefArt from '@/components/BriefArt';
 import { IconLock, IconMessage, IconPlus, IconStar, IconWaveform } from '@/components/shell/icons';
 
 type Activity = { versions: number; latest: { label: string; tone: Tone } | null; unread: number };
@@ -18,10 +19,7 @@ function ProjectRow({ project, activity, admin }: { project: ProjectSummary; act
       className="group grid grid-cols-[72px_minmax(0,1fr)] md:grid-cols-[96px_minmax(0,1fr)_auto] gap-4 md:gap-6 items-center rounded-2xl border border-[var(--border-card)] bg-[var(--bg-card)] p-3 md:p-4 transition-colors hover:border-[var(--border-hover)]"
     >
       <span className="relative block aspect-square rounded-xl overflow-hidden bg-[var(--bg-elevated)]">
-        {project.imageUrl && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={project.imageUrl} alt="" className={`absolute inset-0 w-full h-full object-cover ${project.closed ? 'grayscale opacity-50' : ''}`} />
-        )}
+        <BriefArt seed={project.id} text={project.artText} closed={project.closed} />
       </span>
       <span className="min-w-0">
         <span className="flex items-center gap-2 flex-wrap">
