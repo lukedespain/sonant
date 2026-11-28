@@ -12,19 +12,6 @@ import BriefPdf, { TC_MARK_PATH } from '@/lib/pdf/BriefPdf';
 
 export const runtime = 'nodejs';
 
-async function loadImage(url: string | undefined): Promise<Buffer | null> {
-  if (!url) return null;
-  try {
-    const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
-    const type = res.headers.get('content-type') ?? '';
-    // react-pdf only embeds JPEG and PNG.
-    if (!res.ok || !/image\/(jpeg|jpg|png)/.test(type)) return null;
-    return Buffer.from(await res.arrayBuffer());
-  } catch {
-    return null;
-  }
-}
-
 function fileName(title: string) {
   const clean = title.replace(/[^\w\s&-]+/g, '').replace(/\s+/g, ' ').trim().slice(0, 80) || 'Brief';
   return `Thought Collective - ${clean}.pdf`;
@@ -52,10 +39,9 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   const partner = kind === 'catalog' ? catalogPartnerFromBrief(brief) ?? CATALOG_PARTNERS['thought-collective'] : null;
   const kindLabel = briefKindLabel(brief, kind === 'catalog');
 
-  const [image, mark] = await Promise.all([
-    loadImage(brief.imageUrl),
-    readFile(TC_MARK_PATH).catch(() => null),
-  ]);
+  // The portal shows generated artwork instead of stored images, so the PDF goes without one.
+  const image = null;
+  const mark = await readFile(TC_MARK_PATH).catch(() => null);
   const pdf = await renderToBuffer(
     createElement(BriefPdf, { brief, partner, kindLabel, image, mark }) as Parameters<typeof renderToBuffer>[0],
   );
