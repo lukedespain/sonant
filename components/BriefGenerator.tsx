@@ -245,7 +245,7 @@ export default function BriefGenerator({
               <IconSpark size={15} /> {loading ? 'Writing…' : generated ? 'Generate another' : 'Generate brief'}
             </button>
           ) : (
-            <Link href="/signup?redirect=/practice" className={btn('primary', 'lg')}>
+            <Link href="/signup?redirect=/practice/new" className={btn('primary', 'lg')}>
               Sign up to generate
             </Link>
           )}
@@ -279,7 +279,7 @@ export default function BriefGenerator({
                   <span className="text-[var(--positive)]">
                     <IconCheck size={14} />
                   </span>
-                  Saved to your practice briefs below.
+                  Saved to your practice briefs.
                 </>
               ) : saved.state === 'error' ? (
                 <span className="text-[var(--signal)]">Could not save this one. It is still here to read.</span>

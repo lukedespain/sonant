@@ -148,6 +148,23 @@ export function readMemberships(appMeta: unknown): Record<string, Membership> {
   return out;
 }
 
+/** Houses a composer hid: out of their requests list and alerts. */
+export function readHiddenHouses(appMeta: unknown): string[] {
+  const raw = (appMeta as { hiddenHouses?: unknown } | null | undefined)?.hiddenHouses;
+  return Array.isArray(raw) ? raw.filter((s): s is string => typeof s === 'string' && !!houseBySlug(s)) : [];
+}
+
+/**
+ * The house names a composer's requests list shows by default: the houses
+ * they added, or every house when they have added none, minus hidden ones.
+ */
+export function defaultHouseNames(appMeta: unknown): string[] {
+  const hidden = new Set(readHiddenHouses(appMeta));
+  const added = joinedHouses(appMeta).filter((h) => h.join !== 'everyone');
+  const base = added.length ? added : JOINABLE_HOUSES;
+  return base.filter((h) => !hidden.has(h.slug)).map((h) => h.name);
+}
+
 /** Sonant first, then the houses this composer has added. */
 export function joinedHouses(appMeta: unknown): House[] {
   const m = readMemberships(appMeta);

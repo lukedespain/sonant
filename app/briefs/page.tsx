@@ -8,8 +8,11 @@ import { loadCatalogueBriefs } from '@/lib/tc-briefs';
 import { AppHeader, AppPage, btn } from '@/components/ui';
 import BriefGrid, { type BriefCard } from '@/components/BriefGrid';
 import { IconPlus } from '@/components/shell/icons';
+import Segmented from '@/components/Segmented';
+import { defaultHouseNames, readHiddenHouses } from '@/lib/houses';
 
-export default async function BriefsPage() {
+export default async function BriefsPage({ searchParams }: { searchParams: Promise<{ houses?: string }> }) {
+  const showAll = (await searchParams).houses === 'all';
   const admin = createAdminClient();
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -40,6 +43,11 @@ export default async function BriefsPage() {
   const withStatus = (list: BriefCard[]) =>
     list.map((b) => ({ ...b, submission: byBrief.get(b.id) ?? null, fit: sound ? soundMatches(sound, b) : [] }));
 
+  // Your houses by default: the ones you added, minus any you hid.
+  const yours = user ? new Set(defaultHouseNames(user.app_metadata)) : null;
+  const scoped = yours && !showAll ? houseBriefs.filter((b) => b.house && yours.has(b.house)) : houseBriefs;
+  const hiddenCount = user ? readHiddenHouses(user.app_metadata).length : 0;
+
   return (
     <AppPage>
       <AppHeader
@@ -62,7 +70,31 @@ export default async function BriefsPage() {
         }
       />
 
-      <BriefGrid briefs={withStatus(houseBriefs)} feature filters admin={isAdmin} sound={sound} />
+      {yours && (
+        <div className="flex flex-wrap items-center gap-3 mb-6">
+          <Segmented
+            className=""
+            items={[
+              { href: '/briefs', label: 'Your houses', active: !showAll },
+              { href: '/briefs?houses=all', label: 'All houses', active: showAll },
+            ]}
+          />
+          {hiddenCount > 0 && !showAll && (
+            <Link href="/houses" className="text-[13px] text-[var(--text-dim)] hover:text-[var(--text-primary)]">
+              {hiddenCount} hidden {hiddenCount === 1 ? 'house' : 'houses'}
+            </Link>
+          )}
+        </div>
+      )}
+
+      <BriefGrid
+        briefs={withStatus(scoped)}
+        feature
+        filters
+        admin={isAdmin}
+        sound={sound}
+        emptyText={showAll ? undefined : 'No open requests from your houses. Try All houses, or add more on Find houses.'}
+      />
     </AppPage>
   );
 }

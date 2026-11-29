@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
-import { houseBySlug, readMemberships } from '@/lib/houses';
+import { houseBySlug, readHiddenHouses, readMemberships } from '@/lib/houses';
 import { cleanRequestName, withHouseRequest } from '@/lib/house-requests';
 import { getOrCreateReferralCode, resolveReferrerId } from '@/lib/referral-codes';
 import { sendHouseInquiryEmail } from '@/lib/email';
@@ -28,15 +28,43 @@ export async function setHouseMembership(slug: string, join: boolean): Promise<{
   const { data } = await admin.auth.admin.getUserById(user.id);
   const meta = (data.user?.app_metadata ?? {}) as Record<string, unknown>;
   const houses = { ...readMemberships(meta) };
+  // Adding a house un-hides it.
+  const hiddenHouses = readHiddenHouses(meta).filter((s) => !(join && s === house.slug));
   if (join) {
     houses[house.slug] = { status: house.join === 'request' ? 'pending' : 'joined', at: new Date().toISOString() };
   } else {
     delete houses[house.slug];
   }
-  const { error } = await admin.auth.admin.updateUserById(user.id, { app_metadata: { ...meta, houses } });
+  const { error } = await admin.auth.admin.updateUserById(user.id, { app_metadata: { ...meta, houses, hiddenHouses } });
   if (error) return { error: 'Could not save that. Try again.' };
   revalidatePath('/', 'layout');
   return { status: houses[house.slug]?.status ?? null };
+}
+
+/** Hide a house from your requests and alerts, or show it again. Hiding also removes it from your houses. */
+export async function setHouseHidden(slug: string, hidden: boolean): Promise<{ error?: string }> {
+  const user = await signedInUser();
+  if (!user) return { error: 'Sign in first.' };
+  const house = houseBySlug(slug);
+  if (!house || house.join === 'everyone') return { error: 'That house is not on Sonant.' };
+
+  const admin = createAdminClient();
+  const { data } = await admin.auth.admin.getUserById(user.id);
+  const meta = (data.user?.app_metadata ?? {}) as Record<string, unknown>;
+  const houses = { ...readMemberships(meta) };
+  const set = new Set(readHiddenHouses(meta));
+  if (hidden) {
+    set.add(house.slug);
+    delete houses[house.slug];
+  } else {
+    set.delete(house.slug);
+  }
+  const { error } = await admin.auth.admin.updateUserById(user.id, {
+    app_metadata: { ...meta, houses, hiddenHouses: [...set] },
+  });
+  if (error) return { error: 'Could not save that. Try again.' };
+  revalidatePath('/', 'layout');
+  return {};
 }
 
 /** A composer asks for a house Sonant does not have yet. */

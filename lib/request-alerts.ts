@@ -1,6 +1,6 @@
 import type { createAdminClient } from '@/lib/supabase/admin';
 import { isSiteAdmin } from '@/lib/admin';
-import { houseForBrief } from '@/lib/houses';
+import { houseForBrief, readHiddenHouses } from '@/lib/houses';
 import { addNotification } from '@/lib/notifications';
 import { sendRequestMatchEmail } from '@/lib/email';
 import { siteUrl } from '@/lib/site-url';
@@ -19,7 +19,8 @@ export async function alertMatchingTracks(admin: AdminClient, briefId: string): 
   const tags = { genres: (brief.genres as string[] | null) ?? [], moods: (brief.moods as string[] | null) ?? [] };
   const c = (brief.generated_content ?? {}) as { projectTitle?: string; codename?: string };
   const title = c.projectTitle || c.codename || 'A new request';
-  const house = houseForBrief(brief.generated_content).name;
+  const houseRecord = houseForBrief(brief.generated_content);
+  const house = houseRecord.name;
   const url = `${siteUrl()}/briefs/${briefId}`;
 
   let alerted = 0;
@@ -32,6 +33,8 @@ export async function alertMatchingTracks(admin: AdminClient, briefId: string): 
     if (fits.length === 0) continue;
     const { data: u } = await admin.auth.admin.getUserById(userId);
     if (!u.user || isSiteAdmin(u.user)) continue;
+    // They hid this house: no alerts from it.
+    if (readHiddenHouses(u.user.app_metadata).includes(houseRecord.slug)) continue;
 
     const names = fits.map((t) => t.title);
     try {

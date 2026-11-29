@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
-import { HOUSES, readMemberships } from '@/lib/houses';
+import { HOUSES, readHiddenHouses, readMemberships } from '@/lib/houses';
 import { loadCatalogueBriefs, loadPracticeBriefs } from '@/lib/tc-briefs';
 import { loadRequestSuggestions, readHouseRequests } from '@/lib/house-requests';
 import HouseCard from '@/components/houses/HouseCard';
@@ -30,12 +30,13 @@ export default async function HousesPage() {
     if (slug) counts[slug] = (counts[slug] ?? 0) + 1;
   }
   const memberships = readMemberships(user?.app_metadata);
+  const hidden = new Set(readHiddenHouses(user?.app_metadata));
 
   return (
     <AppPage>
       <AppHeader
         title="Find houses"
-        description="Music houses and libraries with briefs on Sonant. Add one to see its requests on your home page."
+        description="Music houses and libraries on Sonant. Add the ones you write for. Hide one to take it out of your requests and alerts."
       />
 
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -46,6 +47,7 @@ export default async function HousesPage() {
             briefCount={counts[house.slug] ?? 0}
             status={memberships[house.slug]?.status ?? null}
             signedIn={!!user}
+            hidden={hidden.has(house.slug)}
           />
         ))}
       </div>

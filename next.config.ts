@@ -22,7 +22,7 @@ const nextConfig: NextConfig = {
       { source: '/catalogs', destination: '/houses', permanent: false },
       { source: '/catalog', destination: '/houses', permanent: false },
       { source: '/community', destination: '/practice', permanent: false },
-      { source: '/generator', destination: '/practice', permanent: false },
+      { source: '/generator', destination: '/practice/new', permanent: false },
       { source: '/thought-collective', destination: '/thoughtcollective', permanent: false },
       { source: '/royalties', destination: '/', permanent: false },
     ];

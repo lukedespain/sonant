@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { loadCatalogueBriefs, loadPracticeBriefs } from '@/lib/tc-briefs';
-import { HOUSES, JOINABLE_HOUSES, joinedHouses, readMemberships } from '@/lib/houses';
+import { HOUSES, JOINABLE_HOUSES, defaultHouseNames, joinedHouses, readMemberships } from '@/lib/houses';
 import { readRights, validateRights } from '@/lib/handoff';
 import { readSound, soundMatches } from '@/lib/sound';
 import { countAcceptedCatalogSubmissions, isVerifiedComposer, readVerifiedOverride } from '@/lib/verification';
@@ -48,7 +48,8 @@ export default async function HomePage() {
   // Briefs from the houses you added, or every house when you have none yet.
   const memberships = readMemberships(user?.app_metadata);
   const mine = joinedHouses(user?.app_metadata).filter((h) => h.join !== 'everyone');
-  const fromHouses = mine.length ? catalog.filter((b) => mine.some((h) => h.name === b.house)) : catalog;
+  const shown = new Set(defaultHouseNames(user?.app_metadata));
+  const fromHouses = catalog.filter((b) => b.house && shown.has(b.house));
   const scored = fromHouses.map((b) => ({ ...b, fit: sound ? soundMatches(sound, b) : [] }));
   const hasSound = !!sound && sound.genres.length + sound.moods.length > 0;
   const picks = (hasSound ? [...scored].sort((a, b) => b.fit.length - a.fit.length) : scored).slice(0, 3);
@@ -73,7 +74,7 @@ export default async function HomePage() {
         </p>
         <div className="mt-8 flex flex-wrap gap-2">
           {user ? (
-            <Link href="/practice" className={btn('primary', 'lg')}>
+            <Link href="/practice/new" className={btn('primary', 'lg')}>
               <IconSpark size={15} /> Generate a practice brief
             </Link>
           ) : (
