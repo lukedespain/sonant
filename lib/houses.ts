@@ -28,7 +28,7 @@ export type House = {
   deal: { label: string; value: string }[];
 };
 
-export const BLURB_MAX = 80;
+export const BLURB_MAX = 56;
 
 export const SONANT_HOUSE: House = {
   slug: 'sonant',
@@ -37,7 +37,7 @@ export const SONANT_HOUSE: House = {
   mark: 'sonant',
   site: null,
   where: 'Everyone',
-  blurb: 'Practice briefs and the generator. Every composer starts here.',
+  blurb: 'Practice briefs and the generator. Everyone is in.',
   about:
     'Practice writing to spec before it counts. Generate a brief for any brand, film, or game scene, or pick one from the practice list. The tracks are yours to keep, release, or pitch.',
   focus: 'Practice',
@@ -59,7 +59,7 @@ export const HOUSES: House[] = [
     mark: 'thought-collective',
     site: THOUGHT_COLLECTIVE_SITE,
     where: 'London',
-    blurb: 'Music and sound for brands. Briefs built from what agencies ask for.',
+    blurb: 'Music for brands, built from what agencies ask for.',
     about:
       'A London music and sound company making music for brands, film, and TV. Their briefs come from what agencies and brands keep asking for, and accepted tracks get pitched to them directly.',
     focus: 'Brand, film, TV',

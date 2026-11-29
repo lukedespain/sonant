@@ -18,7 +18,7 @@ type Props = { params: Promise<{ house: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const house = houseBySlug((await params).house);
   if (!house) return {};
-  return { title: `${house.name} · Sonant`, description: house.blurb };
+  return { title: house.join === 'everyone' ? 'Practice · Sonant' : `${house.name} · Sonant`, description: house.blurb };
 }
 
 export default async function HousePage({ params }: Props) {
