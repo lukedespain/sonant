@@ -9,11 +9,13 @@ function Row({
   options,
   selected,
   onChange,
+  strike,
 }: {
   label: string;
   options: string[];
   selected: string[];
   onChange: (next: string[]) => void;
+  strike: boolean;
 }) {
   const [draft, setDraft] = useState('');
   const all = [...options, ...selected.filter((s) => !options.some((o) => o.toLowerCase() === s.toLowerCase()))];
@@ -40,7 +42,7 @@ function Row({
               className={`h-7 px-2.5 text-[13px] rounded-full border transition-colors ${
                 on
                   ? 'bg-[var(--text-primary)] text-[var(--bg-base)] border-[var(--text-primary)]'
-                  : 'border-[var(--border-subtle)] text-[var(--text-muted)] line-through decoration-[var(--text-dimmer)] hover:border-[var(--text-primary)]'
+                  : `border-[var(--border-subtle)] text-[var(--text-muted)] hover:border-[var(--text-primary)] hover:text-[var(--text-primary)] ${strike ? 'line-through decoration-[var(--text-dimmer)]' : ''}`
               }`}
             >
               {tag}
@@ -72,16 +74,19 @@ export default function TagPicker({
   moodOptions,
   value,
   onChange,
+  strike = true,
 }: {
   genreOptions: string[];
   moodOptions: string[];
   value: Tags;
   onChange: (next: Tags) => void;
+  /** Cross out unpicked tags. Off when picking from a long open list. */
+  strike?: boolean;
 }) {
   return (
     <div className="space-y-3">
-      <Row label="Genre" options={genreOptions} selected={value.genres} onChange={(genres) => onChange({ ...value, genres })} />
-      <Row label="Mood" options={moodOptions} selected={value.moods} onChange={(moods) => onChange({ ...value, moods })} />
+      <Row label="Genre" options={genreOptions} selected={value.genres} onChange={(genres) => onChange({ ...value, genres })} strike={strike} />
+      <Row label="Mood" options={moodOptions} selected={value.moods} onChange={(moods) => onChange({ ...value, moods })} strike={strike} />
     </div>
   );
 }

@@ -77,12 +77,13 @@ export default function UploadTrackButton({ className }: { className?: string })
           title="Upload a track"
           subtitle="It stays private in My music until you send it to a request."
           locked={busy}
+          wide
           onClose={() => {
             setOpen(false);
             reset();
           }}
           footer={
-            <div className="flex items-center justify-between gap-3 w-full">
+            <div className="flex items-center justify-between gap-3 w-full pt-4 border-t border-[var(--border-base)]">
               <span className="text-[12px] text-[var(--text-dim)]">
                 {busy ? `Uploading ${progress}%` : 'Tags decide which requests it fits.'}
               </span>
@@ -92,7 +93,7 @@ export default function UploadTrackButton({ className }: { className?: string })
             </div>
           }
         >
-          <div className="grid gap-5">
+          <div className="px-6 py-5 grid gap-6">
             <div>
               <input ref={input} type="file" accept=".mp3,.wav,audio/mpeg,audio/wav" className="hidden" onChange={(e) => pick(e.target.files?.[0])} />
               <button
@@ -104,7 +105,7 @@ export default function UploadTrackButton({ className }: { className?: string })
                   e.preventDefault();
                   pick(e.dataTransfer.files?.[0]);
                 }}
-                className="w-full rounded-2xl border border-dashed border-[var(--border-subtle)] px-5 py-6 text-center hover:border-[var(--border-hover)] transition-colors"
+                className="w-full rounded-2xl border border-dashed border-[var(--border-hover)] bg-[var(--bg-card)] px-5 py-7 text-center hover:border-[var(--text-muted)] hover:bg-[var(--bg-elevated)] transition-colors"
               >
                 {file ? (
                   <>
@@ -134,7 +135,7 @@ export default function UploadTrackButton({ className }: { className?: string })
 
             <div>
               <span className={fieldLabel}>What is it? Pick a few genres and moods.</span>
-              <TagPicker genreOptions={GENRE_OPTIONS} moodOptions={MOOD_OPTIONS} value={tags} onChange={setTags} />
+              <TagPicker genreOptions={GENRE_OPTIONS} moodOptions={MOOD_OPTIONS} value={tags} onChange={setTags} strike={false} />
             </div>
 
             <div>

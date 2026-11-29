@@ -72,14 +72,14 @@ export default function SendTrackButton({
           locked={sending}
           onClose={() => setOpen(false)}
           footer={
-            <div className="flex justify-end w-full">
+            <div className="flex justify-end w-full pt-4 border-t border-[var(--border-base)]">
               <button type="button" onClick={send} disabled={!confirmed || sending} className={btn('primary', 'md')}>
                 {sending ? 'Sending…' : 'Send track'}
               </button>
             </div>
           }
         >
-          <div className="grid gap-5">
+          <div className="px-6 py-5 grid gap-5">
             {terms.length > 0 && (
               <div>
                 <p className="text-[13px] text-[var(--text-muted)] mb-2">If {houseName} accepts it</p>

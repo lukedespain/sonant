@@ -12,6 +12,7 @@ export default function Modal({
   locked = false,
   children,
   footer,
+  wide = false,
 }: {
   title?: ReactNode;
   subtitle?: ReactNode;
@@ -20,6 +21,8 @@ export default function Modal({
   locked?: boolean;
   children: ReactNode;
   footer?: ReactNode;
+  /** Room for longer forms. */
+  wide?: boolean;
 }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -39,7 +42,7 @@ export default function Modal({
       aria-modal="true"
     >
       <div
-        className="relative w-full sm:max-w-[460px] max-h-[92vh] flex flex-col bg-[var(--bg-sidebar)] border border-[var(--border-card)] rounded-t-3xl sm:rounded-3xl shadow-2xl animate-rise"
+        className={`relative w-full ${wide ? 'sm:max-w-[600px]' : 'sm:max-w-[460px]'} max-h-[92vh] flex flex-col bg-[var(--bg-sidebar)] border border-[var(--border-card)] rounded-t-3xl sm:rounded-3xl shadow-2xl animate-rise`}
         onClick={(e) => e.stopPropagation()}
       >
         {title && (
