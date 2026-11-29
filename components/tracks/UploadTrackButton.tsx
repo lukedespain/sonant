@@ -1,18 +1,146 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import Modal from '@/components/Modal';
 import TagPicker from '@/components/TagPicker';
 import { postJson, putToSignedUrl } from '@/lib/upload-client';
 import { MAX_AUDIO_BYTES, MAX_AUDIO_LABEL } from '@/lib/audio-upload';
 import { GENRE_OPTIONS, MOOD_OPTIONS } from '@/lib/sound';
 import { btn, fieldLabel, inputClass, textareaClass } from '@/components/ui';
-import { IconUpload } from '@/components/shell/icons';
+import { IconCheck, IconClose, IconSearch, IconUpload } from '@/components/shell/icons';
+import type { BriefOption } from '@/app/api/briefs/options/route';
+import type { TrackRights } from '@/lib/tracks';
 
 type Tags = { genres: string[]; moods: string[] };
+export type UploadTarget = Pick<BriefOption, 'id' | 'title' | 'kind' | 'house' | 'terms' | 'exclusive'>;
 
-/** Add a finished track to My music, without sending it anywhere yet. */
+const STEPS = ['Track', 'Sound', 'Stems', 'Rights'] as const;
+const BRIEF_ID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
+const NO_RIGHTS: TrackRights = { original: false, humanMade: false, cleared: false, oneStop: false, notExclusive: false };
+
+const RIGHTS: { id: keyof TrackRights; label: string; hint: string; required: 'always' | 'exclusive' | 'never' }[] = [
+  { id: 'original', label: 'Original', hint: 'Written from scratch. Not a cover or a remix of someone else.', required: 'always' },
+  { id: 'humanMade', label: 'Human-made', hint: 'No AI-generated music, stems, or vocals.', required: 'always' },
+  { id: 'cleared', label: 'Cleared', hint: 'No uncleared samples or loops.', required: 'always' },
+  { id: 'oneStop', label: 'One-stop', hint: 'You control the master and the publishing, so one call clears it.', required: 'never' },
+  { id: 'notExclusive', label: 'Not signed elsewhere', hint: 'It is not exclusive to another catalog or library.', required: 'exclusive' },
+];
+
+function Choice({ on, onClick, children }: { on: boolean; onClick: () => void; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={on}
+      className={`h-9 px-3.5 rounded-full text-[13px] border transition-colors ${
+        on ? 'bg-[var(--accent)] border-[var(--accent)] text-[#0A0A0A] font-medium' : 'border-[var(--border-card)] text-[var(--text-secondary)] hover:border-[var(--border-hover)]'
+      }`}
+    >
+      {children}
+    </button>
+  );
+}
+
+function targetLabel(b: UploadTarget) {
+  return b.kind === 'catalog' ? `${b.house} · Catalog request` : 'Practice brief';
+}
+
+/** Pick the brief a track was written for: search by name or paste its link. */
+function BriefSearch({
+  options,
+  value,
+  onChange,
+  locked = false,
+}: {
+  options: BriefOption[];
+  value: UploadTarget | null;
+  onChange: (b: UploadTarget | null) => void;
+  locked?: boolean;
+}) {
+  const [q, setQ] = useState('');
+  const [open, setOpen] = useState(false);
+  const pasted = q.match(BRIEF_ID)?.[0]?.toLowerCase();
+  const results = useMemo(() => {
+    if (pasted) return options.filter((o) => o.id === pasted);
+    const t = q.trim().toLowerCase();
+    const list = t ? options.filter((o) => `${o.title} ${o.house}`.toLowerCase().includes(t)) : options;
+    return list.slice(0, 8);
+  }, [q, pasted, options]);
+
+  if (value) {
+    return (
+      <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3.5 py-2.5">
+        <span className="min-w-0">
+          <span className="block text-[14px] font-medium truncate">{value.title}</span>
+          <span className="block text-[12px] text-[var(--text-dim)]">{targetLabel(value)}</span>
+        </span>
+        {!locked && (
+          <button
+            type="button"
+            onClick={() => onChange(null)}
+            aria-label="Remove brief"
+            className="w-8 h-8 rounded-full flex items-center justify-center text-[var(--text-muted)] hover:bg-[var(--accent-soft)]"
+          >
+            <IconClose size={14} />
+          </button>
+        )}
+      </div>
+    );
+  }
+  return (
+    <div className="relative">
+      <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-dim)] pointer-events-none">
+        <IconSearch size={14} />
+      </span>
+      <input
+        value={q}
+        onChange={(e) => {
+          setQ(e.target.value.slice(0, 300));
+          setOpen(true);
+        }}
+        onFocus={() => setOpen(true)}
+        onBlur={() => setTimeout(() => setOpen(false), 150)}
+        placeholder="Search briefs by name, or paste a brief link"
+        className={`${inputClass} pl-9`}
+      />
+      {open && (
+        <ul className="absolute z-20 mt-1.5 w-full max-h-64 overflow-y-auto rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-sidebar)] shadow-2xl py-1">
+          {results.length === 0 ? (
+            <li className="px-3.5 py-2.5 text-[13px] text-[var(--text-dim)]">
+              {pasted ? 'That link is not a brief you can upload to.' : options.length ? 'No brief matches that.' : 'Loading briefs…'}
+            </li>
+          ) : (
+            results.map((o) => (
+              <li key={o.id}>
+                <button
+                  type="button"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => {
+                    onChange(o);
+                    setQ('');
+                    setOpen(false);
+                  }}
+                  className="w-full text-left px-3.5 py-2 hover:bg-[var(--accent-soft)]"
+                >
+                  <span className="block text-[14px] truncate">{o.title}</span>
+                  <span className="block text-[12px] text-[var(--text-dim)]">{targetLabel(o)}</span>
+                </button>
+              </li>
+            ))
+          )}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Add a track to My music in four short steps, and send it on when it was
+ * written for a catalog request. Opened from My music, a practice brief, or a
+ * catalog request (which fills in the brief).
+ */
 export default function UploadTrackButton({
   className,
   label = 'Upload a track',
@@ -20,34 +148,59 @@ export default function UploadTrackButton({
 }: {
   className?: string;
   label?: string;
-  /** Opened from a brief: the track is for that brief. */
-  writtenTo?: { id: string; title: string };
+  /** Opened from a brief: it is filled in and cannot be changed. */
+  writtenTo?: UploadTarget;
 }) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
+  const [step, setStep] = useState(0);
+  const [options, setOptions] = useState<{ briefs: BriefOption[]; titles: string[]; profileReady: boolean } | null>(null);
+
   const [file, setFile] = useState<File | null>(null);
   const [title, setTitle] = useState('');
+  const [brief, setBrief] = useState<UploadTarget | null>(writtenTo ?? null);
+  const [send, setSend] = useState(true);
   const [tags, setTags] = useState<Tags>({ genres: [], moods: [] });
   const [vocals, setVocals] = useState<'Instrumental' | 'Vocals'>('Instrumental');
   const [notes, setNotes] = useState('');
-  const [briefLink, setBriefLink] = useState('');
-  const [scout, setScout] = useState(false);
   const [stemsUrl, setStemsUrl] = useState('');
+  const [rights, setRights] = useState<TrackRights>(NO_RIGHTS);
+  const [scout, setScout] = useState(false);
   const [progress, setProgress] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const busy = progress !== null;
 
-  function reset() {
+  useEffect(() => {
+    if (!open || options) return;
+    fetch('/api/briefs/options')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => d && setOptions(d))
+      .catch(() => {});
+  }, [open, options]);
+
+  const sending = !!brief && brief.kind === 'catalog' && send;
+  const duplicate = !!options?.titles.some((t) => t.trim().toLowerCase() === title.trim().toLowerCase());
+  const stemsOk = !stemsUrl.trim() || /^https?:\/\/\S+$/.test(stemsUrl.trim());
+  const isNeeded = (r: (typeof RIGHTS)[number]) => r.required === 'always' || (r.required === 'exclusive' && sending && !!brief?.exclusive);
+  const rightsOk = RIGHTS.every((r) => rights[r.id] || !isNeeded(r));
+  const profileBlocked = sending && !!options && !options.profileReady;
+  const canNext = [!!file && title.trim().length > 0 && !duplicate, tags.genres.length + tags.moods.length > 0, stemsOk, rightsOk && !profileBlocked][step];
+
+  function close() {
+    if (busy) return;
+    setOpen(false);
+    setStep(0);
     setFile(null);
     setTitle('');
+    setBrief(writtenTo ?? null);
+    setSend(true);
     setTags({ genres: [], moods: [] });
     setVocals('Instrumental');
     setNotes('');
-    setBriefLink('');
-    setScout(false);
     setStemsUrl('');
-    setProgress(null);
+    setRights(NO_RIGHTS);
+    setScout(false);
     setError(null);
   }
 
@@ -57,40 +210,55 @@ export default function UploadTrackButton({
     if (f.size > MAX_AUDIO_BYTES) return setError(`That file is over ${MAX_AUDIO_LABEL}. Bounce a smaller one.`);
     setError(null);
     setFile(f);
-    if (!title) setTitle(f.name.replace(/\.(mp3|wav)$/i, ''));
+    if (!title) setTitle(f.name.replace(/\.(mp3|wav)$/i, '').replace(/[_]+/g, ' ').trim());
   }
 
-  async function save() {
-    if (!file || !title.trim()) return;
+  async function finish() {
+    if (!file) return;
     setError(null);
     setProgress(0);
+    let trackId = '';
     try {
-      const ticket = await postJson<{ trackId: string; storagePath: string; signedUrl: string; contentType: string }>(
-        '/api/tracks/upload-url',
-        { fileName: file.name, fileSize: file.size, contentType: file.type, title },
-      );
+      const ticket = await postJson<{ trackId: string; storagePath: string; signedUrl: string; contentType: string }>('/api/tracks/upload-url', {
+        fileName: file.name,
+        fileSize: file.size,
+        contentType: file.type,
+        title,
+      });
+      trackId = ticket.trackId;
       await putToSignedUrl(ticket.signedUrl, file, ticket.contentType, setProgress);
       await postJson('/api/tracks', {
-        trackId: ticket.trackId,
+        trackId,
         storagePath: ticket.storagePath,
         title,
         ...tags,
         vocals,
         notes,
-        writtenTo: writtenTo?.id ?? briefLink,
-        scout,
         stemsUrl,
+        rights,
+        scout,
+        writtenTo: brief?.id ?? null,
       });
-      setOpen(false);
-      reset();
-      router.push(`/tracks/${ticket.trackId}`);
     } catch (e) {
       setProgress(null);
       setError(e instanceof Error ? e.message : 'The upload did not finish. Try again.');
+      return;
     }
-  }
 
-  const canSave = !!file && title.trim().length > 0 && tags.genres.length + tags.moods.length > 0 && !busy;
+    let sendError = '';
+    if (sending && brief) {
+      try {
+        await postJson(`/api/tracks/${trackId}/submit`, { briefId: brief.id });
+      } catch (e) {
+        // Saved, but not sent. The track page has a Send button to try again.
+        sendError = e instanceof Error ? e.message : 'It did not send.';
+      }
+    }
+    setProgress(null);
+    setOpen(false);
+    router.push(`/tracks/${trackId}${sendError ? `?sendError=${encodeURIComponent(sendError)}` : ''}`);
+    router.refresh();
+  }
 
   return (
     <>
@@ -99,134 +267,205 @@ export default function UploadTrackButton({
       </button>
       {open && (
         <Modal
-          title="Upload a track"
-          subtitle={writtenTo ? `Written to ${writtenTo.title}. It stays private until you send it.` : 'It stays private in My music until you send it to a request.'}
+          title={sending ? `Send to ${brief?.house}` : 'Upload a track'}
+          subtitle={`Step ${step + 1} of ${STEPS.length} · ${STEPS[step]}`}
           locked={busy}
           wide
-          onClose={() => {
-            setOpen(false);
-            reset();
-          }}
+          onClose={close}
           footer={
             <div className="flex items-center justify-between gap-3 w-full pt-4 border-t border-[var(--border-base)]">
-              <span className="text-[12px] text-[var(--text-dim)]">
-                {busy ? `Uploading ${progress}%` : 'Tags decide which requests it fits.'}
-              </span>
-              <button type="button" onClick={save} disabled={!canSave} className={btn('primary', 'md')}>
-                {busy ? 'Uploading…' : 'Save track'}
-              </button>
+              <div className="flex items-center gap-1.5" aria-hidden>
+                {STEPS.map((s, i) => (
+                  <span
+                    key={s}
+                    className={`h-1.5 rounded-full transition-all ${
+                      i === step ? 'w-6 bg-[var(--accent)]' : i < step ? 'w-1.5 bg-[var(--text-muted)]' : 'w-1.5 bg-[var(--border-subtle)]'
+                    }`}
+                  />
+                ))}
+              </div>
+              <div className="flex gap-2">
+                {step > 0 && (
+                  <button type="button" disabled={busy} onClick={() => setStep((s) => s - 1)} className={btn('ghost', 'md')}>
+                    Back
+                  </button>
+                )}
+                {step < STEPS.length - 1 ? (
+                  <button type="button" disabled={!canNext} onClick={() => setStep((s) => s + 1)} className={btn('primary', 'md')}>
+                    {step === 2 && !stemsUrl.trim() ? 'Skip for now' : 'Next'}
+                  </button>
+                ) : (
+                  <button type="button" disabled={!canNext || busy} onClick={finish} className={btn(sending ? 'accent' : 'primary', 'md')}>
+                    {busy ? `Uploading ${progress}%` : sending ? `Send to ${brief?.house}` : 'Save to My music'}
+                  </button>
+                )}
+              </div>
             </div>
           }
         >
           <div className="px-6 py-5 grid gap-6">
-            <div>
-              <input ref={input} type="file" accept=".mp3,.wav,audio/mpeg,audio/wav" className="hidden" onChange={(e) => pick(e.target.files?.[0])} />
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => input.current?.click()}
-                onDragOver={(e) => e.preventDefault()}
-                onDrop={(e) => {
-                  e.preventDefault();
-                  pick(e.dataTransfer.files?.[0]);
-                }}
-                className="w-full rounded-2xl border border-dashed border-[var(--border-hover)] bg-[var(--bg-card)] px-5 py-7 text-center hover:border-[var(--text-muted)] hover:bg-[var(--bg-elevated)] transition-colors"
-              >
-                {file ? (
-                  <>
-                    <span className="block text-[14px] font-medium truncate">{file.name}</span>
-                    <span className="block mt-1 text-[12px] text-[var(--text-dim)]">
-                      {(file.size / 1024 / 1024).toFixed(1)} MB · click to change
-                    </span>
-                  </>
-                ) : (
-                  <>
-                    <span className="block text-[14px] font-medium">Drop an MP3 or WAV here</span>
-                    <span className="block mt-1 text-[12px] text-[var(--text-dim)]">or click to choose a file · up to {MAX_AUDIO_LABEL}</span>
-                  </>
-                )}
-              </button>
-              {busy && (
-                <div className="mt-3 h-1 rounded-full bg-[var(--border-card)] overflow-hidden">
-                  <div className="h-full bg-[var(--signal)] transition-[width]" style={{ width: `${progress}%` }} />
-                </div>
-              )}
-            </div>
-
-            <label>
-              <span className={fieldLabel}>Title</span>
-              <input value={title} onChange={(e) => setTitle(e.target.value.slice(0, 120))} className={inputClass} />
-            </label>
-
-            <div>
-              <span className={fieldLabel}>What is it? Pick a few genres and moods.</span>
-              <TagPicker genreOptions={GENRE_OPTIONS} moodOptions={MOOD_OPTIONS} value={tags} onChange={setTags} strike={false} />
-            </div>
-
-            <div>
-              <span className={fieldLabel}>Track</span>
-              <div className="flex gap-2">
-                {(['Instrumental', 'Vocals'] as const).map((v) => (
+            {step === 0 && (
+              <>
+                <div>
+                  <input ref={input} type="file" accept=".mp3,.wav,audio/mpeg,audio/wav" className="hidden" onChange={(e) => pick(e.target.files?.[0])} />
                   <button
-                    key={v}
                     type="button"
-                    onClick={() => setVocals(v)}
-                    aria-pressed={vocals === v}
-                    className={`h-9 px-3.5 rounded-full text-[13px] border transition-colors ${
-                      vocals === v
-                        ? 'bg-[var(--accent)] border-[var(--accent)] text-[#0A0A0A] font-medium'
-                        : 'border-[var(--border-card)] text-[var(--text-secondary)] hover:border-[var(--border-hover)]'
-                    }`}
+                    onClick={() => input.current?.click()}
+                    onDragOver={(e) => e.preventDefault()}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      pick(e.dataTransfer.files?.[0]);
+                    }}
+                    className="w-full rounded-2xl border border-dashed border-[var(--border-hover)] bg-[var(--bg-card)] px-5 py-7 text-center hover:border-[var(--text-muted)] hover:bg-[var(--bg-elevated)] transition-colors"
                   >
-                    {v === 'Vocals' ? 'With vocals' : v}
+                    {file ? (
+                      <>
+                        <span className="block text-[14px] font-medium truncate">{file.name}</span>
+                        <span className="block mt-1 text-[12px] text-[var(--text-dim)]">{(file.size / 1024 / 1024).toFixed(1)} MB · click to change</span>
+                      </>
+                    ) : (
+                      <>
+                        <span className="block text-[14px] font-medium">Drop an MP3 or WAV here</span>
+                        <span className="block mt-1 text-[12px] text-[var(--text-dim)]">or click to choose a file · up to {MAX_AUDIO_LABEL}</span>
+                      </>
+                    )}
                   </button>
-                ))}
-              </div>
-            </div>
+                </div>
+                <label>
+                  <span className={fieldLabel}>Track title</span>
+                  <input value={title} onChange={(e) => setTitle(e.target.value.slice(0, 120))} placeholder="What the track is called" className={inputClass} />
+                  {duplicate && (
+                    <span className="block mt-1.5 text-[12px] text-[var(--warning)]">You already have a track called this. Give this one its own name.</span>
+                  )}
+                </label>
+                <div>
+                  <span className={fieldLabel}>Written for a brief? (optional)</span>
+                  <BriefSearch options={options?.briefs ?? []} value={brief} onChange={setBrief} locked={!!writtenTo} />
+                  {brief?.kind === 'catalog' && (
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <Choice on={send} onClick={() => setSend(true)}>
+                        Send it to {brief.house}
+                      </Choice>
+                      <Choice on={!send} onClick={() => setSend(false)}>
+                        Just save to My music
+                      </Choice>
+                    </div>
+                  )}
+                </div>
+              </>
+            )}
 
-            <label>
-              <span className={fieldLabel}>Notes (optional)</span>
-              <textarea
-                value={notes}
-                onChange={(e) => setNotes(e.target.value.slice(0, 600))}
-                rows={3}
-                placeholder="Tempo, key, what it would suit, anything a house should know."
-                className={textareaClass}
-              />
-            </label>
+            {step === 1 && (
+              <>
+                <div>
+                  <span className={fieldLabel}>Genres and moods. These decide which requests it fits.</span>
+                  <TagPicker genreOptions={GENRE_OPTIONS} moodOptions={MOOD_OPTIONS} value={tags} onChange={setTags} strike={false} />
+                </div>
+                <div>
+                  <span className={fieldLabel}>Track</span>
+                  <div className="flex gap-2">
+                    <Choice on={vocals === 'Instrumental'} onClick={() => setVocals('Instrumental')}>
+                      Instrumental
+                    </Choice>
+                    <Choice on={vocals === 'Vocals'} onClick={() => setVocals('Vocals')}>
+                      With vocals
+                    </Choice>
+                  </div>
+                </div>
+                <label>
+                  <span className={fieldLabel}>Notes (optional)</span>
+                  <textarea
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value.slice(0, 600))}
+                    rows={3}
+                    placeholder="Tempo, key, what it would suit, anything a house should know."
+                    className={textareaClass}
+                  />
+                </label>
+              </>
+            )}
 
-            <label>
-              <span className={fieldLabel}>Stems link (optional)</span>
-              <input
-                value={stemsUrl}
-                onChange={(e) => setStemsUrl(e.target.value.slice(0, 500))}
-                placeholder="Dropbox, Google Drive, or WeTransfer folder of WAV stems"
-                className={inputClass}
-              />
-              <span className="block mt-1.5 text-[12px] text-[var(--text-dim)]">Saves a step later. If a house accepts the track, this link is filled in for you.</span>
-            </label>
-
-            {!writtenTo && (
+            {step === 2 && (
               <label>
-                <span className={fieldLabel}>Written to a Sonant brief? (optional)</span>
+                <span className={fieldLabel}>Stems link (optional)</span>
                 <input
-                  value={briefLink}
-                  onChange={(e) => setBriefLink(e.target.value.slice(0, 300))}
-                  placeholder="Paste the brief link, like a practice brief you wrote it for"
+                  value={stemsUrl}
+                  onChange={(e) => setStemsUrl(e.target.value.slice(0, 500))}
+                  placeholder="https:// Dropbox, Google Drive, or WeTransfer folder of WAV stems"
                   className={inputClass}
                 />
+                <span className="block mt-2 text-[13px] text-[var(--text-muted)] leading-relaxed">
+                  Make sure anyone with the link can open it. Houses ask for stems when they accept a track, and this fills that in for you. You can also add it later on the track page.
+                </span>
+                {!stemsOk && <span className="block mt-1.5 text-[12px] text-[var(--signal)]">Paste a full link, starting with https://</span>}
               </label>
             )}
 
-            <label className="flex items-start gap-3 rounded-xl border border-[var(--border-card)] bg-[var(--bg-card)] px-4 py-3.5 cursor-pointer">
-              <input type="checkbox" checked={scout} onChange={(e) => setScout(e.target.checked)} className="mt-1 accent-[var(--signal)]" />
-              <span>
-                <span className="block text-[14px] font-medium">Let the Sonant team pitch this track</span>
-                <span className="block mt-0.5 text-[13px] text-[var(--text-muted)] leading-snug">
-                  If we hear a house that wants it, we send it for you and email you. You still see and confirm the terms before anything is signed.
-                </span>
-              </span>
-            </label>
+            {step === 3 && (
+              <>
+                <div className="grid gap-2.5">
+                  {RIGHTS.map((r) => (
+                    <label key={r.id} className="flex items-start gap-3 rounded-xl border border-[var(--border-card)] bg-[var(--bg-card)] px-4 py-3 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={rights[r.id]}
+                        onChange={(e) => setRights((x) => ({ ...x, [r.id]: e.target.checked }))}
+                        className="mt-1 accent-[var(--signal)]"
+                      />
+                      <span>
+                        <span className="block text-[14px] font-medium">
+                          {r.label} {!isNeeded(r) && <span className="text-[var(--text-dim)] font-normal">· optional</span>}
+                        </span>
+                        <span className="block mt-0.5 text-[13px] text-[var(--text-muted)] leading-snug">{r.hint}</span>
+                      </span>
+                    </label>
+                  ))}
+                </div>
+
+                {sending && brief && brief.terms.length > 0 && (
+                  <div>
+                    <p className="text-[13px] text-[var(--text-muted)] mb-2">If {brief.house} accepts it</p>
+                    <ul className="grid gap-1 text-[14px] text-[var(--text-secondary)] leading-relaxed list-disc pl-5">
+                      {brief.terms.map((t) => (
+                        <li key={t}>{t}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {!sending && (
+                  <label className="flex items-start gap-3 cursor-pointer">
+                    <input type="checkbox" checked={scout} onChange={(e) => setScout(e.target.checked)} className="mt-1 accent-[var(--signal)]" />
+                    <span>
+                      <span className="block text-[14px] font-medium">Let the Sonant team pitch this track</span>
+                      <span className="block mt-0.5 text-[13px] text-[var(--text-muted)] leading-snug">
+                        If we hear a house that wants it, we send it for you and email you. You still confirm the terms before anything is signed.
+                      </span>
+                    </span>
+                  </label>
+                )}
+
+                {profileBlocked && (
+                  <p className="text-[13px] text-[var(--signal)]">
+                    Finish your profile first, with your PRO and IPI, so an accepted track can be registered.{' '}
+                    <Link href="/dashboard?tab=profile#rights" className="underline underline-offset-4">
+                      Go to Profile
+                    </Link>
+                  </p>
+                )}
+                {busy && (
+                  <div className="h-1 rounded-full bg-[var(--border-card)] overflow-hidden">
+                    <div className="h-full bg-[var(--signal)] transition-[width]" style={{ width: `${progress}%` }} />
+                  </div>
+                )}
+                {!busy && rightsOk && !profileBlocked && (
+                  <p className="text-[12px] text-[var(--text-dim)] flex items-center gap-1.5">
+                    <IconCheck size={12} />
+                    {sending ? `It goes privately to ${brief?.house}, and it lands in My music too.` : 'It stays private in My music until you send it.'}
+                  </p>
+                )}
+              </>
+            )}
 
             {error && <p className="text-[13px] text-[var(--signal)]">{error}</p>}
           </div>

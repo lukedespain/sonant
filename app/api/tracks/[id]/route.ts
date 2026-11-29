@@ -36,6 +36,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   if ('vocals' in body) next.vocals = clean.vocals;
   if ('notes' in body) next.notes = clean.notes;
   if ('scout' in body) next.scout = clean.scout;
+  if ('rights' in body) next.rights = clean.rights;
   if ('stemsUrl' in body) {
     if (typeof body.stemsUrl === 'string' && body.stemsUrl.trim() && !clean.stemsUrl) {
       return NextResponse.json({ error: 'Paste a full link, starting with https://' }, { status: 400 });

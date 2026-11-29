@@ -3,6 +3,8 @@ import { notFound, redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { isAdminView } from '@/lib/admin-view';
+import { isSiteAdmin } from '@/lib/admin';
+import { canManageBrief, staffHouseFor } from '@/lib/house-staff';
 import { classifyBrief } from '@/lib/brief-kind';
 import {
   loadVersions,
@@ -61,7 +63,9 @@ export default async function ProjectPage({
   if (!row) notFound();
   if (classifyBrief(row) !== 'client') redirect(`/briefs/${id}`);
 
-  const isAdmin = await isAdminView(user);
+  // House staff run their own house's projects like an admin does.
+  const staffHouse = staffHouseFor(user);
+  const isAdmin = (await isAdminView(user)) || (!!staffHouse && canManageBrief(user, row.generated_content, 'client'));
   const project = toProjectSummary(row);
   const invites = readInvites(row.generated_content);
   const invited = invites.some((i) => i.composerId === user.id);
@@ -124,7 +128,7 @@ export default async function ProjectPage({
   }
   const versions = activeComposer ? allVersions.filter((v) => v.composerId === activeComposer) : [];
   const versionNames = Object.fromEntries(versions.map((v) => [v.id, v.trackName]));
-  const matches = view === 'invite' ? await matchComposers(admin, { genres: project.genres, moods: project.moods }) : [];
+  const matches = view === 'invite' ? await matchComposers(admin, { genres: project.genres, moods: project.moods }, isSiteAdmin(user) ? null : staffHouse?.partnerId) : [];
 
   const uploadButton =
     !isAdmin && !project.closed ? (

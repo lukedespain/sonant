@@ -342,7 +342,7 @@ export default function DashboardView({
             )}
             <p className="mt-2 text-[12px] text-[var(--text-dim)] leading-snug">
               {verified
-                ? 'You get invited to paid briefs that fit your sound.'
+                ? 'You get invited to client projects that fit your sound.'
                 : `${verificationThreshold === 1 ? 'Your first accepted track' : `${verificationThreshold} accepted tracks`} puts you on it.`}
             </p>
           </div>

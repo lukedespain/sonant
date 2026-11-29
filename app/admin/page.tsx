@@ -1,4 +1,7 @@
-import { requireSiteAdmin } from '@/lib/admin';
+import { redirect } from 'next/navigation';
+import { isSiteAdmin } from '@/lib/admin';
+import { createClient } from '@/lib/supabase/server';
+import { staffHouseFor } from '@/lib/house-staff';
 import SubmissionsTab from './SubmissionsTab';
 import BriefsTab from './BriefsTab';
 import PeopleTab from './PeopleTab';
@@ -10,13 +13,25 @@ import { CATALOG_PARTNER_LIST } from '@/lib/partners';
 import UsageMeters from './UsageMeters';
 import RosterView from './RosterView';
 import { createAdminClient } from '@/lib/supabase/admin';
-import { loadRoster } from '@/lib/roster';
+import { loadRoster, type RosterComposer } from '@/lib/roster';
 import { AppHeader, AppPage, SectionHeader, StatusPill } from '@/components/ui';
 import Link from 'next/link';
 import { loadProjects } from '@/lib/projects';
 
-async function RecentProjects() {
-  const projects = (await loadProjects(createAdminClient())).slice(0, 8);
+/** House staff see only composers their own catalog accepted. */
+function rosterFor(composers: RosterComposer[], houseName: string | null) {
+  if (!houseName) return composers;
+  return composers
+    .map((c) => {
+      const tracks = c.tracks.filter((t) => t.catalogName === houseName);
+      // Roster notes are the Sonant team's own, so they stay out of a house's view.
+      return { ...c, tracks, note: '', outsidePlacements: 0, placed: tracks.length > 0 };
+    })
+    .filter((c) => c.tracks.length > 0);
+}
+
+async function RecentProjects({ houseSlug = null }: { houseSlug?: string | null }) {
+  const projects = (await loadProjects(createAdminClient())).filter((p) => !houseSlug || p.houseSlug === houseSlug).slice(0, 8);
   if (projects.length === 0) return null;
   return (
     <section className="mt-14">
@@ -62,7 +77,7 @@ const HEADERS = {
     description: 'Posts to the Briefs page for every composer.',
   },
   projects: {
-    title: 'New paid brief',
+    title: 'New client project',
     description: 'A private client brief, sent only to composers you invite.',
   },
   people: { title: 'People', description: 'Everyone with an account, newest first.' },
@@ -75,26 +90,36 @@ export default async function AdminPage({
 }: {
   searchParams: Promise<{ tab?: string; queue?: string; kind?: string }>;
 }) {
-  await requireSiteAdmin();
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  // House staff get their own house's queue, roster, requests, and projects. Nothing Sonant-wide.
+  const staffHouse = isSiteAdmin(user) ? null : staffHouseFor(user);
+  if (!isSiteAdmin(user) && !staffHouse) redirect('/');
+  const partnerId = staffHouse?.partnerId ?? null;
+
   const { tab, queue, kind } = await searchParams;
-  const active: keyof typeof HEADERS =
-    tab === 'briefs' || tab === 'projects' || tab === 'people' || tab === 'houses' || tab === 'roster' || tab === 'scout' ? tab : 'submissions';
+  const allowed: (keyof typeof HEADERS)[] = staffHouse
+    ? ['submissions', 'roster', 'briefs', 'projects']
+    : ['submissions', 'roster', 'briefs', 'projects', 'people', 'houses', 'scout'];
+  const active: keyof typeof HEADERS = allowed.includes(tab as keyof typeof HEADERS) ? (tab as keyof typeof HEADERS) : 'submissions';
   void queue;
   void kind;
   const header = HEADERS[active];
 
   return (
     <AppPage width={active === 'briefs' || active === 'houses' || active === 'projects' ? 'narrow' : 'wide'}>
-      <AppHeader eyebrow="Admin" title={header.title} description={header.description} />
+      <AppHeader eyebrow={staffHouse ? staffHouse.name : 'Admin'} title={header.title} description={header.description} />
 
       {active === 'roster' ? (
-        <RosterView composers={await loadRoster(createAdminClient())} />
+        <RosterView composers={rosterFor(await loadRoster(createAdminClient()), staffHouse?.name ?? null)} />
       ) : active === 'briefs' ? (
-        <BriefsTab kind="catalog" />
+        <BriefsTab kind="catalog" lockedHouse={partnerId} />
       ) : active === 'projects' ? (
         <>
-          <BriefsTab kind="client" />
-          <RecentProjects />
+          <BriefsTab kind="client" lockedHouse={partnerId} />
+          <RecentProjects houseSlug={staffHouse?.slug ?? null} />
         </>
       ) : active === 'houses' ? (
         <>
@@ -112,10 +137,10 @@ export default async function AdminPage({
       ) : active === 'people' ? (
         <PeopleTab />
       ) : (
-        <SubmissionsTab queue="catalog" />
+        <SubmissionsTab queue="catalog" partnerId={partnerId} />
       )}
 
-      <UsageMeters />
+      {!staffHouse && <UsageMeters />}
     </AppPage>
   );
 }

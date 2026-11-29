@@ -1,6 +1,7 @@
 import { NextResponse, after } from 'next/server';
 import { alertMatchingTracks } from '@/lib/request-alerts';
 import { planBlocks } from '@/lib/house-plans';
+import { staffHouseFor } from '@/lib/house-staff';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { ADMIN_USER_ID, isSiteAdmin } from '@/lib/admin';
@@ -27,14 +28,16 @@ async function extractDocxText(bytes: ArrayBuffer): Promise<string> {
 export async function POST(req: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!isSiteAdmin(user)) {
+  // House staff post for their own house only.
+  const staffHouse = isSiteAdmin(user) ? null : staffHouseFor(user);
+  if (!isSiteAdmin(user) && !staffHouse) {
     return NextResponse.json({ error: 'Not authorized.' }, { status: 401 });
   }
 
   const formData = await req.formData();
   const sourceText = String(formData.get('sourceText') ?? '');
   const projectTitle = String(formData.get('projectTitle') ?? '');
-  const catalogId = String(formData.get('catalogId') ?? DEFAULT_CATALOG_PARTNER_ID);
+  const catalogId = staffHouse?.partnerId ?? String(formData.get('catalogId') ?? DEFAULT_CATALOG_PARTNER_ID);
   const partner = catalogPartnerById(catalogId);
   if (!partner) {
     return NextResponse.json({ error: 'Unknown catalog.' }, { status: 400 });

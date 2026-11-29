@@ -47,7 +47,14 @@ async function signedSubmissionAudio(
   return { url: data.signedUrl, name: file.name };
 }
 
-export default async function SubmissionsTab({ queue = 'catalog' }: { queue?: Queue }) {
+export default async function SubmissionsTab({
+  queue = 'catalog',
+  partnerId = null,
+}: {
+  queue?: Queue;
+  /** House staff: only submissions to their own house's requests. */
+  partnerId?: string | null;
+}) {
   const admin = createAdminClient();
   type SubmissionRow = {
     id: string;
@@ -195,13 +202,14 @@ export default async function SubmissionsTab({ queue = 'catalog' }: { queue?: Qu
     };
   });
 
-  const catalogCards = cards.filter((row) => !row.isClient);
-  const clientCards = cards.filter((row) => row.isClient);
+  const scopedCards = partnerId ? cards.filter((row) => briefMap[row.briefId]?.catalogId === partnerId) : cards;
+  const catalogCards = scopedCards.filter((row) => !row.isClient);
+  const clientCards = scopedCards.filter((row) => row.isClient);
   const visible = queue === 'client' ? clientCards : catalogCards;
 
 
   const { data: composerRows } =
-    queue === 'catalog'
+    queue === 'catalog' && !partnerId
       ? await admin.from('profiles').select('full_name, email').not('email', 'is', null).order('full_name')
       : { data: [] };
   const composers: ComposerOption[] = (composerRows ?? []).map((p: { full_name: string | null; email: string }) => ({
@@ -266,7 +274,7 @@ export default async function SubmissionsTab({ queue = 'catalog' }: { queue?: Qu
         </Link>
       )}
 
-      {queue === 'catalog' && <ManualSubmissionForm composers={composers} />}
+      {queue === 'catalog' && !partnerId && <ManualSubmissionForm composers={composers} />}
 
       {ordered.length === 0 ? (
         <EmptyState

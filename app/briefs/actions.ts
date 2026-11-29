@@ -11,6 +11,8 @@ import { announceNewBrief, briefDisplayName } from '@/lib/brief-announcements';
 import { catalogPartnerById, catalogPartnerFromBrief } from '@/lib/partners';
 import { readHandoffs } from '@/lib/handoff';
 import { normalizeTagList, tagProblem, withTrackTags } from '@/lib/track-tags';
+import { canManageBrief, staffHouseFor } from '@/lib/house-staff';
+import { classifyBrief } from '@/lib/brief-kind';
 
 type Mode = 'brand' | 'film' | 'games';
 
@@ -412,7 +414,7 @@ export async function setBriefClosed(briefId: string, closed: boolean): Promise<
 
 export type SubmissionDecision = 'sent_to_catalog' | 'accepted' | 'not_accepted';
 
-export async function recordDecision(params: {
+export async function recordDecision(input: {
   submissionId: string;
   decision: SubmissionDecision;
   feedback: string;
@@ -420,6 +422,7 @@ export async function recordDecision(params: {
   /** Genres and moods the track nails. Required when accepting. */
   tags?: { genres: string[]; moods: string[] };
 }) {
+  let params = input;
   const { submissionId, decision, feedback } = params;
   const tags = params.tags
     ? { genres: normalizeTagList(params.tags.genres), moods: normalizeTagList(params.tags.moods) }
@@ -427,15 +430,22 @@ export async function recordDecision(params: {
 
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
+  const admin = createAdminClient();
+  // House staff can decide on submissions to their own house only, and only into their own catalog.
+  const staffHouse = isSiteAdmin(user) ? null : staffHouseFor(user);
   if (!isSiteAdmin(user)) {
-    return { error: 'Not authorized.' };
+    if (!staffHouse) return { error: 'Not authorized.' };
+    const { data: sub } = await admin.from('submissions').select('brief_id').eq('id', submissionId).maybeSingle();
+    const { data: b } = sub
+      ? await admin.from('briefs').select('user_id, brief_type, generated_content').eq('id', sub.brief_id).maybeSingle()
+      : { data: null };
+    if (!b || !canManageBrief(user, b.generated_content, classifyBrief(b))) return { error: 'Not authorized.' };
+    if (staffHouse.partnerId) params = { ...params, catalogId: staffHouse.partnerId };
   }
   if (decision === 'accepted') {
     const problem = tags ? tagProblem(tags) : 'Tag the genres and moods this track nails first.';
     if (problem) return { error: problem };
   }
-
-  const admin = createAdminClient();
 
   const { data: before } = await admin
     .from('submissions')

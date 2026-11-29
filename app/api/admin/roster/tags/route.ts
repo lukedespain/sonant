@@ -3,19 +3,23 @@ import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { isSiteAdmin } from '@/lib/admin';
+import { canManageSubmission, staffHouseFor } from '@/lib/house-staff';
 import { normalizeTagList, tagProblem, withTrackTags } from '@/lib/track-tags';
 
 /** Sets the genres and moods an accepted track nails. */
 export async function POST(req: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!isSiteAdmin(user)) return NextResponse.json({ error: 'Not authorized.' }, { status: 401 });
+  if (!isSiteAdmin(user) && !staffHouseFor(user)) return NextResponse.json({ error: 'Not authorized.' }, { status: 401 });
 
   const body = (await req.json().catch(() => null)) as { submissionId?: string; genres?: unknown; moods?: unknown } | null;
   const submissionId = body?.submissionId ?? '';
   const tags = { genres: normalizeTagList(body?.genres), moods: normalizeTagList(body?.moods) };
   const problem = tagProblem(tags);
   if (!submissionId) return NextResponse.json({ error: 'Missing track.' }, { status: 400 });
+  if (!(await canManageSubmission(createAdminClient(), user, submissionId))) {
+    return NextResponse.json({ error: 'Not authorized.' }, { status: 401 });
+  }
   if (problem) return NextResponse.json({ error: problem }, { status: 400 });
 
   const admin = createAdminClient();

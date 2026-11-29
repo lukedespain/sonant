@@ -1,6 +1,5 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import SubmitTrackModal from '@/components/SubmitTrackModal';
 import ClientBriefSubmitModal from '@/components/ClientBriefSubmitModal';
 import { DownloadBriefButton } from '@/components/BriefActions';
 import UploadTrackButton from '@/components/tracks/UploadTrackButton';
@@ -70,16 +69,19 @@ export function BriefPrimaryAction(props: BriefPanelProps & { size?: 'md' | 'lg'
       </Link>
     );
   }
+  // Catalog requests use the same upload steps as My music, with the request filled in.
   return (
-    <SubmitTrackModal
-      briefId={briefId}
-      projectName={title}
-      alreadySubmitted={!!submission}
-      terms={props.catalog ? props.catalogTerms ?? [] : []}
-      houseName={props.catalog?.name}
-      profile={props.profile}
-      triggerLabel={submission ? (props.compact ? 'Submit again' : 'Submit another track') : props.compact ? 'Submit' : 'Submit your track'}
-      triggerClassName={submission ? btn('secondary', props.size ?? 'lg', props.full === false ? '' : 'w-full') : cls}
+    <UploadTrackButton
+      label={submission ? (props.compact ? 'Submit again' : 'Submit another track') : props.compact ? 'Submit' : 'Submit your track'}
+      className={submission ? btn('secondary', props.size ?? 'lg', props.full === false ? '' : 'w-full') : cls}
+      writtenTo={{
+        id: briefId,
+        title,
+        kind: 'catalog',
+        house: props.catalog?.name ?? 'the house',
+        terms: props.catalogTerms ?? [],
+        exclusive: !!props.catalog?.exclusive,
+      }}
     />
   );
 }
@@ -92,7 +94,7 @@ export default function BriefPanel(props: BriefPanelProps) {
       <div className={`${card} p-5`}>
         <div className="flex items-center justify-between gap-3">
           <p className="text-[13px] text-[var(--text-muted)]">
-            {variant === 'client' ? 'Paid brief' : variant === 'catalog' ? 'Catalog request' : 'Practice brief'}
+            {variant === 'client' ? 'Client project' : variant === 'catalog' ? 'Catalog request' : 'Practice brief'}
           </p>
           {submission ? (
             <StatusPill tone={submission.tone} pulse={submission.pulse}>
@@ -128,7 +130,7 @@ export default function BriefPanel(props: BriefPanelProps) {
             signedIn && (
               <UploadTrackButton
                 label="Add your track to My music"
-                writtenTo={{ id: props.briefId, title: props.title }}
+                writtenTo={{ id: props.briefId, title: props.title, kind: 'practice', house: 'Sonant', terms: [], exclusive: false }}
                 className={btn('secondary', 'lg', 'w-full')}
               />
             )

@@ -6,12 +6,12 @@ import { useRouter } from 'next/navigation';
 import HousePicker from '@/components/HousePicker';
 import { DEFAULT_CATALOG_PARTNER_ID } from '@/lib/partners';
 
-export default function CatalogBriefsForm() {
+export default function CatalogBriefsForm({ lockedHouse = null }: { lockedHouse?: string | null }) {
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [sourceText, setSourceText] = useState('');
   const [projectTitle, setProjectTitle] = useState('');
-  const [catalogId, setCatalogId] = useState(DEFAULT_CATALOG_PARTNER_ID);
+  const [catalogId, setCatalogId] = useState(lockedHouse ?? DEFAULT_CATALOG_PARTNER_ID);
   const [files, setFiles] = useState<File[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -60,10 +60,12 @@ export default function CatalogBriefsForm() {
         Paste the notes or upload a file. We write the brief and make the cover image.
       </p>
 
-      <div className="mb-4">
-        <span className={labelClass} style={mono}>House</span>
-        <HousePicker value={catalogId} onChange={setCatalogId} kind="catalog" className={fieldClass} />
-      </div>
+      {!lockedHouse && (
+        <div className="mb-4">
+          <span className={labelClass} style={mono}>House</span>
+          <HousePicker value={catalogId} onChange={setCatalogId} kind="catalog" className={fieldClass} />
+        </div>
+      )}
 
       <div className="mb-4">
         <label htmlFor="catalog-title" className={labelClass} style={mono}>Request title</label>

@@ -24,8 +24,10 @@ export type House = {
   join: 'everyone' | 'open' | 'request';
   /** Typical days to hear back on a submission. Null when there is nothing to hear back on. */
   replyDays: number | null;
-  /** What the house pays for. Decides how many requests and whether paid briefs. */
+  /** What the house pays for. Decides how many requests and whether client projects. */
   plan: PlanId;
+  /** Logins for the house's own team. They manage this house only. */
+  staff: string[];
   /** What happens to an accepted track, in three short facts. */
   deal: { label: string; value: string }[];
 };
@@ -57,6 +59,7 @@ export const SONANT_HOUSE: House = {
   join: 'everyone',
   replyDays: null,
   plan: 'partner',
+  staff: [],
   deal: [
     { label: 'Your tracks', value: 'Stay yours' },
     { label: 'Briefs', value: 'Generate as many as you like' },
@@ -80,6 +83,8 @@ export const HOUSES: House[] = [
     join: 'open',
     replyDays: 7,
     plan: 'partner',
+    // luke+tc@ is Luke's test login for seeing exactly what the house sees.
+    staff: ['hello@wearethoughtcollective.com', 'luke+tc@sonant.ac'],
     deal: [
       { label: 'If accepted', value: 'Exclusive to their catalog' },
       { label: 'Sync fees', value: 'Split 50/50' },

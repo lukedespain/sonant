@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { isSiteAdmin } from '@/lib/admin';
+import { canManageBrief } from '@/lib/house-staff';
 import { isClientBriefRecord } from '@/lib/disco';
 import { isInvited } from '@/lib/projects';
 import { siteUrl } from '@/lib/site-url';
@@ -18,7 +19,8 @@ export async function loadProjectContext(id: string) {
     .maybeSingle();
   const project = brief && isClientBriefRecord(brief) ? brief : null;
   const content = (project?.generated_content ?? {}) as Record<string, unknown>;
-  const isAdmin = isSiteAdmin(user);
+  // House staff run their own house's client projects.
+  const isAdmin = isSiteAdmin(user) || (!!project && canManageBrief(user, project.generated_content, 'client'));
   return {
     user,
     admin,

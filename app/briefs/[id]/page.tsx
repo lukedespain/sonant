@@ -76,9 +76,9 @@ export default async function BrowseBriefPage({ params }: PageProps) {
             <IconLock size={18} />
           </div>
           <p className="text-[13px] text-[var(--signal)] font-medium">Roster only</p>
-          <h1 className="mt-2 text-[28px] md:text-[34px] font-semibold tracking-[-0.03em]">Paid briefs</h1>
+          <h1 className="mt-2 text-[28px] md:text-[34px] font-semibold tracking-[-0.03em]">Client projects</h1>
           <p className="mt-3 text-[15px] text-[var(--text-muted)] leading-relaxed max-w-sm mx-auto">
-            Get a track accepted by a house and you join its roster. Paid briefs open up from there.
+            Get a track accepted by a house and you join its roster. Client projects open up from there.
           </p>
           <Link href="/briefs" className={btn('primary', 'md', 'mt-8')}>
             See catalog requests
@@ -191,7 +191,7 @@ export default async function BrowseBriefPage({ params }: PageProps) {
           href={isFeatured ? '/briefs' : '/practice'}
           className="inline-flex items-center gap-1.5 h-8 pl-2 pr-3 -ml-2 rounded-full text-[13px] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--accent-soft)] transition-colors"
         >
-          <IconChevronLeft size={14} /> {isFeatured ? 'All requests' : 'Practice'}
+          <IconChevronLeft size={14} /> {isFeatured ? 'All requests' : 'Practice briefs'}
         </Link>
         <div className="flex items-center gap-2">
           {!isClientBrief && <ShareBriefButton briefId={briefRow.id} briefName={title} loggedIn={!!user} />}
@@ -264,7 +264,7 @@ export default async function BrowseBriefPage({ params }: PageProps) {
             <div className="min-w-0 flex-1">
               <p className="text-[14px] font-medium truncate">{title}</p>
               <p className="text-[12px] text-[var(--text-dim)] truncate">
-                {submissionState ? submissionState.label : isClientBrief ? 'Paid brief' : isFeatured ? 'Catalog request' : 'Practice brief'}
+                {submissionState ? submissionState.label : isClientBrief ? 'Client project' : isFeatured ? 'Catalog request' : 'Practice brief'}
               </p>
             </div>
             <div className="shrink-0">

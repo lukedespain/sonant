@@ -11,6 +11,8 @@ import { loadProjects, readThread, unreadFor } from "@/lib/projects";
 import SiteFrame from "@/components/shell/SiteFrame";
 import type { ShellData } from "@/components/shell/AppShell";
 import { joinedHouses } from "@/lib/houses";
+import { staffHouseFor } from "@/lib/house-staff";
+import { catalogPartnerFromBrief } from "@/lib/partners";
 
 
 // Branch previews stay out of search. Netlify sets CONTEXT=production for sonant.ac.
@@ -48,12 +50,14 @@ export default async function RootLayout({
     projectUnread: 0,
     houses: joinedHouses(user?.app_metadata).map((h) => ({ slug: h.slug, name: h.name, mark: h.mark })),
   };
+  const staffHouse = realAdmin ? null : staffHouseFor(user);
+  if (staffHouse) shell.staffHouse = { name: staffHouse.name, slug: staffHouse.slug };
 
   if (user) {
     const admin = createAdminClient();
     const [{ data: profile }, queue] = await Promise.all([
       admin.from('profiles').select('full_name').eq('id', user.id).maybeSingle(),
-      isAdmin
+      isAdmin || staffHouse
         ? admin.from('submissions').select('brief_id').in('status', ['received', 'pending', 'in_review'])
         : Promise.resolve({ data: [] }),
     ]);
@@ -63,13 +67,18 @@ export default async function RootLayout({
     // The review queue is catalog submissions; project uploads live on each project.
     const pending = ((queue.data ?? []) as { brief_id: string }[]).map((r) => r.brief_id);
     if (pending.length) {
-      const { data: clientBriefs } = await admin
+      const { data: pendingBriefs } = await admin
         .from('briefs')
-        .select('id')
-        .in('id', [...new Set(pending)])
-        .eq('brief_type', 'client');
-      const client = new Set(((clientBriefs ?? []) as { id: string }[]).map((b) => b.id));
-      shell.reviewQueue = pending.filter((id) => !client.has(id)).length;
+        .select('id, brief_type, generated_content')
+        .in('id', [...new Set(pending)]);
+      // House staff count only their own house's requests.
+      const counted = new Set(
+        ((pendingBriefs ?? []) as { id: string; brief_type: string | null; generated_content: unknown }[])
+          .filter((b) => b.brief_type !== 'client')
+          .filter((b) => !staffHouse || catalogPartnerFromBrief(b.generated_content)?.id === staffHouse.partnerId)
+          .map((b) => b.id),
+      );
+      shell.reviewQueue = pending.filter((id) => counted.has(id)).length;
     }
     try {
       const projects = (await loadProjects(admin, isAdmin ? undefined : user.id)).filter((p) => !p.closed);

@@ -189,7 +189,7 @@ export default function SubmissionHistory({ items }: { items: SubmissionItem[] }
                     <span className="hidden md:block min-w-0">
                       <span className="block text-[14px] text-[var(--text-secondary)] truncate">{sub.briefCodename}</span>
                       <span className="block text-[12px] text-[var(--text-dim)] truncate">
-                        {isProject(sub) ? 'Paid brief' : sub.houseName ? `${sub.houseName} · Catalog request` : 'Catalog request'}
+                        {isProject(sub) ? 'Client project' : sub.houseName ? `${sub.houseName} · Catalog request` : 'Catalog request'}
                       </span>
                     </span>
                     <span className="hidden md:block text-[13px] text-[var(--text-muted)] tabular-nums">

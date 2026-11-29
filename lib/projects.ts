@@ -2,6 +2,8 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { isBriefClosed } from '@/lib/brief-status';
 import { readTrackTags } from '@/lib/track-tags';
 import { SUBMISSION_BUCKET } from '@/lib/audio-upload';
+import { houseForBrief } from '@/lib/houses';
+import { catalogPartnerFromBrief } from '@/lib/partners';
 import { briefArtText } from '@/lib/brief-art';
 
 /**
@@ -46,6 +48,8 @@ export type ProjectSummary = {
   closed: boolean;
   createdAt: string;
   invites: ProjectInvite[];
+  /** The house the project is for. */
+  houseSlug: string;
 };
 
 type BriefRow = {
@@ -89,6 +93,7 @@ export function toProjectSummary(row: BriefRow): ProjectSummary {
     closed: isBriefClosed(c),
     createdAt: row.created_at,
     invites: readInvites(c),
+    houseSlug: houseForBrief(c, 'client').slug,
   };
 }
 
@@ -195,16 +200,30 @@ export type ComposerMatch = {
 export async function matchComposers(
   admin: SupabaseClient,
   project: { genres: string[]; moods: string[] },
+  /** House staff see only composers their own catalog accepted. */
+  partnerId?: string | null,
 ): Promise<ComposerMatch[]> {
   const { data: subs } = await admin
     .from('submissions')
     .select('id, user_id, brief_id')
     .eq('status', 'accepted');
-  const accepted = (subs ?? []) as { id: string; user_id: string; brief_id: string }[];
-  const { data: manual } = await admin
-    .from('profiles')
-    .select('id, manual_catalog_placements')
-    .gt('manual_catalog_placements', 0);
+  let accepted = (subs ?? []) as { id: string; user_id: string; brief_id: string }[];
+  if (partnerId) {
+    const ids = [...new Set(accepted.map((s) => s.brief_id))];
+    const { data: rows } = ids.length
+      ? await admin.from('briefs').select('id, generated_content').in('id', ids)
+      : { data: [] };
+    const ours = new Set(
+      ((rows ?? []) as { id: string; generated_content: unknown }[])
+        .filter((b) => catalogPartnerFromBrief(b.generated_content)?.id === partnerId)
+        .map((b) => b.id),
+    );
+    accepted = accepted.filter((s) => ours.has(s.brief_id));
+  }
+  // Placements recorded by hand are Sonant-wide, so house staff do not see them.
+  const { data: manual } = partnerId
+    ? { data: [] }
+    : await admin.from('profiles').select('id, manual_catalog_placements').gt('manual_catalog_placements', 0);
   const manualRows = (manual ?? []) as { id: string; manual_catalog_placements: number }[];
 
   const ids = [...new Set([...accepted.map((s) => s.user_id), ...manualRows.map((m) => m.id)])];

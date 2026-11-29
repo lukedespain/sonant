@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { isSiteAdmin } from '@/lib/admin';
+import { canManageSubmission, staffHouseFor } from '@/lib/house-staff';
 import { revalidatePath } from 'next/cache';
 
 export async function POST(req: Request) {
@@ -9,7 +10,7 @@ export async function POST(req: Request) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!isSiteAdmin(user)) {
+  if (!isSiteAdmin(user) && !staffHouseFor(user)) {
     return NextResponse.json({ error: 'Not authorized.' }, { status: 401 });
   }
 
@@ -24,6 +25,9 @@ export async function POST(req: Request) {
   const confirmed = body.confirmed === true;
   if (!submissionId) {
     return NextResponse.json({ error: 'Missing submissionId' }, { status: 400 });
+  }
+  if (!(await canManageSubmission(createAdminClient(), user, submissionId))) {
+    return NextResponse.json({ error: 'Not authorized.' }, { status: 401 });
   }
 
   const admin = createAdminClient();

@@ -307,9 +307,9 @@ export async function sendPaidBriefAnnouncementEmail(params: {
       from: FROM,
       replyTo: LUKE,
       to: params.to,
-      subject: 'A paid brief is up on Sonant',
+      subject: 'A client project is up on Sonant',
       html: briefAnnouncementHtml({
-        kicker: '◆ Sonant · Paid brief',
+        kicker: '◆ Sonant · Client project',
         heading: 'A paid job just went live.',
         body: `Verified composers only. <em style="color:#F5F1E8;font-style:italic;">${briefName}</em> is a real client brief. Write to it like the job.`,
         briefName,

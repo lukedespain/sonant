@@ -7,6 +7,7 @@ import { generateImageForBrief } from '@/app/briefs/generateImage';
 import type { Brief as GeneratorBrief } from '@/app/briefs/generate';
 import { revalidatePath } from 'next/cache';
 import { planBlocks } from '@/lib/house-plans';
+import { staffHouseFor } from '@/lib/house-staff';
 import { DEFAULT_CATALOG_PARTNER_ID } from '@/lib/partners';
 
 export const maxDuration = 60;
@@ -26,7 +27,9 @@ async function extractDocxText(bytes: ArrayBuffer): Promise<string> {
 export async function POST(req: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!isSiteAdmin(user)) {
+  // House staff post for their own house only.
+  const staffHouse = isSiteAdmin(user) ? null : staffHouseFor(user);
+  if (!isSiteAdmin(user) && !staffHouse) {
     return NextResponse.json({ error: 'Not authorized.' }, { status: 401 });
   }
 
@@ -38,7 +41,7 @@ export async function POST(req: Request) {
   const winFee = String(formData.get('winFee') ?? '');
   const demoFee = String(formData.get('demoFee') ?? '');
   const discoInboxUrl = String(formData.get('discoInboxUrl') ?? '').trim() || null;
-  const catalogId = String(formData.get('catalogId') ?? DEFAULT_CATALOG_PARTNER_ID);
+  const catalogId = staffHouse?.partnerId ?? String(formData.get('catalogId') ?? DEFAULT_CATALOG_PARTNER_ID);
   const blocked = await planBlocks(createAdminClient(), catalogId, 'client');
   if (blocked) return NextResponse.json({ error: blocked }, { status: 400 });
   const uploads = formData.getAll('files').filter((item): item is File => item instanceof File && item.size > 0);

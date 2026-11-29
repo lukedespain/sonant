@@ -6,7 +6,14 @@ import CatalogBriefsForm from './CatalogBriefsForm';
 import HousePicker from '@/components/HousePicker';
 import { DEFAULT_CATALOG_PARTNER_ID } from '@/lib/partners';
 
-export default function BriefsTab({ kind = 'client' }: { kind?: 'client' | 'catalog' }) {
+export default function BriefsTab({
+  kind = 'client',
+  lockedHouse = null,
+}: {
+  kind?: 'client' | 'catalog';
+  /** House staff post for their own house only. */
+  lockedHouse?: string | null;
+}) {
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [sourceText, setSourceText] = useState('');
@@ -15,7 +22,7 @@ export default function BriefsTab({ kind = 'client' }: { kind?: 'client' | 'cata
   const [dueDate, setDueDate] = useState('');
   const [winFee, setWinFee] = useState('');
   const [demoFee, setDemoFee] = useState('');
-  const [catalogId, setCatalogId] = useState(DEFAULT_CATALOG_PARTNER_ID);
+  const [catalogId, setCatalogId] = useState(lockedHouse ?? DEFAULT_CATALOG_PARTNER_ID);
   const [files, setFiles] = useState<File[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -64,16 +71,18 @@ export default function BriefsTab({ kind = 'client' }: { kind?: 'client' | 'cata
 
   return (
     <>
-      {kind === 'catalog' ? <CatalogBriefsForm /> : (
+      {kind === 'catalog' ? <CatalogBriefsForm lockedHouse={lockedHouse} /> : (
     <form onSubmit={handleSubmit} className="max-w-2xl">
       <p className="text-sm text-[var(--text-muted)] leading-relaxed mb-8" style={sans}>
         Paste the client brief or upload a file. Next, you pick who to invite.
       </p>
 
-      <div className="mb-4">
-        <span className={labelClass} style={mono}>House</span>
-        <HousePicker value={catalogId} onChange={setCatalogId} kind="client" className={fieldClass} />
-      </div>
+      {!lockedHouse && (
+        <div className="mb-4">
+          <span className={labelClass} style={mono}>House</span>
+          <HousePicker value={catalogId} onChange={setCatalogId} kind="client" className={fieldClass} />
+        </div>
+      )}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
         <div>

@@ -5,7 +5,7 @@ import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { isSiteAdmin } from '@/lib/admin';
 import { readRights, validateRights } from '@/lib/handoff';
-import { loadLibrary, trackAudioUrl } from '@/lib/tracks';
+import { RIGHTS_LABELS, loadLibrary, trackAudioUrl, type TrackRights } from '@/lib/tracks';
 import { loadCatalogueBriefs } from '@/lib/tc-briefs';
 import { soundMatches } from '@/lib/sound';
 import { HOUSES } from '@/lib/houses';
@@ -46,8 +46,15 @@ function RequestRow({
   );
 }
 
-export default async function TrackPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function TrackPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ sendError?: string }>;
+}) {
   const { id } = await params;
+  const { sendError } = await searchParams;
   const supabase = await createClient();
   const {
     data: { user },
@@ -107,6 +114,24 @@ export default async function TrackPage({ params }: { params: Promise<{ id: stri
         </div>
         <DeleteTrackButton trackId={track.id} sentCount={track.sent.length} />
       </header>
+
+      {track.rights && Object.values(track.rights).some(Boolean) && (
+        <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-[var(--text-muted)]">
+          {(Object.keys(RIGHTS_LABELS) as (keyof TrackRights)[])
+            .filter((k) => track.rights![k])
+            .map((k) => (
+              <span key={k} className="inline-flex items-center gap-1.5">
+                <span className="text-[var(--positive)]">✓</span> {RIGHTS_LABELS[k]}
+              </span>
+            ))}
+        </p>
+      )}
+
+      {sendError && (
+        <p className="mt-6 rounded-xl border border-[var(--signal-line)] bg-[var(--signal-soft)] px-4 py-3 text-[14px]">
+          Your track is saved, but it did not send: {sendError.slice(0, 200)} You can send it from the list below.
+        </p>
+      )}
 
       {audioUrl && (
         <audio controls preload="metadata" src={audioUrl} className="mt-6 w-full">

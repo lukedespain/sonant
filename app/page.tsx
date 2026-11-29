@@ -17,7 +17,7 @@ const STEPS = [
   { title: 'Set up your profile', body: 'Your PRO and IPI, so a house can register and pay you.', flow: 'profile', href: '/dashboard?tab=profile#rights' },
   { title: 'Practice on a brief', body: 'Generate one for any brand, film, or game scene and write to it.', flow: 'practice', href: '/practice' },
   { title: 'Answer a catalog request', body: 'Pick what a house wants more of, write to it, and send your track.', flow: 'briefs', href: '/briefs' },
-  { title: 'Get accepted', body: 'Follow it in My music. Accepted tracks put you on the house roster for paid briefs.', flow: 'music', href: '/dashboard' },
+  { title: 'Get accepted', body: 'Follow it in My music. Accepted tracks put you on the house roster for client projects.', flow: 'music', href: '/dashboard' },
 ];
 
 export default async function HomePage() {
@@ -70,7 +70,7 @@ export default async function HomePage() {
         </h1>
         <p className="mt-5 text-[17px] md:text-[18px] text-[var(--text-muted)] leading-relaxed">
           Practice on briefs for brands, film, and games. Then write to what music houses are asking for, get your best tracks into
-          their catalogs, and get invited to paid briefs.
+          their catalogs, and get invited to client projects.
         </p>
         <div className="mt-8 flex flex-wrap gap-2">
           {user ? (

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { isSiteAdmin } from '@/lib/admin';
+import { canManageSubmission } from '@/lib/house-staff';
 import { SUBMISSION_BUCKET } from '@/lib/audio-upload';
 
 export async function GET(
@@ -10,11 +11,12 @@ export async function GET(
 ) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!isSiteAdmin(user)) {
+  const { id } = await params;
+  // Sonant admins, or house staff for a submission to their own house.
+  if (!isSiteAdmin(user) && !(await canManageSubmission(createAdminClient(), user, id))) {
     return NextResponse.json({ error: 'Not authorized.' }, { status: 401 });
   }
 
-  const { id } = await params;
   if (!id) {
     return NextResponse.json({ error: 'Missing submission.' }, { status: 400 });
   }

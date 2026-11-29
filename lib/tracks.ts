@@ -16,6 +16,27 @@ type AdminClient = ReturnType<typeof createAdminClient>;
  * Submitting a track copies its audio into a normal submission, so review,
  * hand-off, and the roster all work exactly as they do for a brief upload.
  */
+export type TrackRights = {
+  /** Written from scratch, not a cover. */
+  original: boolean;
+  /** No AI-generated music, stems, or vocals. */
+  humanMade: boolean;
+  /** No uncleared samples or loops. */
+  cleared: boolean;
+  /** The composer controls the master and the publishing, so one call clears it. */
+  oneStop: boolean;
+  /** Not signed exclusively anywhere else. */
+  notExclusive: boolean;
+};
+
+export const RIGHTS_LABELS: Record<keyof TrackRights, string> = {
+  original: 'Original',
+  humanMade: 'Human-made',
+  cleared: 'Cleared',
+  oneStop: 'One-stop',
+  notExclusive: 'Not signed elsewhere',
+};
+
 export type LibraryTrack = {
   id: string;
   title: string;
@@ -30,6 +51,8 @@ export type LibraryTrack = {
   scout?: boolean;
   /** A Dropbox, Drive, or WeTransfer link to the stems. */
   stemsUrl?: string;
+  /** What the composer confirmed about the track at upload. */
+  rights?: TrackRights;
   createdAt: string;
   /** Every time this track went to a request. */
   sent: { submissionId: string; briefId: string; at: string }[];
@@ -64,6 +87,17 @@ export async function writeLibrary(admin: AdminClient, userId: string, tracks: L
 /** Tidy what a composer typed into a track's details. */
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+function cleanRights(raw: unknown): TrackRights {
+  const r = (raw ?? {}) as Record<string, unknown>;
+  return {
+    original: r.original === true,
+    humanMade: r.humanMade === true,
+    cleared: r.cleared === true,
+    oneStop: r.oneStop === true,
+    notExclusive: r.notExclusive === true,
+  };
+}
+
 /** A brief id from a pasted link or a bare id, or null. */
 export function briefIdFrom(raw: unknown): string | null {
   if (typeof raw !== 'string') return null;
@@ -80,6 +114,7 @@ export function cleanTrackDetails(input: {
   writtenTo?: unknown;
   scout?: unknown;
   stemsUrl?: unknown;
+  rights?: unknown;
 }) {
   const title = typeof input.title === 'string' ? input.title.replace(/\s+/g, ' ').trim().slice(0, TITLE_MAX) : '';
   const tags = normalizeSound({ genres: input.genres, moods: input.moods });
@@ -91,6 +126,7 @@ export function cleanTrackDetails(input: {
     notes: typeof input.notes === 'string' ? input.notes.trim().slice(0, NOTES_MAX) : '',
     writtenTo: briefIdFrom(input.writtenTo),
     scout: input.scout === true,
+    rights: cleanRights(input.rights),
     stemsUrl: typeof input.stemsUrl === 'string' && /^https?:\/\/\S+$/.test(input.stemsUrl.trim()) ? input.stemsUrl.trim().slice(0, 500) : '',
   };
 }

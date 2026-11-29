@@ -39,6 +39,8 @@ export type ShellData = {
   reviewQueue: number;
   /** Unread project messages for this person (composer side or admin side). */
   projectUnread: number;
+  /** Set when this login is on a house's staff: they get that house's tools. */
+  staffHouse?: { name: string; slug: string } | null;
   /** Sonant plus the houses this composer added. */
   houses: { slug: string; name: string; mark: 'sonant' | 'thought-collective' }[];
 };
@@ -62,7 +64,7 @@ function briefItems(data: ShellData): NavItem[] {
   return [
     {
       href: '/practice',
-      label: 'Practice',
+      label: 'Practice briefs',
       icon: IconSpark,
       flow: 'practice',
       match: (p) => p === '/practice',
@@ -76,7 +78,7 @@ function briefItems(data: ShellData): NavItem[] {
     },
     {
       href: '/projects',
-      label: 'Paid briefs',
+      label: 'Client projects',
       icon: IconBriefcase,
       badge: data.projectUnread,
       flow: 'projects',
@@ -87,6 +89,7 @@ function briefItems(data: ShellData): NavItem[] {
 
 function youItems(data: ShellData): NavItem[] {
   return [
+    ...(data.staffHouse ? [] : [
     {
       href: '/dashboard',
       label: 'My music',
@@ -94,7 +97,7 @@ function youItems(data: ShellData): NavItem[] {
       badge: data.offersWaiting,
       flow: 'music',
       match: (p, tab) => p === '/dashboard' && !isProfileTab(tab),
-    },
+    }] as NavItem[]),
     {
       href: '/dashboard?tab=profile',
       label: 'Profile',
@@ -114,11 +117,22 @@ function Section({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
+/** A house's own team: their queue, roster, and what they post. */
+function staffItems(data: ShellData): NavItem[] {
+  const tabIs = (id: string) => (p: string, tab: string | null) => p === '/admin' && tab === id;
+  return [
+    { href: '/admin', label: 'Review queue', icon: IconInbox, badge: data.reviewQueue, match: (p, tab) => p === '/admin' && !tab },
+    { href: '/admin?tab=briefs', label: 'New catalog request', icon: IconPen, match: tabIs('briefs') },
+    { href: '/admin?tab=projects', label: 'New client project', icon: IconPlus, match: tabIs('projects') },
+    { href: '/admin?tab=roster', label: 'Composer roster', icon: IconStar, match: tabIs('roster') },
+  ];
+}
+
 function adminItems(data: ShellData): NavItem[] {
   const tabIs = (id: string) => (p: string, tab: string | null) => p === '/admin' && tab === id;
   return [
     { href: '/admin?tab=briefs', label: 'New catalog request', icon: IconPen, match: tabIs('briefs') },
-    { href: '/admin?tab=projects', label: 'New paid brief', icon: IconPlus, match: tabIs('projects') },
+    { href: '/admin?tab=projects', label: 'New client project', icon: IconPlus, match: tabIs('projects') },
     {
       href: '/admin',
       label: 'Review queue',
@@ -289,6 +303,11 @@ function SidebarContent({ data, onNavigate }: { data: ShellData; onNavigate?: ()
             <NavLinks items={youItems(data)} onNavigate={onNavigate} />
           </Section>
           <HouseLinks houses={data.houses} onNavigate={onNavigate} />
+          {data.staffHouse && !data.isAdmin && (
+            <Section label={data.staffHouse.name}>
+              <NavLinks items={staffItems(data)} onNavigate={onNavigate} />
+            </Section>
+          )}
           {data.isAdmin && (
             <Section label="Admin">
               <NavLinks items={adminItems(data)} onNavigate={onNavigate} />
