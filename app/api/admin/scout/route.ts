@@ -7,6 +7,8 @@ import { readLibrary, sendLibraryTrack } from '@/lib/tracks';
 import { houseForBrief } from '@/lib/houses';
 import { sendScoutedTrackEmail } from '@/lib/email';
 import { siteUrl } from '@/lib/site-url';
+import { addPick } from '@/lib/house-picks';
+import { catalogPartnerFromBrief } from '@/lib/partners';
 
 /**
  * The Sonant team sends a composer's opted-in track to a catalog request.
@@ -36,6 +38,17 @@ export async function POST(req: Request) {
     admin.auth.admin.getUserById(userId),
     admin.from('briefs').select('generated_content').eq('id', briefId).maybeSingle(),
   ]);
+  // It goes in this week's note to the house too.
+  const partner = catalogPartnerFromBrief(brief?.generated_content);
+  const { data: profile } = await admin.from('profiles').select('full_name').eq('id', userId).maybeSingle();
+  const composerName = (profile as { full_name?: string | null } | null)?.full_name?.trim() || 'a Sonant composer';
+  if (partner) {
+    await addPick(admin, partner.id, {
+      submissionId: result.submissionId,
+      line: `${track.title} by ${composerName}, for ${result.briefTitle}.${track.notes ? ` ${track.notes}` : ''}`,
+    }).catch((e) => console.error('Adding pick failed', e));
+  }
+
   const to = composer.user?.email;
   if (to) {
     const send = () =>

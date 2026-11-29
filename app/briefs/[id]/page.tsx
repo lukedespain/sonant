@@ -13,6 +13,8 @@ import ShareBriefButton from '@/components/ShareBriefButton';
 import SunoPromptModal from '@/components/SunoPromptModal';
 import DeleteBriefButton from '@/components/DeleteBriefButton';
 import MoveToPracticeButton from '@/components/MoveToPracticeButton';
+import HidePracticeButton from '@/components/HidePracticeButton';
+import { NavSection } from '@/components/shell/nav-section';
 import CommunityTracksSection from '@/components/CommunityTracksSection';
 import BriefPanel, { BriefPrimaryAction, type BriefPanelProps } from '@/components/BriefPanel';
 import { composerStatus } from '@/lib/submission-status';
@@ -183,6 +185,7 @@ export default async function BrowseBriefPage({ params }: PageProps) {
 
   return (
     <div className="w-full max-w-[1320px] mx-auto px-5 md:px-10 pt-5 md:pt-8 pb-36 xl:pb-24">
+      {!isFeatured && !isClientBrief && <NavSection value="practice" />}
       <div className="no-print flex items-center justify-between gap-3 mb-6 md:mb-8">
         <Link
           href={isFeatured ? '/briefs' : '/practice'}
@@ -201,6 +204,9 @@ export default async function BrowseBriefPage({ params }: PageProps) {
               {isFeatured && <HomeStarButton briefId={briefRow.id} featured={!!brief.homeFeatured} variant="menu" />}
               <SunoPromptModal brief={brief} />
               {isFeatured && <MoveToPracticeButton briefId={briefRow.id} />}
+              {!isFeatured && !isClientBrief && (
+                <HidePracticeButton briefId={briefRow.id} hidden={!!(brief as { practiceHidden?: boolean }).practiceHidden} />
+              )}
               <DeleteBriefButton briefId={briefRow.id} redirectPath="/briefs" canMoveToPractice={isFeatured} />
             </AdminMenu>
           )}

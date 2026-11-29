@@ -20,17 +20,21 @@ export default function TrackOptions({
   trackId,
   scout: initialScout,
   writtenTo,
+  stemsUrl,
   locked,
 }: {
   trackId: string;
   scout: boolean;
   writtenTo: { id: string; title: string } | null;
+  stemsUrl: string;
   locked: boolean;
 }) {
   const router = useRouter();
   const [scout, setScout] = useState(initialScout);
   const [editing, setEditing] = useState(false);
   const [link, setLink] = useState('');
+  const [stems, setStems] = useState(stemsUrl);
+  const [editingStems, setEditingStems] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -91,6 +95,43 @@ export default function TrackOptions({
                 </button>
               )}
             </>
+          )}
+        </div>
+      </div>
+
+      <div className="px-4 md:px-5 py-4 flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
+        <div className="min-w-0">
+          <p className="text-[13px] text-[var(--text-dim)]">Stems</p>
+          {editingStems ? (
+            <input
+              value={stems}
+              onChange={(e) => setStems(e.target.value.slice(0, 500))}
+              placeholder="https://… folder of WAV stems"
+              autoFocus
+              className={`${inputClass} mt-1.5 sm:w-80`}
+            />
+          ) : stemsUrl ? (
+            <a href={stemsUrl} target="_blank" rel="noopener noreferrer" className="block text-[14px] font-medium truncate max-w-[18rem] hover:underline underline-offset-4">
+              {stemsUrl.replace(/^https?:\/\//, '')}
+            </a>
+          ) : (
+            <p className="text-[14px] text-[var(--text-muted)]">No link yet. A house asks for stems when it accepts a track.</p>
+          )}
+        </div>
+        <div className="flex gap-2 shrink-0">
+          {editingStems ? (
+            <>
+              <button type="button" disabled={busy} onClick={() => run({ stemsUrl: stems }, () => setEditingStems(false))} className={btn('primary', 'sm')}>
+                Save
+              </button>
+              <button type="button" onClick={() => setEditingStems(false)} className={btn('ghost', 'sm')}>
+                Cancel
+              </button>
+            </>
+          ) : (
+            <button type="button" onClick={() => setEditingStems(true)} className={btn('secondary', 'sm')}>
+              {stemsUrl ? 'Change' : 'Add a link'}
+            </button>
           )}
         </div>
       </div>

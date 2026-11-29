@@ -33,6 +33,7 @@ export default function UploadTrackButton({
   const [notes, setNotes] = useState('');
   const [briefLink, setBriefLink] = useState('');
   const [scout, setScout] = useState(false);
+  const [stemsUrl, setStemsUrl] = useState('');
   const [progress, setProgress] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const busy = progress !== null;
@@ -45,6 +46,7 @@ export default function UploadTrackButton({
     setNotes('');
     setBriefLink('');
     setScout(false);
+    setStemsUrl('');
     setProgress(null);
     setError(null);
   }
@@ -77,6 +79,7 @@ export default function UploadTrackButton({
         notes,
         writtenTo: writtenTo?.id ?? briefLink,
         scout,
+        stemsUrl,
       });
       setOpen(false);
       reset();
@@ -190,6 +193,17 @@ export default function UploadTrackButton({
                 placeholder="Tempo, key, what it would suit, anything a house should know."
                 className={textareaClass}
               />
+            </label>
+
+            <label>
+              <span className={fieldLabel}>Stems link (optional)</span>
+              <input
+                value={stemsUrl}
+                onChange={(e) => setStemsUrl(e.target.value.slice(0, 500))}
+                placeholder="Dropbox, Google Drive, or WeTransfer folder of WAV stems"
+                className={inputClass}
+              />
+              <span className="block mt-1.5 text-[12px] text-[var(--text-dim)]">Saves a step later. If a house accepts the track, this link is filled in for you.</span>
             </label>
 
             {!writtenTo && (

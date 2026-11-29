@@ -11,14 +11,14 @@ import {
 const mono = { fontFamily: "var(--brand-mono)" } as const;
 const sans = { fontFamily: "var(--brand-sans)" } as const;
 
-export default function HouseDigestTab() {
+export default function HouseDigestTab({ picks = {} }: { picks?: Record<string, string[]> }) {
   const [partnerId, setPartnerId] = useState(DEFAULT_CATALOG_PARTNER_ID);
   const [to, setTo] = useState(
     () => catalogPartnerById(DEFAULT_CATALOG_PARTNER_ID)?.digestContactEmail ?? '',
   );
   const [discoPlaylistUrl, setDiscoPlaylistUrl] = useState('');
   const [intro, setIntro] = useState(HOUSE_DIGEST_INTRO);
-  const [tracks, setTracks] = useState('');
+  const [tracks, setTracks] = useState(() => (picks[DEFAULT_CATALOG_PARTNER_ID] ?? []).join('\n\n'));
   const [closing, setClosing] = useState(HOUSE_DIGEST_CLOSING);
   const [sending, setSending] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -77,6 +77,7 @@ export default function HouseDigestTab() {
             onChange={(e) => {
               const nextId = e.target.value;
               setPartnerId(nextId);
+              setTracks((picks[nextId] ?? []).join('\n\n'));
               setTo(catalogPartnerById(nextId)?.digestContactEmail ?? '');
             }}
             className={fieldClass}
@@ -126,6 +127,11 @@ export default function HouseDigestTab() {
       <label htmlFor="digest-tracks" className={labelClass} style={mono}>
         Body <span className="normal-case tracking-normal text-[var(--text-dimmer)]">(This week&apos;s picks)</span>
       </label>
+      {(picks[partnerId]?.length ?? 0) > 0 && (
+        <p className="text-[12px] text-[var(--text-dim)] mb-2" style={sans}>
+          Filled in from the {picks[partnerId].length} {picks[partnerId].length === 1 ? 'track' : 'tracks'} you sent from Scout this week. Edit freely. The list clears once you send for real.
+        </p>
+      )}
       <textarea
         id="digest-tracks"
         value={tracks}

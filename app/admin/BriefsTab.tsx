@@ -3,6 +3,8 @@
 import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import CatalogBriefsForm from './CatalogBriefsForm';
+import HousePicker from '@/components/HousePicker';
+import { DEFAULT_CATALOG_PARTNER_ID } from '@/lib/partners';
 
 export default function BriefsTab({ kind = 'client' }: { kind?: 'client' | 'catalog' }) {
   const router = useRouter();
@@ -13,6 +15,7 @@ export default function BriefsTab({ kind = 'client' }: { kind?: 'client' | 'cata
   const [dueDate, setDueDate] = useState('');
   const [winFee, setWinFee] = useState('');
   const [demoFee, setDemoFee] = useState('');
+  const [catalogId, setCatalogId] = useState(DEFAULT_CATALOG_PARTNER_ID);
   const [files, setFiles] = useState<File[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -43,6 +46,7 @@ export default function BriefsTab({ kind = 'client' }: { kind?: 'client' | 'cata
     body.set('dueDate', dueDate);
     body.set('winFee', winFee);
     body.set('demoFee', demoFee);
+    body.set('catalogId', catalogId);
     files.forEach((file) => body.append('files', file));
 
     const res = await fetch('/api/admin/client-briefs', { method: 'POST', body });
@@ -65,6 +69,11 @@ export default function BriefsTab({ kind = 'client' }: { kind?: 'client' | 'cata
       <p className="text-sm text-[var(--text-muted)] leading-relaxed mb-8" style={sans}>
         Paste the client brief or upload a file. Next, you pick who to invite.
       </p>
+
+      <div className="mb-4">
+        <span className={labelClass} style={mono}>House</span>
+        <HousePicker value={catalogId} onChange={setCatalogId} kind="client" className={fieldClass} />
+      </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
         <div>

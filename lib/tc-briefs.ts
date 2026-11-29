@@ -87,7 +87,8 @@ export async function loadPracticeBriefs(admin: AdminClient, viewerId?: string |
     .order('created_at', { ascending: false })
     .limit(80)
     .returns<(Row & { user_id: string | null })[]>();
-  const rows = data ?? [];
+  // Hidden by an admin: off the list for everyone but the composer who made it.
+  const rows = (data ?? []).filter((r) => !(r.generated_content as { practiceHidden?: boolean } | null)?.practiceHidden || r.user_id === viewerId);
   const mine = viewerId ? rows.filter((r) => r.user_id === viewerId) : [];
   const rest = viewerId ? rows.filter((r) => r.user_id !== viewerId) : rows;
   return [...mine, ...rest].map((r) => ({ ...toCard(r), house: 'Sonant', mine: !!viewerId && r.user_id === viewerId }));

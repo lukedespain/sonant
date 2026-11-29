@@ -8,6 +8,7 @@ import { signOut } from '@/app/auth/actions';
 import SonantMark from '@/components/SonantMark';
 import HouseMark from '@/components/HouseMark';
 import { btn } from '@/components/ui';
+import { NavSectionProvider, useNavSection } from './nav-section';
 import {
   IconBriefcase,
   IconBriefs,
@@ -134,10 +135,12 @@ function adminItems(data: ShellData): NavItem[] {
 function NavLinks({ items, onNavigate }: { items: NavItem[]; onNavigate?: () => void }) {
   const pathname = usePathname() ?? '';
   const tab = useSearchParams().get('tab');
+  const section = useNavSection();
   return (
     <ul className="flex flex-col gap-0.5">
       {items.map((item) => {
-        const active = item.match(pathname, tab);
+        // A page can claim its item when the address alone is ambiguous.
+        const active = section ? item.flow === section : item.match(pathname, tab);
         const Icon = item.icon;
         return (
           <li key={item.href}>
@@ -362,6 +365,7 @@ export default function AppShell({ data, children }: { data: ShellData; children
   }, [drawerOpen]);
 
   return (
+    <NavSectionProvider>
     <div className="flex-1 flex min-h-screen">
       <aside className="no-print hidden lg:block fixed inset-y-0 left-0 z-30 w-[248px] border-r border-[var(--border-base)] bg-[var(--bg-sidebar)]">
         <SidebarContent data={data} />
@@ -421,5 +425,6 @@ export default function AppShell({ data, children }: { data: ShellData; children
         </div>
       )}
     </div>
+    </NavSectionProvider>
   );
 }

@@ -11,7 +11,8 @@ export type NotificationType =
   | 'catalog_reviewed'
   | 'project_invite'
   | 'project_message'
-  | 'project_update';
+  | 'project_update'
+  | 'request_match';
 
 export type AppNotification = {
   id: string;

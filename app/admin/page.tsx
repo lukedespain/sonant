@@ -5,6 +5,8 @@ import PeopleTab from './PeopleTab';
 import HouseDigestTab from './HouseDigestTab';
 import HouseRequestsPanel from './HouseRequestsPanel';
 import ScoutTab from './ScoutTab';
+import { readPicks } from '@/lib/house-picks';
+import { CATALOG_PARTNER_LIST } from '@/lib/partners';
 import UsageMeters from './UsageMeters';
 import RosterView from './RosterView';
 import { createAdminClient } from '@/lib/supabase/admin';
@@ -97,7 +99,13 @@ export default async function AdminPage({
       ) : active === 'houses' ? (
         <>
           <HouseRequestsPanel />
-          <HouseDigestTab />
+          <HouseDigestTab
+            picks={Object.fromEntries(
+              await Promise.all(
+                CATALOG_PARTNER_LIST.map(async (p) => [p.id, (await readPicks(createAdminClient(), p.id)).map((x) => x.line)] as const),
+              ),
+            )}
+          />
         </>
       ) : active === 'scout' ? (
         <ScoutTab />

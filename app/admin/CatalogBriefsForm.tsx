@@ -3,14 +3,15 @@
 import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
-// Catalog briefs belong to a house; Thought Collective is the only one so far.
-const CATALOG_ID = 'thought-collective';
+import HousePicker from '@/components/HousePicker';
+import { DEFAULT_CATALOG_PARTNER_ID } from '@/lib/partners';
 
 export default function CatalogBriefsForm() {
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [sourceText, setSourceText] = useState('');
   const [projectTitle, setProjectTitle] = useState('');
+  const [catalogId, setCatalogId] = useState(DEFAULT_CATALOG_PARTNER_ID);
   const [files, setFiles] = useState<File[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -24,7 +25,7 @@ export default function CatalogBriefsForm() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!projectTitle.trim()) {
-      setError('Add a brief title.');
+      setError('Add a request title.');
       return;
     }
     if (!sourceText.trim() && files.length === 0) {
@@ -37,7 +38,7 @@ export default function CatalogBriefsForm() {
     const body = new FormData();
     body.set('sourceText', sourceText);
     body.set('projectTitle', projectTitle);
-    body.set('catalogId', CATALOG_ID);
+    body.set('catalogId', catalogId);
     files.forEach((file) => body.append('files', file));
 
     const res = await fetch('/api/admin/catalog-briefs', { method: 'POST', body });
@@ -45,7 +46,7 @@ export default function CatalogBriefsForm() {
 
     if (!res.ok) {
       const json = await res.json().catch(() => ({}));
-      setError(json.error ?? 'Could not create the brief.');
+      setError(json.error ?? 'Could not create the request.');
       return;
     }
     const json = await res.json();
@@ -60,7 +61,12 @@ export default function CatalogBriefsForm() {
       </p>
 
       <div className="mb-4">
-        <label htmlFor="catalog-title" className={labelClass} style={mono}>Brief title</label>
+        <span className={labelClass} style={mono}>House</span>
+        <HousePicker value={catalogId} onChange={setCatalogId} kind="catalog" className={fieldClass} />
+      </div>
+
+      <div className="mb-4">
+        <label htmlFor="catalog-title" className={labelClass} style={mono}>Request title</label>
         <input
           id="catalog-title"
           value={projectTitle}
@@ -72,7 +78,7 @@ export default function CatalogBriefsForm() {
       </div>
 
       <label htmlFor="catalog-brief-source" className={labelClass} style={mono}>
-        Catalogue notes
+        What the house wants
       </label>
       <textarea
         id="catalog-brief-source"

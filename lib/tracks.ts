@@ -4,6 +4,7 @@ import { classifyBrief } from '@/lib/brief-kind';
 import { catalogPartnerFromBrief } from '@/lib/partners';
 import { houseForBrief } from '@/lib/houses';
 import { normalizeSound } from '@/lib/sound';
+import { joinHouseForBrief } from '@/lib/house-membership';
 
 type AdminClient = ReturnType<typeof createAdminClient>;
 
@@ -27,6 +28,8 @@ export type LibraryTrack = {
   writtenTo?: string | null;
   /** The composer is happy for the Sonant team to pitch it to houses. */
   scout?: boolean;
+  /** A Dropbox, Drive, or WeTransfer link to the stems. */
+  stemsUrl?: string;
   createdAt: string;
   /** Every time this track went to a request. */
   sent: { submissionId: string; briefId: string; at: string }[];
@@ -76,6 +79,7 @@ export function cleanTrackDetails(input: {
   notes?: unknown;
   writtenTo?: unknown;
   scout?: unknown;
+  stemsUrl?: unknown;
 }) {
   const title = typeof input.title === 'string' ? input.title.replace(/\s+/g, ' ').trim().slice(0, TITLE_MAX) : '';
   const tags = normalizeSound({ genres: input.genres, moods: input.moods });
@@ -87,6 +91,7 @@ export function cleanTrackDetails(input: {
     notes: typeof input.notes === 'string' ? input.notes.trim().slice(0, NOTES_MAX) : '',
     writtenTo: briefIdFrom(input.writtenTo),
     scout: input.scout === true,
+    stemsUrl: typeof input.stemsUrl === 'string' && /^https?:\/\/\S+$/.test(input.stemsUrl.trim()) ? input.stemsUrl.trim().slice(0, 500) : '',
   };
 }
 
@@ -225,16 +230,22 @@ export async function sendLibraryTrack(
   } catch (error) {
     console.error('Recording library send failed', error);
   }
+  await joinHouseForBrief(admin, params.userId, brief.generated_content);
   const c = (brief.generated_content ?? {}) as { projectTitle?: string; codename?: string };
   return { submissionId, track, briefTitle: c.projectTitle || c.codename || 'a request' };
 }
 
 export type ScoutTrack = TrackView & { userId: string; composerName: string; composerEmail: string };
 
+/** Everyone who has at least one track in My music. */
+export async function listLibraryOwners(admin: AdminClient): Promise<string[]> {
+  const { data: files } = await admin.storage.from(INDEX_BUCKET).list('_library', { limit: 1000 });
+  return (files ?? []).map((f) => f.name.replace(/\.json$/, '')).filter((id) => UUID.test(id));
+}
+
 /** Every track a composer opted in to be pitched by the Sonant team. Admin only. */
 export async function loadScoutTracks(admin: AdminClient): Promise<ScoutTrack[]> {
-  const { data: files } = await admin.storage.from(INDEX_BUCKET).list('_library', { limit: 1000 });
-  const userIds = (files ?? []).map((f) => f.name.replace(/\.json$/, '')).filter((id) => UUID.test(id));
+  const userIds = await listLibraryOwners(admin);
   const out: ScoutTrack[] = [];
   for (const userId of userIds) {
     const raw = await readLibrary(admin, userId);

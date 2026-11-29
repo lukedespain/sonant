@@ -563,3 +563,21 @@ export async function setTrackVisibility(trackId: string, isPublic: boolean): Pr
   revalidatePath(`/profile/${track.user_id}`);
   return {};
 }
+/** Hide a practice brief from the Practice list, or show it again. The link keeps working. */
+export async function setPracticeHidden(briefId: string, hidden: boolean): Promise<{ error?: string }> {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!isSiteAdmin(user)) return { error: 'Not authorized.' };
+
+  const admin = createAdminClient();
+  const { data: brief } = await admin.from('briefs').select('generated_content').eq('id', briefId).maybeSingle();
+  if (!brief) return { error: 'Brief not found.' };
+  const content = { ...((brief.generated_content ?? {}) as Record<string, unknown>) };
+  if (hidden) content.practiceHidden = true;
+  else delete content.practiceHidden;
+  const { error } = await admin.from('briefs').update({ generated_content: content }).eq('id', briefId);
+  if (error) return { error: 'Could not save that.' };
+  revalidatePath('/practice');
+  revalidatePath(`/briefs/${briefId}`);
+  return {};
+}

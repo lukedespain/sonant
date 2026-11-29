@@ -94,6 +94,12 @@ export default async function DashboardPage({
     createdAt: s.created_at as string,
   }));
 
+  // Tracks in My music. Loaded first so an offer can reuse a track's stems link.
+  const [library, requests] = await Promise.all([loadLibrary(admin, user.id), loadCatalogueBriefs(admin)]);
+  const stemsBySubmission = new Map(
+    library.flatMap((t) => (t.stemsUrl ? t.sent.map((x) => [x.submissionId, t.stemsUrl!] as const) : [])),
+  );
+
   const offers: Offer[] = submissions
     .filter((s) => s.status === 'accepted' && handoffs[s.id] && !handoffs[s.id].agreedAt)
     .map((s) => {
@@ -106,13 +112,13 @@ export default async function DashboardPage({
         catalogDeal: `${partner.exclusive ? 'Exclusive' : 'Non-exclusive'} · ${partner.split}`,
         terms: partner.terms,
         humanMadeOnly: partner.humanMadeOnly,
+        stemsUrl: stemsBySubmission.get(s.id),
       };
     });
 
   const p = profile as { full_name?: string; email?: string | null } | null;
 
-  // Tracks in My music, each with how many open requests it fits.
-  const [library, requests] = await Promise.all([loadLibrary(admin, user.id), loadCatalogueBriefs(admin)]);
+  // Each track with how many open requests it fits.
   const tracks: LibraryRow[] = library.map((t) => {
     const sent = new Set(t.sent.map((s) => s.briefId));
     const fits = t.lockedTo

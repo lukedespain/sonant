@@ -24,11 +24,24 @@ export type House = {
   join: 'everyone' | 'open' | 'request';
   /** Typical days to hear back on a submission. Null when there is nothing to hear back on. */
   replyDays: number | null;
+  /** What the house pays for. Decides how many requests and whether paid briefs. */
+  plan: PlanId;
   /** What happens to an accepted track, in three short facts. */
   deal: { label: string; value: string }[];
 };
 
 export const BLURB_MAX = 56;
+
+export type PlanId = 'free' | 'studio' | 'curated' | 'partner';
+
+/** House plans. Prices live on the pricing page; these are the limits the site enforces. */
+export const PLANS: Record<PlanId, { label: string; maxRequests: number | null; paidBriefs: boolean }> = {
+  free: { label: 'Free', maxRequests: 3, paidBriefs: false },
+  studio: { label: 'Studio', maxRequests: null, paidBriefs: true },
+  curated: { label: 'Curated', maxRequests: null, paidBriefs: true },
+  // Thought Collective, the first house: everything while terms are worked out.
+  partner: { label: 'Founding partner', maxRequests: null, paidBriefs: true },
+};
 
 export const SONANT_HOUSE: House = {
   slug: 'sonant',
@@ -43,6 +56,7 @@ export const SONANT_HOUSE: House = {
   focus: 'Practice',
   join: 'everyone',
   replyDays: null,
+  plan: 'partner',
   deal: [
     { label: 'Your tracks', value: 'Stay yours' },
     { label: 'Briefs', value: 'Generate as many as you like' },
@@ -65,6 +79,7 @@ export const HOUSES: House[] = [
     focus: 'Brand, film, TV',
     join: 'open',
     replyDays: 7,
+    plan: 'partner',
     deal: [
       { label: 'If accepted', value: 'Exclusive to their catalog' },
       { label: 'Sync fees', value: 'Split 50/50' },
@@ -79,6 +94,9 @@ export const HOUSE_BY_SLUG: Record<string, House> = Object.fromEntries(HOUSES.ma
 export const JOINABLE_HOUSES = HOUSES.filter((h) => h.join !== 'everyone');
 
 /** Sonant's space is the Practice page. Every other house has its own page. */
+/** Houses the Sonant team can post requests and paid briefs for. */
+export const POSTING_HOUSES = HOUSES.filter((h) => h.partnerId);
+
 export function houseHref(house: Pick<House, 'slug' | 'join'>) {
   return house.join === 'everyone' ? '/practice' : `/${house.slug}`;
 }
@@ -96,6 +114,11 @@ export function houseForPartner(partner: CatalogPartner | null | undefined): Hou
 /** The house a catalog brief belongs to. Practice briefs belong to Sonant. */
 export function houseForBrief(content: unknown, kind: 'catalog' | 'client' | 'community' = 'catalog'): House {
   if (kind === 'community') return SONANT_HOUSE;
+  // Paid briefs name their house separately, so they never pick up catalog terms.
+  const houseCatalogId = (content as { houseCatalogId?: unknown } | null)?.houseCatalogId;
+  if (kind === 'client' && typeof houseCatalogId === 'string' && CATALOG_PARTNERS[houseCatalogId]) {
+    return houseForPartner(CATALOG_PARTNERS[houseCatalogId]);
+  }
   // Catalog briefs without a tag were written for the default catalog.
   const partner = catalogPartnerFromBrief(content) ?? CATALOG_PARTNERS[DEFAULT_CATALOG_PARTNER_ID];
   return houseForPartner(partner);

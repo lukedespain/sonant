@@ -1,4 +1,6 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, after } from 'next/server';
+import { alertMatchingTracks } from '@/lib/request-alerts';
+import { planBlocks } from '@/lib/house-plans';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { ADMIN_USER_ID, isSiteAdmin } from '@/lib/admin';
@@ -37,6 +39,9 @@ export async function POST(req: Request) {
   if (!partner) {
     return NextResponse.json({ error: 'Unknown catalog.' }, { status: 400 });
   }
+
+  const blocked = await planBlocks(createAdminClient(), partner.id, 'catalog');
+  if (blocked) return NextResponse.json({ error: blocked }, { status: 400 });
 
   const uploads = formData.getAll('files').filter((item): item is File => item instanceof File && item.size > 0);
 
@@ -133,6 +138,14 @@ export async function POST(req: Request) {
   revalidatePath('/briefs');
   revalidatePath(`/briefs/${saved.id}`);
   revalidatePath('/admin');
+
+  // Composers with tracks that fit hear about it, without holding up the form.
+  const alert = () => alertMatchingTracks(admin, saved.id).catch((e) => console.error('Request alerts failed', e));
+  try {
+    after(alert);
+  } catch {
+    void alert();
+  }
 
   return NextResponse.json({ success: true, briefId: saved.id });
 }

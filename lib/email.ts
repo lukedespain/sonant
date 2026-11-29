@@ -750,3 +750,31 @@ export async function sendScoutedTrackEmail(params: { to: string; trackTitle: st
     return { error: 'Email failed to send.' };
   }
 }
+
+// A new catalog request shares tags with tracks the composer has in My music.
+export async function sendRequestMatchEmail(params: { to: string; houseName: string; requestTitle: string; trackTitles: string[]; url: string }) {
+  const e = escapeHtml;
+  const n = params.trackTitles.length;
+  const list = params.trackTitles.slice(0, 5).map((t) => `<li>${e(t)}</li>`).join('');
+  try {
+    return await sendResend({
+      from: FROM,
+      to: params.to,
+      replyTo: LUKE,
+      subject: `New ${params.houseName} request fits ${n === 1 ? 'one of your tracks' : `${n} of your tracks`}`,
+      html: `
+        <div style="font-family: Inter, Helvetica, Arial, sans-serif; color: #0A0A0A; line-height: 1.6; max-width: 520px;">
+          <h2 style="font-weight: 600; font-size: 22px; letter-spacing: -0.02em; margin: 0 0 12px;">${e(params.requestTitle)}</h2>
+          <p style="margin: 0 0 12px;">${e(params.houseName)} just posted a catalog request, and it shares genres or moods with ${n === 1 ? 'a track' : 'tracks'} in your music:</p>
+          <ul style="margin: 0 0 16px; padding-left: 20px;">${list}</ul>
+          <p style="margin: 0 0 16px;">Have a listen to the brief. If one fits, send it from the track page. No new upload needed.</p>
+          <p style="margin: 24px 0;"><a href="${e(params.url)}" style="display: inline-block; background: #0A0A0A; color: #FFFFFF; text-decoration: none; padding: 12px 20px; border-radius: 999px; font-weight: 500;">Read the request</a></p>
+          <p style="color: #6E6E6E; font-size: 13px;">You get this because you have tracks in My music on Sonant.</p>
+        </div>
+      `,
+    });
+  } catch (error) {
+    console.error('sendRequestMatchEmail failed:', error);
+    return { error: 'Email failed to send.' };
+  }
+}

@@ -119,6 +119,7 @@ export default async function TrackPage({ params }: { params: Promise<{ id: stri
         trackId={track.id}
         scout={!!track.scout}
         writtenTo={track.writtenTo && track.writtenToTitle ? { id: track.writtenTo, title: track.writtenToTitle } : null}
+        stemsUrl={track.stemsUrl ?? ''}
         locked={!!track.lockedTo}
       />
 

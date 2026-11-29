@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { isSiteAdmin } from '@/lib/admin';
 import { sendHouseCatalogDigestEmail } from '@/lib/email';
+import { clearPicks } from '@/lib/house-picks';
+import { createAdminClient } from '@/lib/supabase/admin';
 import { splitDigestPicks } from '@/lib/house-digest';
 import { catalogPartnerById, DEFAULT_CATALOG_PARTNER_ID } from '@/lib/partners';
 
@@ -50,6 +52,8 @@ export async function POST(req: Request) {
   if (result.error) {
     return NextResponse.json({ error: result.error }, { status: 500 });
   }
+  // Sent for real: start next week's list fresh.
+  if (!test) await clearPicks(createAdminClient(), partner.id).catch((e) => console.error('Clearing picks failed', e));
 
   return NextResponse.json({ success: true });
 }
