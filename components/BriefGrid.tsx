@@ -46,7 +46,8 @@ function postedLabel(iso: string) {
 
 /* ---------------- Cards ---------------- */
 
-function CardPill({ brief, showFit }: { brief: BriefCard; showFit: boolean }) {
+/** Only your own status earns a pill. Matching tags already show in orange. */
+function CardPill({ brief }: { brief: BriefCard }) {
   if (brief.submission) {
     const s = composerStatus(brief.submission);
     return (
@@ -56,13 +57,6 @@ function CardPill({ brief, showFit }: { brief: BriefCard; showFit: boolean }) {
     );
   }
   if (brief.closed) return <StatusPill tone="muted">Closed</StatusPill>;
-  if (showFit && brief.fit && brief.fit.length > 0) {
-    return (
-      <StatusPill tone="signal" dot={false}>
-        {brief.fit.length} match
-      </StatusPill>
-    );
-  }
   return null;
 }
 
@@ -124,7 +118,7 @@ function FeatureCard({ brief, admin }: { brief: BriefCard; admin: boolean }) {
       <div className="p-6 md:p-8 flex flex-col">
         <div className="flex items-center justify-between gap-3">
           <span className="text-[13px] text-[var(--signal)] font-medium">Featured</span>
-          <CardPill brief={brief} showFit />
+          <CardPill brief={brief} />
         </div>
         <h3 className="mt-4 text-[26px] md:text-[32px] font-semibold tracking-[-0.03em] leading-[1.08] text-balance">{brief.title}</h3>
         {brief.logline && <p className="mt-3 text-[15px] text-[var(--text-muted)] leading-relaxed line-clamp-3">{brief.logline}</p>}
@@ -139,7 +133,14 @@ function FeatureCard({ brief, admin }: { brief: BriefCard; admin: boolean }) {
   );
 }
 
-function Card({ brief, admin, showFit }: { brief: BriefCard; admin: boolean; showFit: boolean }) {
+/** House briefs show the house and date. Practice briefs show the type instead. */
+function cardMeta(brief: BriefCard) {
+  const practice = brief.mine || brief.house === 'Sonant' || !brief.house;
+  const parts = practice ? [brief.mine ? 'Yours' : null, MODE_LABELS[brief.mode]] : [brief.house];
+  return [...parts, postedLabel(brief.createdAt)].filter(Boolean).join(' · ');
+}
+
+function Card({ brief, admin }: { brief: BriefCard; admin: boolean }) {
   return (
     <Link
       href={`/briefs/${brief.id}`}
@@ -148,8 +149,8 @@ function Card({ brief, admin, showFit }: { brief: BriefCard; admin: boolean; sho
       <Cover brief={brief} admin={admin} className="aspect-[16/10]" />
       <div className="p-4 flex flex-col gap-2.5 flex-1">
         <div className="flex items-center justify-between gap-3 text-[12px] text-[var(--text-dim)] min-h-6">
-          <span className="truncate">{[brief.mine ? 'Yours' : brief.house, MODE_LABELS[brief.mode], postedLabel(brief.createdAt)].filter(Boolean).join(' · ')}</span>
-          <CardPill brief={brief} showFit={showFit} />
+          <span className="truncate">{cardMeta(brief)}</span>
+          <CardPill brief={brief} />
         </div>
         <h3 className="text-[16px] font-semibold tracking-[-0.02em] leading-snug">{brief.title}</h3>
         <div className="mt-auto pt-1">
@@ -174,7 +175,7 @@ function Row({ brief }: { brief: BriefCard }) {
         <Tags brief={brief} />
       </span>
       <span className="text-[12px] text-[var(--text-dim)] text-right">
-        {[MODE_LABELS[brief.mode], postedLabel(brief.createdAt)].filter(Boolean).join(' · ')}
+        {cardMeta(brief)}
       </span>
     </Link>
   );
@@ -201,7 +202,6 @@ function tally(values: string[][]) {
 
 export default function BriefGrid({
   briefs,
-  showTabs = true,
   feature = false,
   filters = false,
   admin = false,
@@ -390,7 +390,7 @@ export default function BriefGrid({
             <ul className={`grid gap-3 sm:grid-cols-2 ${filters ? 'lg:grid-cols-3 2xl:grid-cols-4' : 'lg:grid-cols-3'}`}>
               {grid.map((brief) => (
                 <li key={brief.id}>
-                  <Card brief={brief} admin={admin} showFit={forYou || (!showTabs && (brief.fit?.length ?? 0) > 0)} />
+                  <Card brief={brief} admin={admin} />
                 </li>
               ))}
             </ul>
