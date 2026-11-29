@@ -15,7 +15,7 @@ export default async function BriefsPage() {
   const { data: { user } } = await supabase.auth.getUser();
   const isAdmin = await isAdminView(user);
 
-  const [catalogue, mine] = await Promise.all([
+  const [houseBriefs, mine] = await Promise.all([
     loadCatalogueBriefs(admin),
     user
       ? admin
@@ -44,7 +44,7 @@ export default async function BriefsPage() {
     <AppPage>
       <AppHeader
         title="Briefs"
-        description="Write to a brief. The best tracks join our catalogue."
+        description="Briefs from the music houses on Sonant. The best tracks join their catalogs."
         actions={
           isAdmin ? (
             <Link href="/admin?tab=briefs" className={btn('secondary', 'md')}>
@@ -54,11 +54,15 @@ export default async function BriefsPage() {
             <Link href="/signup" className={btn('primary', 'md')}>
               Create an account
             </Link>
-          ) : null
+          ) : (
+            <Link href="/sonant" className={btn('secondary', 'md')}>
+              Practice briefs
+            </Link>
+          )
         }
       />
 
-      <BriefGrid briefs={withStatus(catalogue)} feature filters admin={isAdmin} sound={sound} />
+      <BriefGrid briefs={withStatus(houseBriefs)} feature filters admin={isAdmin} sound={sound} />
     </AppPage>
   );
 }

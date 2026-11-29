@@ -1,6 +1,6 @@
 import type React from 'react';
 import path from 'node:path';
-import { Document, Font, Image, Link, Page, StyleSheet, Text, View } from '@react-pdf/renderer';
+import { Document, Font, Image, Link, Page, Path, Rect, StyleSheet, Svg, Text, View } from '@react-pdf/renderer';
 import type { Brief } from '@/components/BriefDocument';
 import type { CatalogPartner } from '@/lib/partners';
 import { youtubeSearchUrlForTrack } from '@/lib/youtube-search';
@@ -8,7 +8,7 @@ import { youtubeSearchUrlForTrack } from '@/lib/youtube-search';
 const FONT_DIR = path.join(process.cwd(), 'lib/pdf/fonts');
 const font = (file: string) => path.join(FONT_DIR, file);
 
-// Inter, as on wearethoughtcollective.com. Latin subset; covers the briefs we write.
+// Inter, matching the site. Latin subset; covers the briefs we write.
 Font.register({
   family: 'Inter',
   fonts: [
@@ -110,12 +110,15 @@ export default function BriefPdf({
   kindLabel,
   image,
   mark,
+  house,
 }: {
   brief: Brief;
   partner: CatalogPartner | null;
   kindLabel: string;
   image: Buffer | null;
   mark: Buffer | null;
+  /** The house the brief is from. Sonant gets its own drawn mark. */
+  house: { name: string; site: string; sonant: boolean };
 }) {
   const title = brief.projectTitle || brief.codename;
   const isClient = brief.kind === 'client';
@@ -129,13 +132,20 @@ export default function BriefPdf({
   const references = brief.references ?? [];
 
   return (
-    <Document title={title} author="Thought Collective" creator="Thought Collective" producer="Thought Collective">
+    <Document title={title} author={house.name} creator={house.name} producer="Sonant">
       <Page size="LETTER" style={s.page}>
         <View style={s.masthead}>
           <View style={s.brand}>
             {/* eslint-disable-next-line jsx-a11y/alt-text -- react-pdf Image, not an HTML img */}
-            {mark && <Image src={mark} style={s.mark} />}
-            <Text style={s.brandName}>Thought Collective</Text>
+            {house.sonant ? (
+              <Svg viewBox="0 0 48 48" style={s.mark}>
+                <Rect x={0} y={0} width={48} height={48} rx={11} fill="#E85D2F" />
+                <Path d="M24 13.5 34.5 24 24 34.5 13.5 24z" fill="#0A0A0A" />
+              </Svg>
+            ) : (
+              mark && <Image src={mark} style={s.mark} />
+            )}
+            <Text style={s.brandName}>{house.name}</Text>
           </View>
           <Text style={s.kind}>{kindLabel}</Text>
         </View>
@@ -226,7 +236,7 @@ export default function BriefPdf({
                 <Spec label="Sync fees" value={`${partner.split} split`} />
               </View>
               <Text style={s.text}>
-                Accepted tracks go into our catalogue{partner.exclusive ? ' exclusively' : ''}, and we pitch them to agencies and brands. If one places, the sync fee splits {partner.split}.
+                Accepted tracks go into the {house.name} catalog{partner.exclusive ? ' exclusively' : ''}, and they pitch them to agencies and brands. If one places, the sync fee splits {partner.split}.
                 {partner.humanMadeOnly ? ' Human-made only: no AI-generated music, stems, or vocals.' : ''}
               </Text>
             </Row>
@@ -252,7 +262,7 @@ export default function BriefPdf({
           <Text>
             {brief.briefId}  ·  {kindLabel}
           </Text>
-          <Text>wearethoughtcollective.com</Text>
+          <Text>{house.site}</Text>
         </View>
       </Page>
     </Document>

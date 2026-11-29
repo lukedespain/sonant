@@ -10,13 +10,14 @@ import { readHandoffs } from "@/lib/handoff";
 import { loadProjects, readThread, unreadFor } from "@/lib/projects";
 import SiteFrame from "@/components/shell/SiteFrame";
 import type { ShellData } from "@/components/shell/AppShell";
+import { joinedHouses } from "@/lib/houses";
 
 
-// Preview build: keep it out of search until the Thought Collective cutover.
+// Branch previews stay out of search. Netlify sets CONTEXT=production for sonant.ac.
 export const metadata: Metadata = {
-  title: "Thought Collective · Composers",
-  description: "Briefs from Thought Collective, a London music and sound company. Write to spec and get your best tracks into the catalogue.",
-  robots: { index: false, follow: false },
+  title: "Sonant",
+  description: "Practice writing to spec for brands, film, and games, then write to briefs from music houses.",
+  robots: process.env.DEPLOY_CONTEXT === 'production' ? undefined : { index: false, follow: false },
 };
 
 export const viewport: Viewport = {
@@ -45,6 +46,7 @@ export default async function RootLayout({
     offersWaiting: 0,
     reviewQueue: 0,
     projectUnread: 0,
+    houses: joinedHouses(user?.app_metadata).map((h) => ({ slug: h.slug, name: h.name, mark: h.mark })),
   };
 
   if (user) {
@@ -58,7 +60,7 @@ export default async function RootLayout({
     const p = profile as { full_name?: string | null } | null;
     shell.name = p?.full_name?.trim() ?? '';
     shell.offersWaiting = Object.values(readHandoffs(user.app_metadata)).filter((h) => h.offeredAt && !h.agreedAt).length;
-    // The review queue is catalogue submissions; project uploads live on each project.
+    // The review queue is catalog submissions; project uploads live on each project.
     const pending = ((queue.data ?? []) as { brief_id: string }[]).map((r) => r.brief_id);
     if (pending.length) {
       const { data: clientBriefs } = await admin

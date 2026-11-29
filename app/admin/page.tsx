@@ -3,6 +3,7 @@ import SubmissionsTab from './SubmissionsTab';
 import BriefsTab from './BriefsTab';
 import PeopleTab from './PeopleTab';
 import HouseDigestTab from './HouseDigestTab';
+import HouseRequestsPanel from './HouseRequestsPanel';
 import UsageMeters from './UsageMeters';
 import RosterView from './RosterView';
 import { createAdminClient } from '@/lib/supabase/admin';
@@ -47,7 +48,7 @@ async function RecentProjects() {
 const HEADERS = {
   submissions: {
     title: 'Review queue',
-    description: 'Catalogue submissions waiting on a decision.',
+    description: 'House submissions waiting on a decision.',
   },
   roster: {
     title: 'Composer roster',
@@ -62,7 +63,7 @@ const HEADERS = {
     description: 'A private client brief, sent only to composers you invite.',
   },
   people: { title: 'People', description: 'Everyone with an account, newest first.' },
-  houses: { title: 'Houses', description: 'Send a music house a curated note with your Disco playlist.' },
+  houses: { title: 'Houses', description: 'Houses composers are asking for, and curated notes to send a house.' },
 } as const;
 
 export default async function AdminPage({
@@ -92,7 +93,10 @@ export default async function AdminPage({
           <RecentProjects />
         </>
       ) : active === 'houses' ? (
-        <HouseDigestTab />
+        <>
+          <HouseRequestsPanel />
+          <HouseDigestTab />
+        </>
       ) : active === 'people' ? (
         <PeopleTab />
       ) : (

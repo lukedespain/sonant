@@ -3,7 +3,7 @@
 import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
-// This site only writes briefs for the Thought Collective catalogue.
+// Catalog briefs belong to a house; Thought Collective is the only one so far.
 const CATALOG_ID = 'thought-collective';
 
 export default function CatalogBriefsForm() {

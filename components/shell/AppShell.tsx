@@ -5,12 +5,12 @@ import { Suspense, useEffect, useState, useTransition, type ReactNode } from 're
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { setSiteView } from '@/app/auth/view-actions';
 import { signOut } from '@/app/auth/actions';
-import ThoughtCollectiveMark from '@/components/ThoughtCollectiveMark';
-import { THOUGHT_COLLECTIVE_SITE } from '@/lib/partners';
+import SonantMark from '@/components/SonantMark';
+import HouseMark from '@/components/HouseMark';
 import { btn } from '@/components/ui';
 import {
-  IconArrowUpRight,
   IconBriefs,
+  IconBuilding,
   IconClose,
   IconEye,
   IconFolder,
@@ -18,7 +18,9 @@ import {
   IconMenu,
   IconPen,
   IconPlus,
+  IconSearch,
   IconSignOut,
+  IconSpark,
   IconStar,
   IconUser,
   IconWaveform,
@@ -36,6 +38,8 @@ export type ShellData = {
   reviewQueue: number;
   /** Unread project messages for this person (composer side or admin side). */
   projectUnread: number;
+  /** Sonant plus the houses this composer added. */
+  houses: { slug: string; name: string; mark: 'sonant' | 'thought-collective' }[];
 };
 
 type NavItem = {
@@ -66,6 +70,13 @@ function composerItems(data: ShellData): NavItem[] {
       icon: IconBriefs,
       flow: 'briefs',
       match: (p) => p === '/briefs' || p.startsWith('/briefs/'),
+    },
+    {
+      href: '/generator',
+      label: 'Generator',
+      icon: IconSpark,
+      flow: 'generator',
+      match: (p) => p === '/generator',
     },
     {
       href: '/dashboard',
@@ -99,6 +110,7 @@ function adminItems(data: ShellData): NavItem[] {
       match: (p, tab) => p === '/admin' && !tab,
     },
     { href: '/admin?tab=roster', label: 'Composer roster', icon: IconStar, match: tabIs('roster') },
+    { href: '/admin?tab=houses', label: 'Houses', icon: IconBuilding, match: tabIs('houses') },
   ];
 }
 
@@ -143,7 +155,7 @@ function NavLinks({ items, onNavigate }: { items: NavItem[]; onNavigate?: () => 
 function initials(name: string, email: string) {
   const source = name.trim() || email;
   const parts = source.split(/[\s@._-]+/).filter(Boolean);
-  return ((parts[0]?.[0] ?? '') + (parts[1]?.[0] ?? '')).toUpperCase() || 'TC';
+  return ((parts[0]?.[0] ?? '') + (parts[1]?.[0] ?? '')).toUpperCase() || 'S';
 }
 
 function ViewSwitch({ asComposer, compact = false }: { asComposer: boolean; compact?: boolean }) {
@@ -193,12 +205,51 @@ function HomeLink({ onNavigate }: { onNavigate?: () => void }) {
         active ? 'bg-[var(--bg-elevated)] shadow-[inset_0_0_0_1px_var(--border-card)]' : 'hover:bg-[var(--accent-soft)]'
       }`}
     >
-      <ThoughtCollectiveMark size={22} />
+      <SonantMark size={26} />
       <span className="min-w-0">
-        <span className="block text-[15px] font-semibold tracking-[-0.02em] leading-tight">Thought Collective</span>
-        <span className={`block text-[12px] leading-tight ${active ? 'text-[var(--signal)]' : 'text-[var(--text-dim)]'}`}>Composer portal</span>
+        <span className="block text-[16px] font-semibold tracking-[-0.02em] leading-tight">
+          Sonant<span className="text-[var(--signal)]">.</span>
+        </span>
+        <span className={`block text-[12px] leading-tight ${active ? 'text-[var(--signal)]' : 'text-[var(--text-dim)]'}`}>Write to spec</span>
       </span>
     </Link>
+  );
+}
+
+/** The houses a composer belongs to, then the way to find more. */
+function HouseLinks({ houses, onNavigate }: { houses: ShellData['houses']; onNavigate?: () => void }) {
+  const pathname = usePathname() ?? '';
+  const row = (active: boolean) =>
+    `group flex items-center gap-3 h-9 px-3 rounded-xl text-[14px] transition-colors ${
+      active
+        ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)] shadow-[inset_0_0_0_1px_var(--border-card)]'
+        : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--accent-soft)]'
+    }`;
+  return (
+    <div>
+      <p className="px-3 mb-2 text-[12px] text-[var(--text-dimmer)]">Your houses</p>
+      <ul className="flex flex-col gap-0.5">
+        {houses.map((h) => {
+          const active = pathname === `/${h.slug}`;
+          return (
+            <li key={h.slug}>
+              <Link href={`/${h.slug}`} onClick={onNavigate} aria-current={active ? 'page' : undefined} className={row(active)}>
+                <HouseMark house={h} size={18} tile={h.mark !== 'sonant'} />
+                <span className="flex-1 truncate">{h.name}</span>
+              </Link>
+            </li>
+          );
+        })}
+        <li>
+          <Link href="/houses" onClick={onNavigate} aria-current={pathname === '/houses' ? 'page' : undefined} className={row(pathname === '/houses')}>
+            <span className={pathname === '/houses' ? 'text-[var(--signal)]' : 'text-[var(--text-dim)] group-hover:text-[var(--text-secondary)]'}>
+              <IconSearch size={16} />
+            </span>
+            <span className="flex-1 truncate">Find houses</span>
+          </Link>
+        </li>
+      </ul>
+    </div>
   );
 }
 
@@ -212,6 +263,7 @@ function SidebarContent({ data, onNavigate }: { data: ShellData; onNavigate?: ()
       <nav className="flex-1 overflow-y-auto app-scroll px-3 flex flex-col gap-7" aria-label="Main">
         <Suspense fallback={null}>
           <NavLinks items={composerItems(data)} onNavigate={onNavigate} />
+          <HouseLinks houses={data.houses} onNavigate={onNavigate} />
           {data.isAdmin && (
             <div>
               <p className="px-3 mb-2 text-[12px] text-[var(--text-dimmer)]">Admin</p>
@@ -247,8 +299,8 @@ function SidebarContent({ data, onNavigate }: { data: ShellData; onNavigate?: ()
           </>
         ) : (
           <div className="rounded-2xl border border-[var(--border-card)] bg-[var(--bg-card)] p-4">
-            <p className="text-[14px] font-medium tracking-[-0.01em]">Write for Thought Collective</p>
-            <p className="mt-1 text-[12px] text-[var(--text-dim)] leading-snug">Free to join. Write to our briefs and get your music into our catalogue.</p>
+            <p className="text-[14px] font-medium tracking-[-0.01em]">Write to spec</p>
+            <p className="mt-1 text-[12px] text-[var(--text-dim)] leading-snug">Free to join. Practice on briefs, then write for music houses.</p>
             <div className="mt-3.5 flex flex-col gap-2">
               <Link href="/signup" onClick={onNavigate} className={btn('primary', 'sm', 'w-full')}>
                 Create an account
@@ -263,9 +315,9 @@ function SidebarContent({ data, onNavigate }: { data: ShellData; onNavigate?: ()
           <Link href="/#faq" onClick={onNavigate} className="hover:text-[var(--text-secondary)] transition-colors">
             FAQ
           </Link>
-          <a href={THOUGHT_COLLECTIVE_SITE} className="inline-flex items-center gap-1 hover:text-[var(--text-secondary)] transition-colors">
-            Main site <IconArrowUpRight size={11} />
-          </a>
+          <Link href="/for-houses" onClick={onNavigate} className="hover:text-[var(--text-secondary)] transition-colors">
+            For houses
+          </Link>
         </div>
       </div>
     </div>
@@ -297,8 +349,10 @@ export default function AppShell({ data, children }: { data: ShellData; children
       <div className="flex-1 min-w-0 flex flex-col lg:pl-[248px] print:pl-0">
         <header className="no-print lg:hidden sticky top-0 z-40 h-14 px-4 flex items-center justify-between border-b border-[var(--border-base)] bg-[var(--bg-base)]/85 backdrop-blur-md">
           <Link href="/" className="flex items-center gap-2.5">
-            <ThoughtCollectiveMark size={20} />
-            <span className="text-[15px] font-semibold tracking-[-0.02em]">Thought Collective</span>
+            <SonantMark size={22} />
+            <span className="text-[15px] font-semibold tracking-[-0.02em]">
+              Sonant<span className="text-[var(--signal)]">.</span>
+            </span>
           </Link>
           <button
             type="button"

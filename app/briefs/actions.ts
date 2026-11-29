@@ -21,6 +21,8 @@ interface SaveBriefInput {
   moods: string[];
   generatedContent: Record<string, unknown>;
   announce?: boolean;
+  /** From the generator: always a practice brief, even when an admin makes it. */
+  practice?: boolean;
 }
 
 export async function saveBrief(input: SaveBriefInput) {
@@ -42,6 +44,7 @@ export async function saveBrief(input: SaveBriefInput) {
       moods: input.moods,
       generated_content: input.generatedContent,
       status: 'saved',
+      ...(input.practice ? { brief_type: 'community' } : {}),
     })
     .select()
     .single();

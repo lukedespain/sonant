@@ -75,7 +75,7 @@ export default async function ProjectPage({
           </div>
           <h1 className="text-[26px] md:text-[30px] font-semibold tracking-[-0.03em]">This project is invite only</h1>
           <p className="mt-3 text-[15px] text-[var(--text-muted)] leading-relaxed max-w-sm mx-auto">
-            We send client projects to roster composers whose catalogue tracks fit the job. Yours will show up in Projects.
+            We send client projects to roster composers whose accepted tracks fit the job. Yours will show up in Projects.
           </p>
           <Link href="/projects" className={btn('primary', 'md', 'mt-8')}>
             Go to Projects
@@ -325,7 +325,7 @@ export default async function ProjectPage({
                 <li>Upload as many versions as you like.</li>
                 <li>Our team replies here with notes, fast.</li>
                 <li>Strong versions go to the client with a demo fee. If one wins, we split 70/30 your way.</li>
-                <li>Not picked? It is still your track. Submit it to a catalogue brief if it fits one.</li>
+                <li>Not picked? It is still your track. Submit it to a house brief if it fits one.</li>
                 <li>Private: please do not share the brief or references.</li>
               </ul>
             </div>

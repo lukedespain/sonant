@@ -6,11 +6,28 @@ import { attachImageIfAdmin } from '@/app/briefs/generateImage';
 import { NextResponse } from 'next/server';
 import { isSiteAdmin } from '@/lib/admin';
 
+const WEEKLY_BRIEFS = 10;
+
 export async function POST(req: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  // Brief generation is an admin tool on the Thought Collective portal.
-  if (!isSiteAdmin(user)) return NextResponse.json({ error: 'Not authorized.' }, { status: 401 });
+  if (!user) return NextResponse.json({ error: 'Sign in to generate a brief.' }, { status: 401 });
+
+  // Each brief costs a model call, so composers get a weekly allowance.
+  if (!isSiteAdmin(user)) {
+    const since = new Date(Date.now() - 7 * 86_400_000).toISOString();
+    const { count } = await createAdminClient()
+      .from('brief_jobs')
+      .select('id', { count: 'exact', head: true })
+      .eq('user_id', user.id)
+      .gte('created_at', since);
+    if ((count ?? 0) >= WEEKLY_BRIEFS) {
+      return NextResponse.json(
+        { error: `You have generated ${WEEKLY_BRIEFS} briefs this week. More open up as the week rolls on.` },
+        { status: 429 },
+      );
+    }
+  }
 
   const input = await req.json();
 

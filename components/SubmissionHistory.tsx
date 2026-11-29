@@ -246,11 +246,11 @@ function stepsFor(sub: SubmissionItem): Step[] {
     },
   ];
   if (sub.status === 'sent_to_catalog') {
-    steps.push({ label: 'Shortlisted for the catalogue', detail: 'Waiting on the final call.', state: 'current' });
+    steps.push({ label: 'Shortlisted for the catalog', detail: 'Waiting on the final call.', state: 'current' });
   }
   steps.push(
     sub.status === 'accepted'
-      ? { label: 'Accepted into the catalogue', state: 'done' }
+      ? { label: 'Accepted into the catalog', state: 'done' }
       : sub.status === 'not_accepted'
         ? { label: 'Not selected this time', detail: 'Read the notes, then try another brief.', state: 'stopped' }
         : { label: 'Decision', state: 'upcoming' },
@@ -367,7 +367,7 @@ function SubmissionSheet({ sub, onClose }: { sub: SubmissionItem; onClose: () =>
           {sub.feedback && (
             <div className="mt-9">
               <p className="text-[13px] text-[var(--text-muted)] mb-2.5 flex items-center gap-1.5">
-                <IconMessage size={13} /> Notes from Thought Collective
+                <IconMessage size={13} /> Notes on your track
               </p>
               <div className="rounded-2xl border border-[var(--border-card)] bg-[var(--bg-card)] p-5">
                 <p className="text-[14px] text-[var(--text-secondary)] leading-relaxed whitespace-pre-wrap">{sub.feedback}</p>
@@ -379,10 +379,10 @@ function SubmissionSheet({ sub, onClose }: { sub: SubmissionItem; onClose: () =>
             <div className="mt-9 rounded-2xl border border-[var(--border-card)] bg-[var(--bg-card)] p-5">
               <p className="text-[14px] font-medium">Give it another life</p>
               <p className="mt-1 text-[13px] text-[var(--text-muted)] leading-relaxed">
-                The client went another way, but the track is still yours. If it fits one of our catalogue briefs, submit it there. It might be right for the next project.
+                The client went another way, but the track is still yours. If it fits a house brief, submit it there. It might be right for the next project.
               </p>
               <Link href="/briefs" className={btn('secondary', 'sm', 'mt-4')}>
-                Browse catalogue briefs
+                Browse house briefs
               </Link>
             </div>
           )}

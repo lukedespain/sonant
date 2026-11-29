@@ -1,6 +1,7 @@
 import React from 'react';
 import { catalogPartnerFromBrief } from '@/lib/partners';
-import ThoughtCollectiveMark from '@/components/ThoughtCollectiveMark';
+import HouseMark from '@/components/HouseMark';
+import { SONANT_HOUSE, houseForBrief } from '@/lib/houses';
 import { youtubeSearchUrlForTrack } from '@/lib/youtube-search';
 import BriefArt from '@/components/BriefArt';
 import { briefArtText } from '@/lib/brief-art';
@@ -62,8 +63,8 @@ export interface Brief {
 /** Human label for a brief, shared by the page and the PDF. */
 export function briefKindLabel(brief: Pick<Brief, 'kind' | 'catalogId'>, isCatalog: boolean): string {
   if (brief.kind === 'client') return 'Client brief';
-  if (isCatalog || catalogPartnerFromBrief(brief)) return 'Catalogue brief';
-  return 'Brief';
+  if (isCatalog || catalogPartnerFromBrief(brief)) return 'House brief';
+  return 'Practice brief';
 }
 
 /** One row of the spec sheet: label on the left, content on the right. */
@@ -104,6 +105,9 @@ export default function BriefDocument({
   const partner = catalogPartnerFromBrief(brief);
   const isClient = brief.kind === 'client';
   const kindLabel = briefKindLabel(brief, isFeatured);
+  // Practice briefs carry Sonant's name; house briefs carry the house's.
+  const house = isClient || isFeatured || partner ? houseForBrief(brief, isClient ? 'client' : 'catalog') : SONANT_HOUSE;
+  const siteLabel = house.site ? house.site.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '') : 'sonant.ac';
   const title = brief.projectTitle || brief.codename;
   const meta = [
     brief.briefId,
@@ -117,8 +121,8 @@ export default function BriefDocument({
       <header className="pb-8 md:pb-10">
         <div className="hidden print:flex items-center justify-between gap-4 mb-10 text-[15px]">
           <span className="flex items-center gap-2.5">
-            <ThoughtCollectiveMark size={20} />
-            <span className="font-medium tracking-[-0.01em]">Thought Collective</span>
+            <HouseMark house={house} size={20} tile={false} />
+            <span className="font-medium tracking-[-0.01em]">{house.name}</span>
           </span>
           <span style={{ color: 'var(--brief-text-meta)' }}>{kindLabel}</span>
         </div>
@@ -266,7 +270,7 @@ export default function BriefDocument({
             <Spec label="Sync fees" value={`${partner.split} split`} />
           </dl>
           <p className="text-[15px] leading-relaxed max-w-2xl" style={{ color: 'var(--brief-text-body)' }}>
-            Accepted tracks go into our catalogue{partner.exclusive ? ' exclusively' : ''}, and we pitch them to agencies and brands. If one places, the sync fee splits {partner.split}.
+            Accepted tracks go into the {house.name} catalog{partner.exclusive ? ' exclusively' : ''}, and they pitch them to agencies and brands. If one places, the sync fee splits {partner.split}.
             {partner.humanMadeOnly ? ' Human-made only: no AI-generated music, stems, or vocals.' : ''}
           </p>
         </Row>
@@ -284,7 +288,7 @@ export default function BriefDocument({
           <div className="space-y-3 text-[15px] leading-relaxed max-w-2xl" style={{ color: 'var(--brief-text-body)' }}>
             <p>Verified composers only. These are paying clients, so treat it like the job.</p>
             <p>
-              Thought Collective is the intermediary. You write to this brief and we review what you submit. If it is strong enough to send to the client, we secure you a demo fee, and that fee covers any back and forth to get it closer.
+              {house.name} is the intermediary. You write to this brief and they review what you submit. If it is strong enough to send to the client, they secure you a demo fee, and that fee covers any back and forth to get it closer.
             </p>
             <p>If the track wins the job, we split 70/30 in your favour.</p>
             <p>These jobs move fast. Only submit if you can stay available for edits if yours goes to the client.</p>
@@ -297,7 +301,7 @@ export default function BriefDocument({
         style={{ borderTop: '1px solid var(--brief-divider)', color: 'var(--brief-text-meta)' }}
       >
         <span className="tabular-nums">{brief.briefId} · {kindLabel}</span>
-        <span>{isClient ? 'Confidential. Please do not forward.' : 'wearethoughtcollective.com'}</span>
+        <span>{isClient ? 'Confidential. Please do not forward.' : siteLabel}</span>
       </footer>
     </article>
   );

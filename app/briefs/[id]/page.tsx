@@ -76,10 +76,10 @@ export default async function BrowseBriefPage({ params }: PageProps) {
           <p className="text-[13px] text-[var(--signal)] font-medium">Roster only</p>
           <h1 className="mt-2 text-[28px] md:text-[34px] font-semibold tracking-[-0.03em]">Paid client briefs</h1>
           <p className="mt-3 text-[15px] text-[var(--text-muted)] leading-relaxed max-w-sm mx-auto">
-            Get a track accepted into the catalogue and you join the roster. Paid client work opens up from there.
+            Get a track accepted by a house and you join its roster. Paid client work opens up from there.
           </p>
           <Link href="/briefs" className={btn('primary', 'md', 'mt-8')}>
-            See catalogue briefs
+            See house briefs
           </Link>
         </div>
       </AppPage>
@@ -258,7 +258,7 @@ export default async function BrowseBriefPage({ params }: PageProps) {
             <div className="min-w-0 flex-1">
               <p className="text-[14px] font-medium truncate">{title}</p>
               <p className="text-[12px] text-[var(--text-dim)] truncate">
-                {submissionState ? submissionState.label : isClientBrief ? 'Paid client brief' : 'Catalogue brief'}
+                {submissionState ? submissionState.label : isClientBrief ? 'Paid client brief' : isFeatured ? 'House brief' : 'Practice brief'}
               </p>
             </div>
             <div className="shrink-0">

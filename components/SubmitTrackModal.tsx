@@ -37,11 +37,13 @@ type Props = {
   alreadySubmitted: boolean;
   triggerClassName?: string;
   triggerLabel?: string;
-  /** Project uploads are free versions for a client project, not catalogue submissions. */
+  /** Project uploads are free versions for a client project, not house submissions. */
   mode?: 'catalog' | 'project';
-  /** Catalogue terms that apply if the track is accepted. */
+  /** The house's terms that apply if the track is accepted. */
   terms?: string[];
-  /** The composer's rights details: required before a catalogue submission. */
+  /** The house the track goes to. */
+  houseName?: string;
+  /** The composer's rights details: required before a house submission. */
   profile?: { ready: boolean; summary: string; bypass?: boolean };
 };
 
@@ -53,6 +55,7 @@ export default function SubmitTrackModal({
   triggerLabel = 'Submit track',
   mode = 'catalog',
   terms = [],
+  houseName = 'the house',
   profile,
 }: Props) {
   const isProject = mode === 'project';
@@ -188,7 +191,7 @@ export default function SubmitTrackModal({
     : [
         { id: 'original', label: 'Original music, start to finish. Not a cover.' },
         { id: 'human', label: 'Human-made. No AI-generated music, stems, or vocals.' },
-        { id: 'private', label: 'It goes privately to Thought Collective. You will hear from us if it is picked.' },
+        { id: 'private', label: `It goes privately to ${houseName}. You will hear back if it is picked.` },
       ];
   const profileBlocked = !isProject && !!profile && !profile.ready && !profile.bypass;
   const confirmed = agreements.every((a) => checks[a.id]) && !profileBlocked;

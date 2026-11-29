@@ -182,7 +182,7 @@ export default function DashboardView({
   if (tab === 'profile') {
     return (
       <AppPage width="narrow">
-        <AppHeader title="Profile" description="Only Thought Collective sees this." />
+        <AppHeader title="Profile" description="Private. Only the Sonant team and the houses you submit to see this." />
 
         <section className="mb-10" id="rights">
           <h2 className="text-[15px] font-semibold tracking-[-0.01em] mb-1">Rights and royalties</h2>
@@ -314,7 +314,7 @@ export default function DashboardView({
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-8">
         <Stat label="Submitted" value={String(submissions.length)} hint="Tracks you have sent us" />
         <Stat label="In review" value={String(inReview)} hint="With our team" />
-        <Stat label="Accepted" value={String(acceptedCount)} hint="In the catalogue" />
+        <Stat label="Accepted" value={String(acceptedCount)} hint="In a house catalog" />
         <div className={`${card} p-4 md:p-5 flex flex-col justify-between gap-3`}>
           <p className="text-[13px] text-[var(--text-muted)]">Roster</p>
           <div>

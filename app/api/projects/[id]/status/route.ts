@@ -9,7 +9,7 @@ const COPY: Record<string, { heading: string; body: (name: string) => string } |
   accepted: { heading: 'The client picked your track', body: (n) => `Great news: the client picked your version for ${n}. We will be in touch about next steps.` },
   not_accepted: {
     heading: 'The client went another way',
-    body: (n) => `The client went with another option for ${n}. Your track is still yours: submit it to a catalogue brief if it fits one.`,
+    body: (n) => `The client went with another option for ${n}. Your track is still yours: submit it to a house brief if it fits one.`,
   },
 };
 

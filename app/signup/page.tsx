@@ -55,11 +55,11 @@ function SignUpForm() {
 
   return (
     <AuthCard
-      title={invited ? 'You were sent a brief' : 'Write for Thought Collective'}
+      title={invited ? 'You were sent a brief' : 'Join Sonant'}
       description={
         invited
           ? 'Create a free account to open it and submit your track.'
-          : 'Write to our briefs. The best tracks join our catalogue. Free to join.'
+          : 'Practice writing to briefs, then write for music houses. Free to join.'
       }
       footer={
         <>

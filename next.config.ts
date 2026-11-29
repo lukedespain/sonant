@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Netlify's deploy context (production, branch-deploy, deploy-preview), baked in at build.
+  env: { DEPLOY_CONTEXT: process.env.CONTEXT ?? 'dev' },
   serverExternalPackages: ['@react-pdf/renderer'],
   outputFileTracingIncludes: {
     '/api/briefs/[id]/pdf': ['./lib/pdf/fonts/**/*', './public/brand/thought-collective-mark.png'],
@@ -16,12 +18,11 @@ const nextConfig: NextConfig = {
       { source: '/browse/:id', destination: '/briefs/:id', permanent: true },
       { source: '/submissions', destination: '/dashboard', permanent: false },
       { source: '/music', destination: '/dashboard', permanent: false },
-      // Sonant-only pages that the Thought Collective portal drops.
-      { source: '/generator', destination: '/briefs', permanent: false },
-      { source: '/generator/:path*', destination: '/briefs', permanent: false },
-      { source: '/catalogs', destination: '/briefs', permanent: false },
-      { source: '/catalog', destination: '/briefs', permanent: false },
-      { source: '/community', destination: '/briefs', permanent: false },
+      // Old pages, now covered by houses.
+      { source: '/catalogs', destination: '/houses', permanent: false },
+      { source: '/catalog', destination: '/houses', permanent: false },
+      { source: '/community', destination: '/sonant', permanent: false },
+      { source: '/thought-collective', destination: '/thoughtcollective', permanent: false },
       { source: '/royalties', destination: '/', permanent: false },
     ];
   },

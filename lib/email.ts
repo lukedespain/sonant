@@ -33,7 +33,7 @@ export async function sendSubmissionReceivedEmail(params: {
           <h2 style="font-weight: 500;">Submission received</h2>
           <p>Thanks for submitting a track for <strong>${projectName}</strong>.</p>
           <p>
-            It is with our team now. If it is picked for the catalogue, we will
+            It is with our team now. If it is picked for the catalog, we will
             email you straight away.
           </p>
           <p style="color: var(--text-muted); font-size: 13px; margin-top: 32px;">
@@ -604,7 +604,7 @@ export async function sendProjectInviteEmail(params: { to: string; projectName: 
       subject: `You are invited to a client project: ${params.projectName}`,
       html: projectEmailHtml({
         heading: 'You are on this one.',
-        body: `We picked you for <strong>${name}</strong> because your catalogue tracks fit what the client needs.${
+        body: `We picked you for <strong>${name}</strong> because your accepted tracks fit what the client needs.${
           params.due ? ` It is due ${escapeHtml(params.due)}.` : ''
         } Open the project to read the brief, upload versions, and talk to our team.`,
         url: escapeHtml(params.projectUrl),
@@ -684,3 +684,45 @@ export async function sendProjectStatusEmail(params: { to: string; projectName: 
 }
 
 export const ADMIN_INBOX = LUKE;
+
+/* ---------------- Houses ---------------- */
+
+// A music house asking to join Sonant, from the For houses form.
+export async function sendHouseInquiryEmail(params: {
+  houseName: string;
+  contactName: string;
+  email: string;
+  website?: string;
+  note?: string;
+  referredBy?: string | null;
+}) {
+  const e = escapeHtml;
+  const rows = [
+    ['House', params.houseName],
+    ['Contact', params.contactName],
+    ['Email', params.email],
+    ['Website', params.website ?? ''],
+    ['Sent by a composer', params.referredBy ?? ''],
+  ].filter(([, v]) => v.trim());
+  try {
+    return await sendResend({
+      from: FROM,
+      to: LUKE,
+      replyTo: params.email,
+      subject: `House inquiry: ${params.houseName}`,
+      html: `
+        <div style="font-family: Inter, Helvetica, Arial, sans-serif; color: #0A0A0A; line-height: 1.6; max-width: 520px;">
+          <h2 style="font-weight: 600; font-size: 20px; margin: 0 0 16px;">${e(params.houseName)} wants a space on Sonant</h2>
+          <table style="border-collapse: collapse; font-size: 14px;">
+            ${rows.map(([k, v]) => `<tr><td style="padding: 4px 16px 4px 0; color: #6E6E6E;">${e(k)}</td><td style="padding: 4px 0;">${e(v)}</td></tr>`).join('')}
+          </table>
+          ${params.note?.trim() ? `<div style="border-left: 2px solid #E85D2F; padding-left: 16px; margin: 20px 0;">${e(params.note.trim()).replace(/\n/g, '<br>')}</div>` : ''}
+          <p style="color: #6E6E6E; font-size: 13px;">Reply to this email to answer them.</p>
+        </div>
+      `,
+    });
+  } catch (error) {
+    console.error('sendHouseInquiryEmail failed:', error);
+    return { error: 'Email failed to send.' };
+  }
+}

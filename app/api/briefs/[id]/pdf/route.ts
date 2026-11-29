@@ -9,12 +9,13 @@ import { CATALOG_PARTNERS, catalogPartnerFromBrief } from '@/lib/partners';
 import { readFile } from 'node:fs/promises';
 import { briefKindLabel, type Brief } from '@/components/BriefDocument';
 import BriefPdf, { TC_MARK_PATH } from '@/lib/pdf/BriefPdf';
+import { SONANT_HOUSE, houseForBrief } from '@/lib/houses';
 
 export const runtime = 'nodejs';
 
-function fileName(title: string) {
+function fileName(house: string, title: string) {
   const clean = title.replace(/[^\w\s&-]+/g, '').replace(/\s+/g, ' ').trim().slice(0, 80) || 'Brief';
-  return `Thought Collective - ${clean}.pdf`;
+  return `${house} - ${clean}.pdf`;
 }
 
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -41,16 +42,21 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
 
   // The portal shows generated artwork instead of stored images, so the PDF goes without one.
   const image = null;
-  const mark = await readFile(TC_MARK_PATH).catch(() => null);
+  const house = kind === 'community' ? SONANT_HOUSE : houseForBrief(brief, kind);
+  const sonant = house.mark === 'sonant';
+  const mark = sonant ? null : await readFile(TC_MARK_PATH).catch(() => null);
+  const site = house.site ? house.site.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '') : 'sonant.ac';
   const pdf = await renderToBuffer(
-    createElement(BriefPdf, { brief, partner, kindLabel, image, mark }) as Parameters<typeof renderToBuffer>[0],
+    createElement(BriefPdf, { brief, partner, kindLabel, image, mark, house: { name: house.name, site, sonant } }) as Parameters<
+      typeof renderToBuffer
+    >[0],
   );
 
   const title = brief.projectTitle || brief.codename || 'Brief';
   return new Response(new Uint8Array(pdf), {
     headers: {
       'Content-Type': 'application/pdf',
-      'Content-Disposition': `attachment; filename="${fileName(title)}"`,
+      'Content-Disposition': `attachment; filename="${fileName(house.name, title)}"`,
       'Cache-Control': 'private, no-store',
     },
   });

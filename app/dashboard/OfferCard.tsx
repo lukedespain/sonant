@@ -101,7 +101,7 @@ export default function OfferCard({
       <div id={`offer-${offer.submissionId}`} className="rounded-2xl border border-[var(--border-card)] bg-[var(--bg-card)] p-6 md:p-7">
         <StatusPill tone="positive">Signed on</StatusPill>
         <p className="mt-4 text-[15px] text-[var(--text-secondary)] leading-relaxed max-w-xl">
-          You are in. We have {trackLabel} and your stems, and it is going into the {offer.catalogName} catalogue now. Keep writing.
+          You are in. We have {trackLabel} and your stems, and it is going into the {offer.catalogName} catalog now. Keep writing.
         </p>
       </div>
     );
@@ -146,7 +146,7 @@ export default function OfferCard({
           {offer.catalogName} wants {trackLabel}.
         </h2>
         <p className="mt-2 text-[14px] text-[var(--text-muted)]">
-          Written to {offer.briefName}. Three quick steps and it goes into the catalogue.
+          Written to {offer.briefName}. Three quick steps and it goes into the catalog.
         </p>
       </div>
 

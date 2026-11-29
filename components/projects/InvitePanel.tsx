@@ -68,7 +68,7 @@ export default function InvitePanel({
 
       {matches.length === 0 ? (
         <p className="rounded-2xl border border-dashed border-[var(--border-subtle)] px-5 py-10 text-center text-[14px] text-[var(--text-dim)]">
-          Nobody is on the roster yet. Composers join when a catalogue track is accepted.
+          Nobody is on the roster yet. Composers join when a house accepts one of their tracks.
         </p>
       ) : (
         <ul className="rounded-2xl border border-[var(--border-card)] bg-[var(--bg-card)] divide-y divide-[var(--border-base)] overflow-hidden">

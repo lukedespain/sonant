@@ -1,36 +1,45 @@
 import type { ReactNode } from 'react';
-import { THOUGHT_COLLECTIVE_SITE } from '@/lib/partners';
+import Link from 'next/link';
+
+const link = 'underline underline-offset-4 hover:opacity-70';
 
 const QUESTIONS: { q: string; a: ReactNode }[] = [
   {
-    q: 'What happens after I submit?',
-    a: 'Your track goes privately to our team. Follow it in Submissions. If it is accepted, we email you.',
+    q: 'What is Sonant?',
+    a: 'A place to practice writing music to spec, then write to real briefs from music houses and libraries. Briefs read the way a music supervisor writes them.',
   },
   {
-    q: 'What are the terms if my track is accepted?',
-    a: 'Exclusive to our catalogue, with sync fees split 50/50. We pitch it to agencies and brands. You confirm the terms, your PRO and IPI, and send stems.',
+    q: 'What is a house?',
+    a: 'A music house or library with briefs on Sonant. Each one sets its own terms, and you see them on its page and on every brief before you submit.',
+  },
+  {
+    q: 'What are practice briefs for?',
+    a: 'Reps. Generate one for any brand, film, or game scene and write to it. Practice tracks are not reviewed, and they stay yours to keep, release, or pitch.',
+  },
+  {
+    q: 'What happens after I submit to a house?',
+    a: 'Your track goes privately to that house. Follow it in Submissions. If it is accepted, we email you with the next steps.',
   },
   {
     q: 'How do I get invited to projects?',
-    a: 'Get a track accepted. You join our roster, tagged for the genres and moods it nails, and we invite you when a client needs that sound.',
+    a: 'Get a track accepted by a house. You join its roster, tagged for what the track nails, and it invites you when a client needs that sound.',
   },
   {
     q: 'Can I use AI?',
-    a: 'No. Every track is human-made: no AI-generated music, stems, or vocals.',
+    a: 'Each house sets its own rule, shown on its briefs. Sonant is built for human-made music, and Thought Collective takes human-made tracks only.',
   },
   {
     q: 'Does it cost anything?',
-    a: 'No. Joining and submitting are free.',
+    a: 'No. Joining, practicing, and submitting are free.',
   },
   {
-    q: 'Who is Thought Collective?',
+    q: 'The house I want is not here.',
     a: (
       <>
-        A London music and sound company making music for advertising, film, and TV.{' '}
-        <a href={THOUGHT_COLLECTIVE_SITE} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4 hover:opacity-70">
-          See our work
-        </a>
-        .
+        <Link href="/houses" className={link}>
+          Request it on Find houses
+        </Link>
+        . We count every request and take the list to them.
       </>
     ),
   },

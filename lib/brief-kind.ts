@@ -18,6 +18,6 @@ export function classifyBrief(brief: {
 
 export const BRIEF_KIND_LABEL: Record<BriefKind, string> = {
   community: 'Practice brief',
-  catalog: 'Catalogue brief',
+  catalog: 'House brief',
   client: 'Client brief',
 };

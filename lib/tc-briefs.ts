@@ -3,6 +3,7 @@ import { ADMIN_USER_ID } from '@/lib/admin-ids';
 import { catalogPartnerFromBrief } from '@/lib/partners';
 import type { BriefCard } from '@/components/BriefGrid';
 import { briefArtText } from '@/lib/brief-art';
+import { houseForBrief } from '@/lib/houses';
 
 type AdminClient = ReturnType<typeof createAdminClient>;
 
@@ -55,7 +56,7 @@ function toCard(row: Row, closed = false): BriefCard {
   };
 }
 
-/** Thought Collective catalogue briefs, starred brief first, then newest. */
+/** House catalog briefs, starred brief first, then newest. */
 export async function loadCatalogueBriefs(admin: AdminClient): Promise<BriefCard[]> {
   const { data } = await admin
     .from('briefs')
@@ -64,8 +65,30 @@ export async function loadCatalogueBriefs(admin: AdminClient): Promise<BriefCard
     .eq('brief_type', 'catalog')
     .order('created_at', { ascending: false })
     .returns<Row[]>();
-  // Old Sonant-catalogue briefs stay out of the Thought Collective portal.
+  // Old Sonant-catalog briefs stay hidden while the Sonant catalog is unlisted.
   const rows = (data ?? []).filter((r) => catalogPartnerFromBrief(r.generated_content)?.id !== 'sonant');
   const starred = rows.filter((r) => r.generated_content?.homeFeatured);
-  return [...starred, ...rows.filter((r) => !r.generated_content?.homeFeatured)].map((r) => toCard(r));
+  return [...starred, ...rows.filter((r) => !r.generated_content?.homeFeatured)].map((r) => ({
+    ...toCard(r),
+    house: houseForBrief(r.generated_content).name,
+  }));
+}
+
+/**
+ * Practice briefs for the Sonant house: everything composers generated, plus
+ * catalog briefs moved down to practice. The viewer's own come first.
+ */
+export async function loadPracticeBriefs(admin: AdminClient, viewerId?: string | null): Promise<BriefCard[]> {
+  const { data } = await admin
+    .from('briefs')
+    .select(`${FIELDS}, user_id`)
+    .or(`user_id.neq.${ADMIN_USER_ID},brief_type.eq.community`)
+    .neq('brief_type', 'client')
+    .order('created_at', { ascending: false })
+    .limit(80)
+    .returns<(Row & { user_id: string | null })[]>();
+  const rows = data ?? [];
+  const mine = viewerId ? rows.filter((r) => r.user_id === viewerId) : [];
+  const rest = viewerId ? rows.filter((r) => r.user_id !== viewerId) : rows;
+  return [...mine, ...rest].map((r) => ({ ...toCard(r), house: 'Sonant', mine: !!viewerId && r.user_id === viewerId }));
 }

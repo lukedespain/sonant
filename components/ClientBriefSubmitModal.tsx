@@ -152,7 +152,7 @@ export default function ClientBriefSubmitModal({
 
               {!canDeliver && (
                 <p className="rounded-xl bg-[var(--warning-soft)] px-4 py-3 text-[13px] text-[var(--warning)] leading-relaxed">
-                  This brief does not have a Disco inbox yet. Email hello@thoughtcollective.com.
+                  This brief does not have a Disco inbox yet. Email hello@sonant.ac.
                 </p>
               )}
             </div>

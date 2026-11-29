@@ -17,7 +17,7 @@ export type BriefPanelProps = {
   catalogTerms?: string[];
   client?: { demoFee?: string; winFee?: string } | null;
   closed: boolean;
-  /** Rights details, required before a catalogue submission. */
+  /** Rights details, required before a house submission. */
   profile?: { ready: boolean; summary: string; bypass?: boolean };
   currentUserName: string;
   discoUrl: string | null;
@@ -75,6 +75,7 @@ export function BriefPrimaryAction(props: BriefPanelProps & { size?: 'md' | 'lg'
       projectName={title}
       alreadySubmitted={!!submission}
       terms={props.catalog ? props.catalogTerms ?? [] : []}
+      houseName={props.catalog?.name}
       profile={props.profile}
       triggerLabel={submission ? (props.compact ? 'Submit again' : 'Submit another track') : props.compact ? 'Submit' : 'Submit your track'}
       triggerClassName={submission ? btn('secondary', props.size ?? 'lg', props.full === false ? '' : 'w-full') : cls}
@@ -90,7 +91,7 @@ export default function BriefPanel(props: BriefPanelProps) {
       <div className={`${card} p-5`}>
         <div className="flex items-center justify-between gap-3">
           <p className="text-[13px] text-[var(--text-muted)]">
-            {variant === 'client' ? 'Paid client brief' : variant === 'catalog' ? 'Catalogue brief' : 'Practice brief'}
+            {variant === 'client' ? 'Paid client brief' : variant === 'catalog' ? 'House brief' : 'Practice brief'}
           </p>
           {submission ? (
             <StatusPill tone={submission.tone} pulse={submission.pulse}>

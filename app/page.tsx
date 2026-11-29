@@ -1,76 +1,89 @@
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
-import { loadCatalogueBriefs } from '@/lib/tc-briefs';
-import { THOUGHT_COLLECTIVE_SITE } from '@/lib/partners';
+import { loadCatalogueBriefs, loadPracticeBriefs } from '@/lib/tc-briefs';
+import { HOUSES, JOINABLE_HOUSES, joinedHouses, readMemberships } from '@/lib/houses';
 import { readRights, validateRights } from '@/lib/handoff';
 import { readSound, soundMatches } from '@/lib/sound';
 import { countAcceptedCatalogSubmissions, isVerifiedComposer, readVerifiedOverride } from '@/lib/verification';
-import { loadProjects } from '@/lib/projects';
 import BriefGrid from '@/components/BriefGrid';
 import AboutQuestions from '@/components/AboutQuestions';
 import FlowSteps from '@/components/FlowSteps';
+import HouseCard from '@/components/houses/HouseCard';
 import { AppPage, btn } from '@/components/ui';
-import { IconArrowUpRight } from '@/components/shell/icons';
+import { IconSearch, IconSpark } from '@/components/shell/icons';
 
 const STEPS = [
-  { title: 'Set up your profile', body: 'Your PRO and IPI, so we can register and pay you.', flow: 'profile', href: '/dashboard?tab=profile#rights' },
-  { title: 'Submit to a brief', body: 'Pick one that fits your sound and send your track.', flow: 'briefs', href: '/briefs' },
-  { title: 'Get accepted', body: 'Follow it in Submissions. The best tracks join our catalogue.', flow: 'submissions', href: '/dashboard' },
-  { title: 'Get invited to a project', body: 'Paid client work in your lane, with notes from our team.', flow: 'projects', href: '/projects' },
-];
-
-const DEAL = [
-  { label: 'If accepted', value: 'Exclusive to our catalogue' },
-  { label: 'Sync fees', value: 'Split 50/50' },
-  { label: 'Every track', value: 'Human-made, no AI' },
+  { title: 'Set up your profile', body: 'Your PRO and IPI, so a house can register and pay you.', flow: 'profile', href: '/dashboard?tab=profile#rights' },
+  { title: 'Practice on a brief', body: 'Generate one for any brand, film, or game scene and write to it.', flow: 'generator', href: '/generator' },
+  { title: 'Submit to a house', body: 'Add a house, pick a brief that fits your sound, and send your track.', flow: 'briefs', href: '/briefs' },
+  { title: 'Get accepted', body: 'Follow it in Submissions. Accepted tracks join the house catalog.', flow: 'submissions', href: '/dashboard' },
 ];
 
 export default async function HomePage() {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
   const sound = user ? readSound(user.user_metadata) : null;
   const profileReady = user ? validateRights(readRights(user.user_metadata)) === null : true;
 
   const admin = createAdminClient();
-  const all = await loadCatalogueBriefs(admin);
+  const [catalog, practice] = await Promise.all([loadCatalogueBriefs(admin), loadPracticeBriefs(admin, user?.id)]);
 
   // The getting-started checklist: one check per step the composer has done.
   let progress: boolean[] | null = null;
   if (user) {
-    const [{ count: submitted }, accepted, override, invited] = await Promise.all([
+    const [{ count: submitted }, accepted, override] = await Promise.all([
       admin.from('submissions').select('id', { count: 'exact', head: true }).eq('user_id', user.id),
       countAcceptedCatalogSubmissions(admin, user.id),
       readVerifiedOverride(admin, user.id),
-      loadProjects(admin, user.id),
     ]);
-    progress = [profileReady, (submitted ?? 0) > 0, isVerifiedComposer(accepted, override), invited.length > 0];
+    const practiced = practice.some((b) => b.mine);
+    progress = [profileReady, practiced, (submitted ?? 0) > 0, isVerifiedComposer(accepted, override)];
   }
   const steps = STEPS.map((step, i) => ({ ...step, done: progress?.[i] ?? false }));
   const doneCount = progress?.filter(Boolean).length ?? 0;
-  const scored = all.map((b) => ({ ...b, fit: sound ? soundMatches(sound, b) : [] }));
+
+  // Briefs from the houses you added, or every house when you have none yet.
+  const memberships = readMemberships(user?.app_metadata);
+  const mine = joinedHouses(user?.app_metadata).filter((h) => h.join !== 'everyone');
+  const fromHouses = mine.length ? catalog.filter((b) => mine.some((h) => h.name === b.house)) : catalog;
+  const scored = fromHouses.map((b) => ({ ...b, fit: sound ? soundMatches(sound, b) : [] }));
   const hasSound = !!sound && sound.genres.length + sound.moods.length > 0;
   const picks = (hasSound ? [...scored].sort((a, b) => b.fit.length - a.fit.length) : scored).slice(0, 3);
+
+  const counts: Record<string, number> = { sonant: practice.length };
+  for (const b of catalog) {
+    const slug = HOUSES.find((h) => h.name === b.house)?.slug;
+    if (slug) counts[slug] = (counts[slug] ?? 0) + 1;
+  }
+  const shownHouses = user && mine.length ? HOUSES.filter((h) => h.join === 'everyone' || memberships[h.slug]) : HOUSES;
 
   return (
     <AppPage>
       <section className="max-w-3xl pt-2 md:pt-6">
-        <p className="text-[13px] font-medium text-[var(--signal)]">Thought Collective composer portal</p>
+        <p className="text-[13px] font-medium text-[var(--signal)]">Sonant</p>
         <h1 className="mt-4 text-[40px] md:text-[60px] font-semibold tracking-[-0.04em] leading-[1.02] text-balance">
-          Write to our briefs. Join our roster.
+          Write to spec. Get heard by music houses.
         </h1>
         <p className="mt-5 text-[17px] md:text-[18px] text-[var(--text-muted)] leading-relaxed">
-          We make music for brands, film, and TV. The best tracks written to our briefs join our catalogue.
+          Practice on briefs for brands, film, and games. When you are ready, write to real briefs from music houses and get your
+          best tracks into their catalogs.
         </p>
         <div className="mt-8 flex flex-wrap gap-2">
-          <Link href="/briefs" className={btn('primary', 'lg')}>
-            Browse briefs
-          </Link>
-          {!user && (
-            <Link href="/signup" className={btn('secondary', 'lg')}>
+          {user ? (
+            <Link href="/generator" className={btn('primary', 'lg')}>
+              <IconSpark size={15} /> Generate a practice brief
+            </Link>
+          ) : (
+            <Link href="/signup" className={btn('primary', 'lg')}>
               Create a free account
             </Link>
           )}
+          <Link href="/houses" className={btn('secondary', 'lg')}>
+            <IconSearch size={15} /> Find houses
+          </Link>
         </div>
       </section>
 
@@ -95,13 +108,33 @@ export default async function HomePage() {
         <FlowSteps steps={steps} checklist={!!progress} />
       </section>
 
-      <section className="mt-3 grid sm:grid-cols-3 rounded-2xl border border-[var(--border-card)] bg-[var(--bg-card)] divide-y sm:divide-y-0 sm:divide-x divide-[var(--border-base)]">
-        {DEAL.map((d) => (
-          <div key={d.label} className="px-5 md:px-6 py-4">
-            <p className="text-[13px] text-[var(--text-dim)]">{d.label}</p>
-            <p className="mt-1 text-[16px] font-semibold tracking-[-0.01em]">{d.value}</p>
-          </div>
-        ))}
+      <section className="mt-14">
+        <div className="flex items-baseline justify-between gap-4 mb-5">
+          <h2 className="text-[20px] font-semibold tracking-[-0.02em]">{user && mine.length ? 'Your houses' : 'Houses on Sonant'}</h2>
+          <Link href="/houses" className="text-[13px] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors">
+            Find houses →
+          </Link>
+        </div>
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {shownHouses.map((house) => (
+            <HouseCard
+              key={house.slug}
+              house={house}
+              briefCount={counts[house.slug] ?? 0}
+              status={memberships[house.slug]?.status ?? null}
+              signedIn={!!user}
+            />
+          ))}
+          {user && mine.length === JOINABLE_HOUSES.length && (
+            <Link
+              href="/houses"
+              className="flex flex-col justify-center rounded-2xl border border-dashed border-[var(--border-subtle)] p-5 text-[14px] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:border-[var(--border-hover)] transition-colors"
+            >
+              <span className="font-medium text-[var(--text-primary)]">Want another house here?</span>
+              <span className="mt-1">Tell us which one. We count every request.</span>
+            </Link>
+          )}
+        </div>
       </section>
 
       {picks.length > 0 && (
@@ -122,12 +155,12 @@ export default async function HomePage() {
       </section>
 
       <footer className="mt-14 pt-6 border-t border-[var(--border-base)] flex flex-wrap items-center justify-between gap-4 text-[13px] text-[var(--text-muted)]">
-        <a href="mailto:hello@thoughtcollective.com" className="hover:text-[var(--text-primary)]">
-          hello@thoughtcollective.com
+        <a href="mailto:hello@sonant.ac" className="hover:text-[var(--text-primary)]">
+          hello@sonant.ac
         </a>
-        <a href={THOUGHT_COLLECTIVE_SITE} className="inline-flex items-center gap-1 hover:text-[var(--text-primary)]">
-          Thought Collective main site <IconArrowUpRight size={12} />
-        </a>
+        <Link href="/for-houses" className="hover:text-[var(--text-primary)]">
+          Run a music house? Get in touch
+        </Link>
       </footer>
     </AppPage>
   );

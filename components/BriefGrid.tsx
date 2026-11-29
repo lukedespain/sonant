@@ -28,6 +28,10 @@ export type BriefCard = {
   references?: string[];
   /** Tags that match the viewer's sound. */
   fit?: string[];
+  /** The house the brief belongs to, shown on the card. */
+  house?: string;
+  /** A practice brief the viewer generated. */
+  mine?: boolean;
   /** The signed-in composer's submission to this brief, if any. */
   submission?: { status: string; needsSignature?: boolean } | null;
 };
@@ -144,7 +148,7 @@ function Card({ brief, admin, showFit }: { brief: BriefCard; admin: boolean; sho
       <Cover brief={brief} admin={admin} className="aspect-[16/10]" />
       <div className="p-4 flex flex-col gap-2.5 flex-1">
         <div className="flex items-center justify-between gap-3 text-[12px] text-[var(--text-dim)] min-h-6">
-          <span className="truncate">{[MODE_LABELS[brief.mode], postedLabel(brief.createdAt)].filter(Boolean).join(' · ')}</span>
+          <span className="truncate">{[brief.mine ? 'Yours' : brief.house, MODE_LABELS[brief.mode], postedLabel(brief.createdAt)].filter(Boolean).join(' · ')}</span>
           <CardPill brief={brief} showFit={showFit} />
         </div>
         <h3 className="text-[16px] font-semibold tracking-[-0.02em] leading-snug">{brief.title}</h3>
