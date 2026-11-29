@@ -13,7 +13,16 @@ import { IconUpload } from '@/components/shell/icons';
 type Tags = { genres: string[]; moods: string[] };
 
 /** Add a finished track to My music, without sending it anywhere yet. */
-export default function UploadTrackButton({ className }: { className?: string }) {
+export default function UploadTrackButton({
+  className,
+  label = 'Upload a track',
+  writtenTo,
+}: {
+  className?: string;
+  label?: string;
+  /** Opened from a brief: the track is for that brief. */
+  writtenTo?: { id: string; title: string };
+}) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
@@ -22,6 +31,8 @@ export default function UploadTrackButton({ className }: { className?: string })
   const [tags, setTags] = useState<Tags>({ genres: [], moods: [] });
   const [vocals, setVocals] = useState<'Instrumental' | 'Vocals'>('Instrumental');
   const [notes, setNotes] = useState('');
+  const [briefLink, setBriefLink] = useState('');
+  const [scout, setScout] = useState(false);
   const [progress, setProgress] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const busy = progress !== null;
@@ -32,6 +43,8 @@ export default function UploadTrackButton({ className }: { className?: string })
     setTags({ genres: [], moods: [] });
     setVocals('Instrumental');
     setNotes('');
+    setBriefLink('');
+    setScout(false);
     setProgress(null);
     setError(null);
   }
@@ -55,7 +68,16 @@ export default function UploadTrackButton({ className }: { className?: string })
         { fileName: file.name, fileSize: file.size, contentType: file.type, title },
       );
       await putToSignedUrl(ticket.signedUrl, file, ticket.contentType, setProgress);
-      await postJson('/api/tracks', { trackId: ticket.trackId, storagePath: ticket.storagePath, title, ...tags, vocals, notes });
+      await postJson('/api/tracks', {
+        trackId: ticket.trackId,
+        storagePath: ticket.storagePath,
+        title,
+        ...tags,
+        vocals,
+        notes,
+        writtenTo: writtenTo?.id ?? briefLink,
+        scout,
+      });
       setOpen(false);
       reset();
       router.push(`/tracks/${ticket.trackId}`);
@@ -70,12 +92,12 @@ export default function UploadTrackButton({ className }: { className?: string })
   return (
     <>
       <button type="button" onClick={() => setOpen(true)} className={className ?? btn('primary', 'md')}>
-        <IconUpload size={14} /> Upload a track
+        <IconUpload size={14} /> {label}
       </button>
       {open && (
         <Modal
           title="Upload a track"
-          subtitle="It stays private in My music until you send it to a request."
+          subtitle={writtenTo ? `Written to ${writtenTo.title}. It stays private until you send it.` : 'It stays private in My music until you send it to a request.'}
           locked={busy}
           wide
           onClose={() => {
@@ -168,6 +190,28 @@ export default function UploadTrackButton({ className }: { className?: string })
                 placeholder="Tempo, key, what it would suit, anything a house should know."
                 className={textareaClass}
               />
+            </label>
+
+            {!writtenTo && (
+              <label>
+                <span className={fieldLabel}>Written to a Sonant brief? (optional)</span>
+                <input
+                  value={briefLink}
+                  onChange={(e) => setBriefLink(e.target.value.slice(0, 300))}
+                  placeholder="Paste the brief link, like a practice brief you wrote it for"
+                  className={inputClass}
+                />
+              </label>
+            )}
+
+            <label className="flex items-start gap-3 rounded-xl border border-[var(--border-card)] bg-[var(--bg-card)] px-4 py-3.5 cursor-pointer">
+              <input type="checkbox" checked={scout} onChange={(e) => setScout(e.target.checked)} className="mt-1 accent-[var(--signal)]" />
+              <span>
+                <span className="block text-[14px] font-medium">Let the Sonant team pitch this track</span>
+                <span className="block mt-0.5 text-[13px] text-[var(--text-muted)] leading-snug">
+                  If we hear a house that wants it, we send it for you and email you. You still see and confirm the terms before anything is signed.
+                </span>
+              </span>
             </label>
 
             {error && <p className="text-[13px] text-[var(--signal)]">{error}</p>}

@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import SubmitTrackModal from '@/components/SubmitTrackModal';
 import ClientBriefSubmitModal from '@/components/ClientBriefSubmitModal';
 import { DownloadBriefButton } from '@/components/BriefActions';
+import UploadTrackButton from '@/components/tracks/UploadTrackButton';
 import { StatusPill, btn, card, type Tone } from '@/components/ui';
 
 export type BriefPanelProps = {
@@ -84,7 +85,7 @@ export function BriefPrimaryAction(props: BriefPanelProps & { size?: 'md' | 'lg'
 }
 
 export default function BriefPanel(props: BriefPanelProps) {
-  const { variant, submission, catalog, client, deadline, closed } = props;
+  const { variant, submission, catalog, client, deadline, closed, signedIn } = props;
 
   return (
     <div className="flex flex-col gap-3">
@@ -123,7 +124,17 @@ export default function BriefPanel(props: BriefPanelProps) {
 
         <div className="mt-5 flex flex-col gap-2">
           <BriefPrimaryAction {...props} />
-          <DownloadBriefButton briefId={props.briefId} variant="secondary" size="lg" className="w-full" />
+          {variant === 'practice' ? (
+            signedIn && (
+              <UploadTrackButton
+                label="Add your track to My music"
+                writtenTo={{ id: props.briefId, title: props.title }}
+                className={btn('secondary', 'lg', 'w-full')}
+              />
+            )
+          ) : (
+            <DownloadBriefButton briefId={props.briefId} variant="secondary" size="lg" className="w-full" />
+          )}
         </div>
 
         {submission && (
@@ -131,7 +142,7 @@ export default function BriefPanel(props: BriefPanelProps) {
             href="/dashboard"
             className="mt-3 block text-center text-[13px] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
           >
-            Track it in Submissions →
+            Follow it in My music →
           </Link>
         )}
       </div>

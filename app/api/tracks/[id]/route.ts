@@ -3,7 +3,7 @@ import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { SUBMISSION_BUCKET } from '@/lib/audio-upload';
-import { cleanTrackDetails, readLibrary, writeLibrary } from '@/lib/tracks';
+import { checkWrittenTo, cleanTrackDetails, readLibrary, writeLibrary, type LibraryTrack } from '@/lib/tracks';
 
 async function owner() {
   const supabase = await createClient();
@@ -13,20 +13,38 @@ async function owner() {
   return user;
 }
 
-/** Edit a track's title, tags, or notes. */
+/** Change a track's details. Only the fields sent are changed. */
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const user = await owner();
   if (!user) return NextResponse.json({ error: 'Sign in first.' }, { status: 401 });
-  const details = cleanTrackDetails((await req.json().catch(() => ({}))) as Record<string, unknown>);
-  if (!details.title) return NextResponse.json({ error: 'Give the track a title.' }, { status: 400 });
+  const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
+  const clean = cleanTrackDetails(body);
 
   const admin = createAdminClient();
   const library = await readLibrary(admin, user.id);
-  if (!library.some((t) => t.id === id)) return NextResponse.json({ error: 'Track not found.' }, { status: 404 });
-  await writeLibrary(admin, user.id, library.map((t) => (t.id === id ? { ...t, ...details } : t)));
+  const track = library.find((t) => t.id === id);
+  if (!track) return NextResponse.json({ error: 'Track not found.' }, { status: 404 });
+
+  const next: LibraryTrack = { ...track };
+  if ('title' in body) {
+    if (!clean.title) return NextResponse.json({ error: 'Give the track a title.' }, { status: 400 });
+    next.title = clean.title;
+  }
+  if ('genres' in body) next.genres = clean.genres;
+  if ('moods' in body) next.moods = clean.moods;
+  if ('vocals' in body) next.vocals = clean.vocals;
+  if ('notes' in body) next.notes = clean.notes;
+  if ('scout' in body) next.scout = clean.scout;
+  if ('writtenTo' in body) {
+    next.writtenTo = await checkWrittenTo(admin, clean.writtenTo);
+    if (clean.writtenTo && !next.writtenTo) return NextResponse.json({ error: 'That brief link did not work.' }, { status: 400 });
+  }
+
+  await writeLibrary(admin, user.id, library.map((t) => (t.id === id ? next : t)));
   revalidatePath(`/tracks/${id}`);
   revalidatePath('/dashboard');
+  revalidatePath('/admin');
   return NextResponse.json({ success: true });
 }
 

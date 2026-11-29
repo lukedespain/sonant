@@ -14,6 +14,7 @@ import { composerStatus } from '@/lib/submission-status';
 import BriefArt from '@/components/BriefArt';
 import SendTrackButton from '@/components/tracks/SendTrackButton';
 import DeleteTrackButton from '@/components/tracks/DeleteTrackButton';
+import TrackOptions from '@/components/tracks/TrackOptions';
 import { AppPage, StatusPill, card } from '@/components/ui';
 import { IconChevronLeft, IconLock } from '@/components/shell/icons';
 import type { BriefCard } from '@/components/BriefGrid';
@@ -113,6 +114,13 @@ export default async function TrackPage({ params }: { params: Promise<{ id: stri
         </audio>
       )}
       {track.notes && <p className="mt-5 text-[15px] text-[var(--text-muted)] leading-relaxed whitespace-pre-wrap">{track.notes}</p>}
+
+      <TrackOptions
+        trackId={track.id}
+        scout={!!track.scout}
+        writtenTo={track.writtenTo && track.writtenToTitle ? { id: track.writtenTo, title: track.writtenToTitle } : null}
+        locked={!!track.lockedTo}
+      />
 
       {track.lockedTo && (
         <div className="mt-8 flex gap-3 rounded-2xl border border-[var(--signal-line)] bg-[var(--signal-soft)] px-5 py-4 text-[14px]">

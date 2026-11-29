@@ -4,6 +4,7 @@ import BriefsTab from './BriefsTab';
 import PeopleTab from './PeopleTab';
 import HouseDigestTab from './HouseDigestTab';
 import HouseRequestsPanel from './HouseRequestsPanel';
+import ScoutTab from './ScoutTab';
 import UsageMeters from './UsageMeters';
 import RosterView from './RosterView';
 import { createAdminClient } from '@/lib/supabase/admin';
@@ -63,6 +64,7 @@ const HEADERS = {
     description: 'A private client brief, sent only to composers you invite.',
   },
   people: { title: 'People', description: 'Everyone with an account, newest first.' },
+  scout: { title: 'Scout', description: 'Tracks composers said we can pitch. Send one to a house when it fits.' },
   houses: { title: 'Houses', description: 'Houses composers are asking for, and curated notes to send a house.' },
 } as const;
 
@@ -74,7 +76,7 @@ export default async function AdminPage({
   await requireSiteAdmin();
   const { tab, queue, kind } = await searchParams;
   const active: keyof typeof HEADERS =
-    tab === 'briefs' || tab === 'projects' || tab === 'people' || tab === 'houses' || tab === 'roster' ? tab : 'submissions';
+    tab === 'briefs' || tab === 'projects' || tab === 'people' || tab === 'houses' || tab === 'roster' || tab === 'scout' ? tab : 'submissions';
   void queue;
   void kind;
   const header = HEADERS[active];
@@ -97,6 +99,8 @@ export default async function AdminPage({
           <HouseRequestsPanel />
           <HouseDigestTab />
         </>
+      ) : active === 'scout' ? (
+        <ScoutTab />
       ) : active === 'people' ? (
         <PeopleTab />
       ) : (

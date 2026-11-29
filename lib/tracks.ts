@@ -23,6 +23,10 @@ export type LibraryTrack = {
   moods: string[];
   vocals: 'Instrumental' | 'Vocals';
   notes: string;
+  /** The brief it was written to, often a practice brief. */
+  writtenTo?: string | null;
+  /** The composer is happy for the Sonant team to pitch it to houses. */
+  scout?: boolean;
   createdAt: string;
   /** Every time this track went to a request. */
   sent: { submissionId: string; briefId: string; at: string }[];
@@ -55,7 +59,24 @@ export async function writeLibrary(admin: AdminClient, userId: string, tracks: L
 }
 
 /** Tidy what a composer typed into a track's details. */
-export function cleanTrackDetails(input: { title?: unknown; genres?: unknown; moods?: unknown; vocals?: unknown; notes?: unknown }) {
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** A brief id from a pasted link or a bare id, or null. */
+export function briefIdFrom(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null;
+  const m = raw.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i)?.[0];
+  return m && UUID.test(m) ? m.toLowerCase() : null;
+}
+
+export function cleanTrackDetails(input: {
+  title?: unknown;
+  genres?: unknown;
+  moods?: unknown;
+  vocals?: unknown;
+  notes?: unknown;
+  writtenTo?: unknown;
+  scout?: unknown;
+}) {
   const title = typeof input.title === 'string' ? input.title.replace(/\s+/g, ' ').trim().slice(0, TITLE_MAX) : '';
   const tags = normalizeSound({ genres: input.genres, moods: input.moods });
   return {
@@ -64,7 +85,17 @@ export function cleanTrackDetails(input: { title?: unknown; genres?: unknown; mo
     moods: tags.moods,
     vocals: input.vocals === 'Vocals' ? ('Vocals' as const) : ('Instrumental' as const),
     notes: typeof input.notes === 'string' ? input.notes.trim().slice(0, NOTES_MAX) : '',
+    writtenTo: briefIdFrom(input.writtenTo),
+    scout: input.scout === true,
   };
+}
+
+/** The brief a track was written to, if it exists and is not a private paid brief. */
+export async function checkWrittenTo(admin: AdminClient, briefId: string | null) {
+  if (!briefId) return null;
+  const { data } = await admin.from('briefs').select('id, user_id, brief_type, generated_content').eq('id', briefId).maybeSingle();
+  if (!data || classifyBrief(data) === 'client') return null;
+  return data.id as string;
 }
 
 export type SentStatus = {
@@ -78,6 +109,7 @@ export type SentStatus = {
 };
 
 export type TrackView = LibraryTrack & {
+  writtenToTitle: string | null;
   sentTo: SentStatus[];
   /** Accepted on exclusive terms, so it cannot go anywhere else. */
   lockedTo: string | null;
@@ -87,7 +119,9 @@ export type TrackView = LibraryTrack & {
 export async function loadLibrary(admin: AdminClient, userId: string): Promise<TrackView[]> {
   const tracks = await readLibrary(admin, userId);
   const ids = tracks.flatMap((t) => t.sent.map((s) => s.submissionId));
-  const briefIds = [...new Set(tracks.flatMap((t) => t.sent.map((s) => s.briefId)))];
+  const briefIds = [
+    ...new Set(tracks.flatMap((t) => [...t.sent.map((s) => s.briefId), ...(t.writtenTo ? [t.writtenTo] : [])])),
+  ];
   const [{ data: subs }, { data: briefs }] = await Promise.all([
     ids.length ? admin.from('submissions').select('id, status').in('id', ids) : Promise.resolve({ data: [] }),
     briefIds.length
@@ -125,7 +159,12 @@ export async function loadLibrary(admin: AdminClient, userId: string): Promise<T
           };
         });
       const lock = sentTo.find((s) => s.status === 'accepted' && s.exclusive);
-      return { ...t, sentTo, lockedTo: lock ? lock.houseName : null };
+      return {
+        ...t,
+        writtenToTitle: t.writtenTo ? briefById.get(t.writtenTo)?.title ?? null : null,
+        sentTo,
+        lockedTo: lock ? lock.houseName : null,
+      };
     })
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
@@ -134,4 +173,81 @@ export async function loadLibrary(admin: AdminClient, userId: string): Promise<T
 export async function trackAudioUrl(admin: AdminClient, track: LibraryTrack) {
   const { data } = await admin.storage.from(SUBMISSION_BUCKET).createSignedUrl(track.storagePath, 60 * 60 * 6);
   return data?.signedUrl ?? null;
+}
+
+/**
+ * Copy a library track into a submission for one catalog request. Used when a
+ * composer presses Send, and when the Sonant team sends a scouted track.
+ */
+export async function sendLibraryTrack(
+  admin: AdminClient,
+  params: { userId: string; trackId: string; briefId: string; status: 'received' | 'sent_to_catalog' },
+): Promise<{ error: string } | { submissionId: string; track: TrackView; briefTitle: string }> {
+  const views = await loadLibrary(admin, params.userId);
+  const track = views.find((t) => t.id === params.trackId);
+  if (!track) return { error: 'That track is not in My music.' };
+  if (track.lockedTo) return { error: `This track is exclusive to ${track.lockedTo} now, so it cannot go anywhere else.` };
+  if (track.sent.some((s) => s.briefId === params.briefId)) return { error: 'This track already went to that request.' };
+
+  const { data: brief } = await admin
+    .from('briefs')
+    .select('id, user_id, brief_type, generated_content')
+    .eq('id', params.briefId)
+    .maybeSingle();
+  if (!brief || classifyBrief(brief) !== 'catalog') return { error: 'Tracks from My music go to catalog requests only.' };
+
+  const submissionId = crypto.randomUUID();
+  const fileName = track.storagePath.split('/').pop() ?? 'track.mp3';
+  const dest = `${submissionId}/${fileName}`;
+  const { error: copyError } = await admin.storage.from(SUBMISSION_BUCKET).copy(track.storagePath, dest);
+  if (copyError) {
+    console.error('Copying library track failed', copyError);
+    return { error: 'Could not send the track. Try again.' };
+  }
+  const { error: dbError } = await admin
+    .from('submissions')
+    .insert({ id: submissionId, user_id: params.userId, brief_id: params.briefId, status: params.status });
+  if (dbError) {
+    await admin.storage.from(SUBMISSION_BUCKET).remove([dest]);
+    return { error: 'Could not record the submission. Try again.' };
+  }
+
+  // Re-read so a change made in another tab is not lost.
+  const library = await readLibrary(admin, params.userId);
+  try {
+    await writeLibrary(
+      admin,
+      params.userId,
+      library.map((t) =>
+        t.id === params.trackId ? { ...t, sent: [...t.sent, { submissionId, briefId: params.briefId, at: new Date().toISOString() }] } : t,
+      ),
+    );
+  } catch (error) {
+    console.error('Recording library send failed', error);
+  }
+  const c = (brief.generated_content ?? {}) as { projectTitle?: string; codename?: string };
+  return { submissionId, track, briefTitle: c.projectTitle || c.codename || 'a request' };
+}
+
+export type ScoutTrack = TrackView & { userId: string; composerName: string; composerEmail: string };
+
+/** Every track a composer opted in to be pitched by the Sonant team. Admin only. */
+export async function loadScoutTracks(admin: AdminClient): Promise<ScoutTrack[]> {
+  const { data: files } = await admin.storage.from(INDEX_BUCKET).list('_library', { limit: 1000 });
+  const userIds = (files ?? []).map((f) => f.name.replace(/\.json$/, '')).filter((id) => UUID.test(id));
+  const out: ScoutTrack[] = [];
+  for (const userId of userIds) {
+    const raw = await readLibrary(admin, userId);
+    if (!raw.some((t) => t.scout)) continue;
+    const [views, { data: profile }, { data: u }] = await Promise.all([
+      loadLibrary(admin, userId),
+      admin.from('profiles').select('full_name').eq('id', userId).maybeSingle(),
+      admin.auth.admin.getUserById(userId),
+    ]);
+    const composerName = (profile as { full_name?: string | null } | null)?.full_name?.trim() || u.user?.email || 'A composer';
+    for (const t of views) {
+      if (t.scout) out.push({ ...t, userId, composerName, composerEmail: u.user?.email ?? '' });
+    }
+  }
+  return out.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }

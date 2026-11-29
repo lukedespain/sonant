@@ -1,0 +1,122 @@
+'use client';
+
+import Link from 'next/link';
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { btn, card, inputClass } from '@/components/ui';
+
+async function patch(trackId: string, body: Record<string, unknown>) {
+  const res = await fetch(`/api/tracks/${trackId}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  const data = (await res.json().catch(() => ({}))) as { error?: string };
+  if (!res.ok) throw new Error(data.error ?? 'Could not save that.');
+}
+
+/** The brief a track was written to, and whether Sonant may pitch it. */
+export default function TrackOptions({
+  trackId,
+  scout: initialScout,
+  writtenTo,
+  locked,
+}: {
+  trackId: string;
+  scout: boolean;
+  writtenTo: { id: string; title: string } | null;
+  locked: boolean;
+}) {
+  const router = useRouter();
+  const [scout, setScout] = useState(initialScout);
+  const [editing, setEditing] = useState(false);
+  const [link, setLink] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function run(body: Record<string, unknown>, after?: () => void) {
+    setBusy(true);
+    setError(null);
+    try {
+      await patch(trackId, body);
+      after?.();
+      router.refresh();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not save that.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className={`${card} mt-8 divide-y divide-[var(--border-base)]`}>
+      <div className="px-4 md:px-5 py-4 flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
+        <div className="min-w-0">
+          <p className="text-[13px] text-[var(--text-dim)]">Written to</p>
+          {writtenTo && !editing ? (
+            <Link href={`/briefs/${writtenTo.id}`} className="text-[14px] font-medium hover:underline underline-offset-4">
+              {writtenTo.title}
+            </Link>
+          ) : !editing ? (
+            <p className="text-[14px] text-[var(--text-muted)]">No brief linked</p>
+          ) : null}
+          {editing && (
+            <input
+              value={link}
+              onChange={(e) => setLink(e.target.value.slice(0, 300))}
+              placeholder="Paste the brief link"
+              autoFocus
+              className={`${inputClass} mt-1.5 sm:w-80`}
+            />
+          )}
+        </div>
+        <div className="flex gap-2 shrink-0">
+          {editing ? (
+            <>
+              <button type="button" disabled={busy || !link.trim()} onClick={() => run({ writtenTo: link }, () => setEditing(false))} className={btn('primary', 'sm')}>
+                Save
+              </button>
+              <button type="button" onClick={() => setEditing(false)} className={btn('ghost', 'sm')}>
+                Cancel
+              </button>
+            </>
+          ) : (
+            <>
+              <button type="button" onClick={() => setEditing(true)} className={btn('secondary', 'sm')}>
+                {writtenTo ? 'Change' : 'Link a brief'}
+              </button>
+              {writtenTo && (
+                <button type="button" disabled={busy} onClick={() => run({ writtenTo: null })} className={btn('ghost', 'sm')}>
+                  Remove
+                </button>
+              )}
+            </>
+          )}
+        </div>
+      </div>
+
+      {!locked && (
+        <label className="px-4 md:px-5 py-4 flex items-start gap-3 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={scout}
+            disabled={busy}
+            onChange={(e) => {
+              const next = e.target.checked;
+              setScout(next);
+              void run({ scout: next });
+            }}
+            className="mt-1 accent-[var(--signal)]"
+          />
+          <span>
+            <span className="block text-[14px] font-medium">Let the Sonant team pitch this track</span>
+            <span className="block mt-0.5 text-[13px] text-[var(--text-muted)] leading-snug">
+              If we hear a house that wants it, we send it for you and email you. You still confirm the terms before anything is signed.
+            </span>
+          </span>
+        </label>
+      )}
+      {error && <p className="px-5 py-3 text-[13px] text-[var(--signal)]">{error}</p>}
+    </div>
+  );
+}

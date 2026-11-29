@@ -3,7 +3,7 @@ import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { MAX_AUDIO_BYTES, SUBMISSION_BUCKET } from '@/lib/audio-upload';
-import { cleanTrackDetails, libraryPrefix, readLibrary, writeLibrary } from '@/lib/tracks';
+import { checkWrittenTo, cleanTrackDetails, libraryPrefix, readLibrary, writeLibrary } from '@/lib/tracks';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -45,7 +45,14 @@ export async function POST(req: Request) {
 
   try {
     await writeLibrary(admin, user.id, [
-      { id: trackId, storagePath, ...details, createdAt: new Date().toISOString(), sent: [] },
+      {
+        id: trackId,
+        storagePath,
+        ...details,
+        writtenTo: await checkWrittenTo(admin, details.writtenTo),
+        createdAt: new Date().toISOString(),
+        sent: [],
+      },
       ...library,
     ]);
   } catch (error) {

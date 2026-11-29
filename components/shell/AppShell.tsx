@@ -125,6 +125,7 @@ function adminItems(data: ShellData): NavItem[] {
       badge: data.reviewQueue,
       match: (p, tab) => p === '/admin' && !tab,
     },
+    { href: '/admin?tab=scout', label: 'Scout', icon: IconEye, match: tabIs('scout') },
     { href: '/admin?tab=roster', label: 'Composer roster', icon: IconStar, match: tabIs('roster') },
     { href: '/admin?tab=houses', label: 'Houses', icon: IconBuilding, match: tabIs('houses') },
   ];

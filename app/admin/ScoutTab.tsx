@@ -1,0 +1,95 @@
+import Link from 'next/link';
+import { createAdminClient } from '@/lib/supabase/admin';
+import { loadScoutTracks, trackAudioUrl } from '@/lib/tracks';
+import { loadCatalogueBriefs } from '@/lib/tc-briefs';
+import { soundMatches } from '@/lib/sound';
+import { composerStatus } from '@/lib/submission-status';
+import { EmptyState, StatusPill, card } from '@/components/ui';
+import { IconWaveform } from '@/components/shell/icons';
+import ScoutSendButton from './ScoutSendButton';
+
+/**
+ * Tracks composers said the Sonant team may pitch. Browse when you have
+ * time. Nothing here waits on a decision.
+ */
+export default async function ScoutTab() {
+  const admin = createAdminClient();
+  const [tracks, requests] = await Promise.all([loadScoutTracks(admin), loadCatalogueBriefs(admin)]);
+  const open = requests.filter((b) => !b.closed);
+
+  if (tracks.length === 0) {
+    return (
+      <EmptyState
+        icon={<IconWaveform size={18} />}
+        title="Nothing to scout yet"
+        body="When a composer uploads a track to My music and ticks Let the Sonant team pitch this track, it shows up here."
+      />
+    );
+  }
+
+  const urls = await Promise.all(tracks.map((t) => trackAudioUrl(admin, t)));
+
+  return (
+    <ul className="flex flex-col gap-4">
+      {tracks.map((t, i) => {
+        const sent = new Set(t.sent.map((s) => s.briefId));
+        const options = open
+          .filter((b) => !sent.has(b.id))
+          .map((b) => ({ b, fit: soundMatches({ genres: t.genres, moods: t.moods }, b) }))
+          .sort((a, b) => b.fit.length - a.fit.length)
+          .map(({ b, fit }) => ({
+            id: b.id,
+            label: `${b.title} · ${b.house}${fit.length ? ` · fits ${fit.join(', ')}` : ''}`,
+          }));
+        return (
+          <li key={`${t.userId}-${t.id}`} className={`${card} p-4 md:p-5`}>
+            <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-[15px] font-semibold tracking-[-0.01em] break-words">{t.title}</p>
+                <p className="mt-0.5 text-[13px] text-[var(--text-muted)]">
+                  <Link href={`/profile/${t.userId}`} className="hover:underline underline-offset-4">
+                    {t.composerName}
+                  </Link>
+                  {t.writtenToTitle && t.writtenTo && (
+                    <>
+                      {' · written to '}
+                      <Link href={`/briefs/${t.writtenTo}`} className="hover:underline underline-offset-4">
+                        {t.writtenToTitle}
+                      </Link>
+                    </>
+                  )}
+                </p>
+                <p className="mt-1.5 text-[12px] text-[var(--text-dim)]">
+                  {[...t.genres, ...t.moods, t.vocals === 'Vocals' ? 'With vocals' : 'Instrumental'].join(' · ')}
+                </p>
+              </div>
+              {t.lockedTo ? (
+                <StatusPill tone="positive">Exclusive to {t.lockedTo}</StatusPill>
+              ) : (
+                <ScoutSendButton userId={t.userId} trackId={t.id} requests={options} />
+              )}
+            </div>
+            {urls[i] && (
+              <audio controls preload="none" src={urls[i]!} className="mt-4 w-full h-9">
+                <track kind="captions" />
+              </audio>
+            )}
+            {t.notes && <p className="mt-3 text-[13px] text-[var(--text-muted)] leading-relaxed whitespace-pre-wrap">{t.notes}</p>}
+            {t.sentTo.length > 0 && (
+              <div className="mt-3 flex flex-wrap gap-2">
+                {t.sentTo.map((s) => {
+                  const st = composerStatus({ status: s.status });
+                  return (
+                    <StatusPill key={s.submissionId} tone={st.tone}>
+                      {s.houseName}: {st.label}
+                    </StatusPill>
+                  );
+                })}
+              </div>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
