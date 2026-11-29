@@ -106,7 +106,7 @@ function BriefSearch({
         className={`${inputClass} pl-9`}
       />
       {open && (
-        <ul className="absolute z-20 mt-1.5 w-full max-h-64 overflow-y-auto rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-sidebar)] shadow-2xl py-1">
+        <ul className="mt-1.5 w-full max-h-56 overflow-y-auto rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] py-1">
           {results.length === 0 ? (
             <li className="px-3.5 py-2.5 text-[13px] text-[var(--text-dim)]">
               {pasted ? 'That link is not a brief you can upload to.' : options.length ? 'No brief matches that.' : 'Loading briefs…'}
