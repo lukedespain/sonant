@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { ADMIN_USER_ID } from '@/lib/admin';
 import { COMMUNITY_BUCKET, SUBMISSION_BUCKET } from '@/lib/audio-upload';
+import { readLibrary } from '@/lib/tracks';
 
 /**
  * Remove a composer's app data, then the Auth user.
@@ -41,6 +42,11 @@ export async function deleteUserAccount(
       if (names.length) await admin.storage.from(SUBMISSION_BUCKET).remove(names);
     }
   }
+
+  // Tracks in My music, and the list of them.
+  const library = await readLibrary(admin as Parameters<typeof readLibrary>[0], userId);
+  if (library.length) await admin.storage.from(SUBMISSION_BUCKET).remove(library.map((t) => t.storagePath));
+  await admin.storage.from(COMMUNITY_BUCKET).remove([`_library/${userId}.json`]);
 
   const { data: briefs } = await admin.from('briefs').select('id').eq('user_id', userId);
   const briefIds = (briefs ?? []).map((b) => b.id as string);

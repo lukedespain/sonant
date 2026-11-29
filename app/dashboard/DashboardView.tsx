@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { signOut } from '@/app/auth/actions';
 import AlertsPanel from '@/app/profile/[id]/AlertsPanel';
 import SubmissionHistory, { type SubmissionItem } from '@/components/SubmissionHistory';
+import UploadTrackButton from '@/components/tracks/UploadTrackButton';
 import type { RightsInfo } from '@/lib/handoff';
 import MyInfoPanel from './MyInfoPanel';
 import SoundPicker from '@/components/SoundPicker';
@@ -15,6 +16,17 @@ import type { AppNotification } from '@/lib/notifications';
 import { AppHeader, AppPage, StatusPill, btn, card, fieldLabel, inputClass } from '@/components/ui';
 
 type Panel = 'name' | 'email' | 'password' | 'delete' | null;
+
+/** A track in My music, as the list shows it. */
+export type LibraryRow = {
+  id: string;
+  title: string;
+  tags: string[];
+  fits: number;
+  sentCount: number;
+  lockedTo: string | null;
+  latest: { house: string; status: string } | null;
+};
 type Tab = 'submissions' | 'profile';
 
 
@@ -27,6 +39,7 @@ export default function DashboardView({
   isAdmin,
   notifications = [],
   submissions,
+  tracks = [],
   inReview,
   acceptedCount,
   verified,
@@ -43,6 +56,7 @@ export default function DashboardView({
   isAdmin: boolean;
   notifications?: AppNotification[];
   submissions: SubmissionItem[];
+  tracks?: LibraryRow[];
   inReview: number;
   acceptedCount: number;
   verified: boolean;
@@ -305,9 +319,12 @@ export default function DashboardView({
         title="My music"
         description="Every track you have sent, where it went, and where it stands."
         actions={
-          <Link href="/briefs" className={btn('primary', 'md')}>
-            Find a request
-          </Link>
+          <>
+            <Link href="/briefs" className={btn('secondary', 'md')}>
+              Find a request
+            </Link>
+            <UploadTrackButton />
+          </>
         }
       />
 
@@ -340,7 +357,49 @@ export default function DashboardView({
         </section>
       )}
 
+      <section className="mb-12">
+        <div className="flex items-baseline justify-between gap-4 mb-3">
+          <h2 className="text-[17px] font-semibold tracking-[-0.02em]">Your tracks</h2>
+          <span className="text-[13px] text-[var(--text-dim)]">Upload once, send to any request it fits.</span>
+        </div>
+        {tracks.length === 0 ? (
+          <div className={`${card} px-5 py-6 flex flex-col sm:flex-row sm:items-center gap-4 justify-between`}>
+            <p className="text-[14px] text-[var(--text-muted)] max-w-md">
+              Have a finished track? Upload it here with a few tags, and we show you which catalog requests it fits.
+            </p>
+            <UploadTrackButton className={btn('secondary', 'sm', 'shrink-0')} />
+          </div>
+        ) : (
+          <ul className={`${card} divide-y divide-[var(--border-base)] overflow-hidden`}>
+            {tracks.map((t) => (
+              <li key={t.id}>
+                <Link href={`/tracks/${t.id}`} className="row-hover flex items-center gap-4 px-4 md:px-5 py-3.5">
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[14px] font-medium truncate">{t.title}</span>
+                    <span className="block text-[12px] text-[var(--text-dim)] truncate">
+                      {[t.tags.join(', '), t.latest ? `Last sent to ${t.latest.house}` : 'Not sent yet'].filter(Boolean).join(' · ')}
+                    </span>
+                  </span>
+                  {t.lockedTo ? (
+                    <StatusPill tone="positive">Exclusive to {t.lockedTo}</StatusPill>
+                  ) : t.fits > 0 ? (
+                    <StatusPill tone="signal" dot={false}>
+                      Fits {t.fits} {t.fits === 1 ? 'request' : 'requests'}
+                    </StatusPill>
+                  ) : (
+                    <StatusPill tone="muted" dot={false}>
+                      No matches yet
+                    </StatusPill>
+                  )}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
       <section id="submissions" className="scroll-mt-24">
+        <h2 className="text-[17px] font-semibold tracking-[-0.02em] mb-3">Sent</h2>
         <SubmissionHistory items={submissions} />
       </section>
 

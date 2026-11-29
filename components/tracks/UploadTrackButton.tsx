@@ -1,0 +1,178 @@
+'use client';
+
+import { useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import Modal from '@/components/Modal';
+import TagPicker from '@/components/TagPicker';
+import { postJson, putToSignedUrl } from '@/lib/upload-client';
+import { MAX_AUDIO_BYTES, MAX_AUDIO_LABEL } from '@/lib/audio-upload';
+import { GENRE_OPTIONS, MOOD_OPTIONS } from '@/lib/sound';
+import { btn, fieldLabel, inputClass, textareaClass } from '@/components/ui';
+import { IconUpload } from '@/components/shell/icons';
+
+type Tags = { genres: string[]; moods: string[] };
+
+/** Add a finished track to My music, without sending it anywhere yet. */
+export default function UploadTrackButton({ className }: { className?: string }) {
+  const router = useRouter();
+  const input = useRef<HTMLInputElement>(null);
+  const [open, setOpen] = useState(false);
+  const [file, setFile] = useState<File | null>(null);
+  const [title, setTitle] = useState('');
+  const [tags, setTags] = useState<Tags>({ genres: [], moods: [] });
+  const [vocals, setVocals] = useState<'Instrumental' | 'Vocals'>('Instrumental');
+  const [notes, setNotes] = useState('');
+  const [progress, setProgress] = useState<number | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const busy = progress !== null;
+
+  function reset() {
+    setFile(null);
+    setTitle('');
+    setTags({ genres: [], moods: [] });
+    setVocals('Instrumental');
+    setNotes('');
+    setProgress(null);
+    setError(null);
+  }
+
+  function pick(f: File | undefined) {
+    if (!f) return;
+    if (!/\.(mp3|wav)$/i.test(f.name)) return setError('Tracks need to be MP3 or WAV.');
+    if (f.size > MAX_AUDIO_BYTES) return setError(`That file is over ${MAX_AUDIO_LABEL}. Bounce a smaller one.`);
+    setError(null);
+    setFile(f);
+    if (!title) setTitle(f.name.replace(/\.(mp3|wav)$/i, ''));
+  }
+
+  async function save() {
+    if (!file || !title.trim()) return;
+    setError(null);
+    setProgress(0);
+    try {
+      const ticket = await postJson<{ trackId: string; storagePath: string; signedUrl: string; contentType: string }>(
+        '/api/tracks/upload-url',
+        { fileName: file.name, fileSize: file.size, contentType: file.type, title },
+      );
+      await putToSignedUrl(ticket.signedUrl, file, ticket.contentType, setProgress);
+      await postJson('/api/tracks', { trackId: ticket.trackId, storagePath: ticket.storagePath, title, ...tags, vocals, notes });
+      setOpen(false);
+      reset();
+      router.push(`/tracks/${ticket.trackId}`);
+    } catch (e) {
+      setProgress(null);
+      setError(e instanceof Error ? e.message : 'The upload did not finish. Try again.');
+    }
+  }
+
+  const canSave = !!file && title.trim().length > 0 && tags.genres.length + tags.moods.length > 0 && !busy;
+
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)} className={className ?? btn('primary', 'md')}>
+        <IconUpload size={14} /> Upload a track
+      </button>
+      {open && (
+        <Modal
+          title="Upload a track"
+          subtitle="It stays private in My music until you send it to a request."
+          locked={busy}
+          onClose={() => {
+            setOpen(false);
+            reset();
+          }}
+          footer={
+            <div className="flex items-center justify-between gap-3 w-full">
+              <span className="text-[12px] text-[var(--text-dim)]">
+                {busy ? `Uploading ${progress}%` : 'Tags decide which requests it fits.'}
+              </span>
+              <button type="button" onClick={save} disabled={!canSave} className={btn('primary', 'md')}>
+                {busy ? 'Uploading…' : 'Save track'}
+              </button>
+            </div>
+          }
+        >
+          <div className="grid gap-5">
+            <div>
+              <input ref={input} type="file" accept=".mp3,.wav,audio/mpeg,audio/wav" className="hidden" onChange={(e) => pick(e.target.files?.[0])} />
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => input.current?.click()}
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  pick(e.dataTransfer.files?.[0]);
+                }}
+                className="w-full rounded-2xl border border-dashed border-[var(--border-subtle)] px-5 py-6 text-center hover:border-[var(--border-hover)] transition-colors"
+              >
+                {file ? (
+                  <>
+                    <span className="block text-[14px] font-medium truncate">{file.name}</span>
+                    <span className="block mt-1 text-[12px] text-[var(--text-dim)]">
+                      {(file.size / 1024 / 1024).toFixed(1)} MB · click to change
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <span className="block text-[14px] font-medium">Drop an MP3 or WAV here</span>
+                    <span className="block mt-1 text-[12px] text-[var(--text-dim)]">or click to choose a file · up to {MAX_AUDIO_LABEL}</span>
+                  </>
+                )}
+              </button>
+              {busy && (
+                <div className="mt-3 h-1 rounded-full bg-[var(--border-card)] overflow-hidden">
+                  <div className="h-full bg-[var(--signal)] transition-[width]" style={{ width: `${progress}%` }} />
+                </div>
+              )}
+            </div>
+
+            <label>
+              <span className={fieldLabel}>Title</span>
+              <input value={title} onChange={(e) => setTitle(e.target.value.slice(0, 120))} className={inputClass} />
+            </label>
+
+            <div>
+              <span className={fieldLabel}>What is it? Pick a few genres and moods.</span>
+              <TagPicker genreOptions={GENRE_OPTIONS} moodOptions={MOOD_OPTIONS} value={tags} onChange={setTags} />
+            </div>
+
+            <div>
+              <span className={fieldLabel}>Track</span>
+              <div className="flex gap-2">
+                {(['Instrumental', 'Vocals'] as const).map((v) => (
+                  <button
+                    key={v}
+                    type="button"
+                    onClick={() => setVocals(v)}
+                    aria-pressed={vocals === v}
+                    className={`h-9 px-3.5 rounded-full text-[13px] border transition-colors ${
+                      vocals === v
+                        ? 'bg-[var(--accent)] border-[var(--accent)] text-[#0A0A0A] font-medium'
+                        : 'border-[var(--border-card)] text-[var(--text-secondary)] hover:border-[var(--border-hover)]'
+                    }`}
+                  >
+                    {v === 'Vocals' ? 'With vocals' : v}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <label>
+              <span className={fieldLabel}>Notes (optional)</span>
+              <textarea
+                value={notes}
+                onChange={(e) => setNotes(e.target.value.slice(0, 600))}
+                rows={3}
+                placeholder="Tempo, key, what it would suit, anything a house should know."
+                className={textareaClass}
+              />
+            </label>
+
+            {error && <p className="text-[13px] text-[var(--signal)]">{error}</p>}
+          </div>
+        </Modal>
+      )}
+    </>
+  );
+}

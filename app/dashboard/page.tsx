@@ -14,6 +14,10 @@ import type { SubmissionItem } from '@/components/SubmissionHistory';
 import { readHandoffs, readRights } from '@/lib/handoff';
 import { catalogPartnerById } from '@/lib/partners';
 import { houseForBrief } from '@/lib/houses';
+import { loadLibrary } from '@/lib/tracks';
+import { loadCatalogueBriefs } from '@/lib/tc-briefs';
+import { soundMatches } from '@/lib/sound';
+import type { LibraryRow } from './DashboardView';
 import { submissionFileName } from '@/lib/submission-files';
 import DashboardView from './DashboardView';
 import { GENRE_OPTIONS, MOOD_OPTIONS, mergeOptions, readSound } from '@/lib/sound';
@@ -107,6 +111,25 @@ export default async function DashboardPage({
 
   const p = profile as { full_name?: string; email?: string | null } | null;
 
+  // Tracks in My music, each with how many open requests it fits.
+  const [library, requests] = await Promise.all([loadLibrary(admin, user.id), loadCatalogueBriefs(admin)]);
+  const tracks: LibraryRow[] = library.map((t) => {
+    const sent = new Set(t.sent.map((s) => s.briefId));
+    const fits = t.lockedTo
+      ? 0
+      : requests.filter((b) => !b.closed && !sent.has(b.id) && soundMatches({ genres: t.genres, moods: t.moods }, b).length > 0).length;
+    const latest = t.sentTo[t.sentTo.length - 1];
+    return {
+      id: t.id,
+      title: t.title,
+      tags: [...t.genres, ...t.moods].slice(0, 3),
+      fits,
+      sentCount: t.sentTo.length,
+      lockedTo: t.lockedTo,
+      latest: latest ? { house: latest.houseName, status: latest.status } : null,
+    };
+  });
+
   return (
     <DashboardView
       initialTab={tab === 'settings' || tab === 'info' || tab === 'profile' ? 'profile' : 'submissions'}
@@ -117,6 +140,7 @@ export default async function DashboardPage({
       isAdmin={isAdmin}
       notifications={notifications}
       submissions={submissions}
+      tracks={tracks}
       inReview={submissions.filter((s) => s.status === 'received' || s.status === 'pending' || s.status === 'sent_to_catalog').length}
       acceptedCount={acceptedCount}
       verified={isAdmin || isVerifiedComposer(acceptedCount, override)}
