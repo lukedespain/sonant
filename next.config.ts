@@ -21,7 +21,8 @@ const nextConfig: NextConfig = {
       // Old pages, now covered by houses.
       { source: '/catalogs', destination: '/houses', permanent: false },
       { source: '/catalog', destination: '/houses', permanent: false },
-      { source: '/community', destination: '/sonant', permanent: false },
+      { source: '/community', destination: '/practice', permanent: false },
+      { source: '/generator', destination: '/practice', permanent: false },
       { source: '/thought-collective', destination: '/thoughtcollective', permanent: false },
       { source: '/royalties', destination: '/', permanent: false },
     ];

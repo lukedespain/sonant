@@ -43,20 +43,20 @@ export default async function BriefsPage() {
   return (
     <AppPage>
       <AppHeader
-        title="Briefs"
-        description="Briefs from the music houses on Sonant. The best tracks join their catalogs."
+        title="Catalog requests"
+        description="What the houses on Sonant want more of. No deadline. The best tracks join their catalogs."
         actions={
           isAdmin ? (
             <Link href="/admin?tab=briefs" className={btn('secondary', 'md')}>
-              <IconPlus size={14} /> Create brief
+              <IconPlus size={14} /> New request
             </Link>
           ) : !user ? (
             <Link href="/signup" className={btn('primary', 'md')}>
               Create an account
             </Link>
           ) : (
-            <Link href="/sonant" className={btn('secondary', 'md')}>
-              Practice briefs
+            <Link href="/practice" className={btn('secondary', 'md')}>
+              Practice first
             </Link>
           )
         }

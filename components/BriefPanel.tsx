@@ -91,7 +91,7 @@ export default function BriefPanel(props: BriefPanelProps) {
       <div className={`${card} p-5`}>
         <div className="flex items-center justify-between gap-3">
           <p className="text-[13px] text-[var(--text-muted)]">
-            {variant === 'client' ? 'Paid client brief' : variant === 'catalog' ? 'House brief' : 'Practice brief'}
+            {variant === 'client' ? 'Paid brief' : variant === 'catalog' ? 'Catalog request' : 'Practice brief'}
           </p>
           {submission ? (
             <StatusPill tone={submission.tone} pulse={submission.pulse}>

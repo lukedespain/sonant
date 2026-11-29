@@ -55,11 +55,11 @@ const HEADERS = {
     description: 'Who to call for what.',
   },
   briefs: {
-    title: 'Create brief',
+    title: 'New catalog request',
     description: 'Posts to the Briefs page for every composer.',
   },
   projects: {
-    title: 'Add project',
+    title: 'New paid brief',
     description: 'A private client brief, sent only to composers you invite.',
   },
   people: { title: 'People', description: 'Everyone with an account, newest first.' },

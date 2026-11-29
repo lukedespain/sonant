@@ -33,7 +33,7 @@ function ProjectRow({ project, activity, admin }: { project: ProjectSummary; act
         <span className="block mt-0.5 text-[13px] text-[var(--text-muted)] truncate">
           {[project.client, project.deadline ? `Due ${project.deadline}` : null, project.demoFee ? `Demo fee ${project.demoFee}` : null]
             .filter(Boolean)
-            .join(' · ') || 'Client project'}
+            .join(' · ') || 'Paid brief'}
         </span>
         <span className="mt-2 flex md:hidden items-center gap-2 flex-wrap">
           <ProjectState project={project} activity={activity} admin={admin} />
@@ -114,16 +114,16 @@ export default async function ProjectsPage() {
   return (
     <AppPage>
       <AppHeader
-        title="Projects"
+        title="Paid briefs"
         description={
           isAdmin
-            ? 'Every client project, with who is invited.'
-            : 'Client work you have been invited to.'
+            ? 'Every paid brief, with who is invited.'
+            : 'Real client jobs you are invited to, with a demo fee and a fee if your track wins.'
         }
         actions={
           isAdmin ? (
             <Link href="/admin?tab=projects" className={btn('primary', 'md')}>
-              <IconPlus size={14} /> Add project
+              <IconPlus size={14} /> New paid brief
             </Link>
           ) : null
         }
@@ -135,19 +135,19 @@ export default async function ProjectsPage() {
             <div className="w-12 h-12 rounded-full bg-[var(--signal-soft)] text-[var(--signal)] flex items-center justify-center mb-6">
               <IconLock size={18} />
             </div>
-            <h2 className="text-[24px] md:text-[28px] font-semibold tracking-[-0.03em] leading-tight">Projects open up when you join the roster</h2>
+            <h2 className="text-[24px] md:text-[28px] font-semibold tracking-[-0.03em] leading-tight">Paid briefs open up when you join a roster</h2>
             <p className="mt-3 text-[15px] text-[var(--text-muted)] leading-relaxed">
-              Get a track accepted on a house brief and you join the roster, tagged for the genres and moods it nails. When a client needs that sound, we invite you here.
+              Get a track accepted on a catalog request and you join the roster of that house, tagged for the genres and moods it nails. When a client needs that sound, you get invited here.
             </p>
             <Link href="/briefs" className={btn('primary', 'md', 'mt-7')}>
-              Write to a brief
+              See catalog requests
             </Link>
           </div>
           <ol className="flex flex-col gap-3">
             {[
-              { icon: IconWaveform, title: 'Write to a house brief', body: 'Download it, write the track, and submit it.' },
+              { icon: IconWaveform, title: 'Write to a catalog request', body: 'Download it, write the track, and submit it.' },
               { icon: IconStar, title: 'Get a track accepted', body: 'You join the roster, tagged by what your track nails.' },
-              { icon: IconMessage, title: 'Get invited to projects', body: 'Paid client work in your lane, with notes from our team.' },
+              { icon: IconMessage, title: 'Get invited to paid briefs', body: 'Client jobs in your lane, with notes from the house.' },
             ].map((step) => (
               <li key={step.title} className="flex gap-4 rounded-2xl border border-[var(--border-card)] bg-[var(--bg-base)] p-4">
                 <span className="w-9 h-9 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--text-secondary)] shrink-0">

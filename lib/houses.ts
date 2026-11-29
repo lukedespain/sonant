@@ -78,6 +78,11 @@ export const HOUSE_BY_SLUG: Record<string, House> = Object.fromEntries(HOUSES.ma
 /** Houses a composer can add, so everything except Sonant. */
 export const JOINABLE_HOUSES = HOUSES.filter((h) => h.join !== 'everyone');
 
+/** Sonant's space is the Practice page. Every other house has its own page. */
+export function houseHref(house: Pick<House, 'slug' | 'join'>) {
+  return house.join === 'everyone' ? '/practice' : `/${house.slug}`;
+}
+
 export function houseBySlug(slug: string | null | undefined): House | null {
   if (!slug) return null;
   return HOUSE_BY_SLUG[slug.toLowerCase()] ?? null;

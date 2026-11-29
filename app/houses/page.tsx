@@ -35,7 +35,7 @@ export default async function HousesPage() {
     <AppPage>
       <AppHeader
         title="Find houses"
-        description="Music houses and libraries with briefs on Sonant. Add one to see its briefs on your home page."
+        description="Music houses and libraries with briefs on Sonant. Add one to see its requests on your home page."
       />
 
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">

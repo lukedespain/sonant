@@ -9,13 +9,14 @@ import SonantMark from '@/components/SonantMark';
 import HouseMark from '@/components/HouseMark';
 import { btn } from '@/components/ui';
 import {
+  IconBriefcase,
   IconBriefs,
   IconBuilding,
   IconClose,
   IconEye,
-  IconFolder,
   IconInbox,
   IconMenu,
+  IconNote,
   IconPen,
   IconPlus,
   IconSearch,
@@ -23,7 +24,6 @@ import {
   IconSpark,
   IconStar,
   IconUser,
-  IconWaveform,
 } from './icons';
 
 export type ShellData = {
@@ -53,43 +53,30 @@ type NavItem = {
 };
 
 
-// Ordered as the composer's path, matching the homepage checklist: set up
-// the profile, write to briefs, follow submissions, then projects.
-function composerItems(data: ShellData): NavItem[] {
+const isProfileTab = (tab: string | null) => tab === 'profile' || tab === 'info' || tab === 'settings';
+
+// What you can write for, in the order a composer climbs: practice, then
+// catalog requests, then paid briefs.
+function briefItems(data: ShellData): NavItem[] {
   return [
     {
-      href: '/dashboard?tab=profile',
-      label: 'Profile',
-      icon: IconUser,
-      flow: 'profile',
-      match: (p, tab) => p === '/dashboard' && (tab === 'profile' || tab === 'info' || tab === 'settings'),
+      href: '/practice',
+      label: 'Practice',
+      icon: IconSpark,
+      flow: 'practice',
+      match: (p) => p === '/practice',
     },
     {
       href: '/briefs',
-      label: 'Briefs',
+      label: 'Catalog requests',
       icon: IconBriefs,
       flow: 'briefs',
       match: (p) => p === '/briefs' || p.startsWith('/briefs/'),
     },
     {
-      href: '/generator',
-      label: 'Generator',
-      icon: IconSpark,
-      flow: 'generator',
-      match: (p) => p === '/generator',
-    },
-    {
-      href: '/dashboard',
-      label: 'Submissions',
-      icon: IconWaveform,
-      badge: data.offersWaiting,
-      flow: 'submissions',
-      match: (p, tab) => p === '/dashboard' && tab !== 'profile' && tab !== 'info' && tab !== 'settings',
-    },
-    {
       href: '/projects',
-      label: 'Projects',
-      icon: IconFolder,
+      label: 'Paid briefs',
+      icon: IconBriefcase,
       badge: data.projectUnread,
       flow: 'projects',
       match: (p) => p === '/projects' || p.startsWith('/projects/'),
@@ -97,11 +84,40 @@ function composerItems(data: ShellData): NavItem[] {
   ];
 }
 
+function youItems(data: ShellData): NavItem[] {
+  return [
+    {
+      href: '/dashboard',
+      label: 'My music',
+      icon: IconNote,
+      badge: data.offersWaiting,
+      flow: 'music',
+      match: (p, tab) => p === '/dashboard' && !isProfileTab(tab),
+    },
+    {
+      href: '/dashboard?tab=profile',
+      label: 'Profile',
+      icon: IconUser,
+      flow: 'profile',
+      match: (p, tab) => p === '/dashboard' && isProfileTab(tab),
+    },
+  ];
+}
+
+function Section({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div>
+      <p className="px-3 mb-2 text-[12px] text-[var(--text-dimmer)]">{label}</p>
+      {children}
+    </div>
+  );
+}
+
 function adminItems(data: ShellData): NavItem[] {
   const tabIs = (id: string) => (p: string, tab: string | null) => p === '/admin' && tab === id;
   return [
-    { href: '/admin?tab=briefs', label: 'Create brief', icon: IconPen, match: tabIs('briefs') },
-    { href: '/admin?tab=projects', label: 'Add project', icon: IconPlus, match: tabIs('projects') },
+    { href: '/admin?tab=briefs', label: 'New catalog request', icon: IconPen, match: tabIs('briefs') },
+    { href: '/admin?tab=projects', label: 'New paid brief', icon: IconPlus, match: tabIs('projects') },
     {
       href: '/admin',
       label: 'Review queue',
@@ -227,14 +243,14 @@ function HouseLinks({ houses, onNavigate }: { houses: ShellData['houses']; onNav
     }`;
   return (
     <div>
-      <p className="px-3 mb-2 text-[12px] text-[var(--text-dimmer)]">Your houses</p>
+      <p className="px-3 mb-2 text-[12px] text-[var(--text-dimmer)]">Houses</p>
       <ul className="flex flex-col gap-0.5">
-        {houses.map((h) => {
+        {houses.filter((h) => h.mark !== 'sonant').map((h) => {
           const active = pathname === `/${h.slug}`;
           return (
             <li key={h.slug}>
               <Link href={`/${h.slug}`} onClick={onNavigate} aria-current={active ? 'page' : undefined} className={row(active)}>
-                <HouseMark house={h} size={18} tile={h.mark !== 'sonant'} />
+                <HouseMark house={h} size={18} />
                 <span className="flex-1 truncate">{h.name}</span>
               </Link>
             </li>
@@ -262,13 +278,17 @@ function SidebarContent({ data, onNavigate }: { data: ShellData; onNavigate?: ()
 
       <nav className="flex-1 overflow-y-auto app-scroll px-3 flex flex-col gap-7" aria-label="Main">
         <Suspense fallback={null}>
-          <NavLinks items={composerItems(data)} onNavigate={onNavigate} />
+          <Section label="Briefs">
+            <NavLinks items={briefItems(data)} onNavigate={onNavigate} />
+          </Section>
+          <Section label="You">
+            <NavLinks items={youItems(data)} onNavigate={onNavigate} />
+          </Section>
           <HouseLinks houses={data.houses} onNavigate={onNavigate} />
           {data.isAdmin && (
-            <div>
-              <p className="px-3 mb-2 text-[12px] text-[var(--text-dimmer)]">Admin</p>
+            <Section label="Admin">
               <NavLinks items={adminItems(data)} onNavigate={onNavigate} />
-            </div>
+            </Section>
           )}
         </Suspense>
       </nav>

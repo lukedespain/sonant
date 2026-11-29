@@ -13,6 +13,7 @@ import {
 import type { SubmissionItem } from '@/components/SubmissionHistory';
 import { readHandoffs, readRights } from '@/lib/handoff';
 import { catalogPartnerById } from '@/lib/partners';
+import { houseForBrief } from '@/lib/houses';
 import { submissionFileName } from '@/lib/submission-files';
 import DashboardView from './DashboardView';
 import { GENRE_OPTIONS, MOOD_OPTIONS, mergeOptions, readSound } from '@/lib/sound';
@@ -66,6 +67,7 @@ export default async function DashboardPage({
           kind: classifyBrief(b),
           image: content?.imageUrl ?? null,
           art: briefArtText(content),
+          house: houseForBrief(content, classifyBrief(b)).name,
         },
       ];
     })
@@ -81,6 +83,7 @@ export default async function DashboardPage({
     needsSignature: s.status === 'accepted' && !!handoffs[s.id as string] && !handoffs[s.id as string].agreedAt,
     trackName: fileNames[s.id as string] ?? null,
     briefType: briefMap[s.brief_id as string]?.kind ?? 'catalog',
+    houseName: briefMap[s.brief_id as string]?.house,
     delivery: (s as { delivery?: string }).delivery === 'disco' ? 'disco' : 'upload',
     status: s.status as string,
     feedback: s.feedback as string | null,

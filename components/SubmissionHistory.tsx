@@ -22,6 +22,8 @@ export type SubmissionItem = {
   briefArtText?: string;
   trackName?: string | null;
   briefType?: string;
+  /** The house it went to. */
+  houseName?: string;
   delivery?: 'upload' | 'disco';
   status: string;
   feedback: string | null;
@@ -103,11 +105,11 @@ export default function SubmissionHistory({ items }: { items: SubmissionItem[] }
     return (
       <EmptyState
         icon={<IconWaveform size={18} />}
-        title="No submissions yet"
-        body="Pick a brief, write to it, and submit your track. It shows up here with its status and our feedback."
+        title="No music here yet"
+        body="Write to a catalog request and submit your track. It shows up here with where it went and how it is doing."
         action={
           <Link href="/briefs" className={btn('primary', 'md')}>
-            Browse briefs
+            See catalog requests
           </Link>
         }
       />
@@ -151,7 +153,7 @@ export default function SubmissionHistory({ items }: { items: SubmissionItem[] }
       <div className="rounded-2xl border border-[var(--border-card)] bg-[var(--bg-card)] overflow-hidden">
         <div className="hidden md:grid grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_120px_150px_24px] gap-4 px-5 h-10 items-center border-b border-[var(--border-base)] text-[12px] text-[var(--text-dim)]">
           <span>Track</span>
-          <span>Brief</span>
+          <span>Sent to</span>
           <span>Submitted</span>
           <span>Status</span>
           <span />
@@ -186,7 +188,9 @@ export default function SubmissionHistory({ items }: { items: SubmissionItem[] }
                     </span>
                     <span className="hidden md:block min-w-0">
                       <span className="block text-[14px] text-[var(--text-secondary)] truncate">{sub.briefCodename}</span>
-                      {isProject(sub) && <span className="block text-[12px] text-[var(--text-dim)]">Client project</span>}
+                      <span className="block text-[12px] text-[var(--text-dim)] truncate">
+                        {isProject(sub) ? 'Paid brief' : sub.houseName ? `${sub.houseName} · Catalog request` : 'Catalog request'}
+                      </span>
                     </span>
                     <span className="hidden md:block text-[13px] text-[var(--text-muted)] tabular-nums">
                       {shortDate(sub.createdAt)}
@@ -379,10 +383,10 @@ function SubmissionSheet({ sub, onClose }: { sub: SubmissionItem; onClose: () =>
             <div className="mt-9 rounded-2xl border border-[var(--border-card)] bg-[var(--bg-card)] p-5">
               <p className="text-[14px] font-medium">Give it another life</p>
               <p className="mt-1 text-[13px] text-[var(--text-muted)] leading-relaxed">
-                The client went another way, but the track is still yours. If it fits a house brief, submit it there. It might be right for the next project.
+                The client went another way, but the track is still yours. If it fits a catalog request, submit it there. It might be right for the next project.
               </p>
               <Link href="/briefs" className={btn('secondary', 'sm', 'mt-4')}>
-                Browse house briefs
+                See catalog requests
               </Link>
             </div>
           )}

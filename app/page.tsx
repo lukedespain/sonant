@@ -15,9 +15,9 @@ import { IconSearch, IconSpark } from '@/components/shell/icons';
 
 const STEPS = [
   { title: 'Set up your profile', body: 'Your PRO and IPI, so a house can register and pay you.', flow: 'profile', href: '/dashboard?tab=profile#rights' },
-  { title: 'Practice on a brief', body: 'Generate one for any brand, film, or game scene and write to it.', flow: 'generator', href: '/generator' },
-  { title: 'Submit to a house', body: 'Add a house, pick a brief that fits your sound, and send your track.', flow: 'briefs', href: '/briefs' },
-  { title: 'Get accepted', body: 'Follow it in Submissions. Accepted tracks join the house catalog.', flow: 'submissions', href: '/dashboard' },
+  { title: 'Practice on a brief', body: 'Generate one for any brand, film, or game scene and write to it.', flow: 'practice', href: '/practice' },
+  { title: 'Answer a catalog request', body: 'Pick what a house wants more of, write to it, and send your track.', flow: 'briefs', href: '/briefs' },
+  { title: 'Get accepted', body: 'Follow it in My music. Accepted tracks put you on the house roster for paid briefs.', flow: 'music', href: '/dashboard' },
 ];
 
 export default async function HomePage() {
@@ -68,12 +68,12 @@ export default async function HomePage() {
           Write to spec. Get heard by music houses.
         </h1>
         <p className="mt-5 text-[17px] md:text-[18px] text-[var(--text-muted)] leading-relaxed">
-          Practice on briefs for brands, film, and games. When you are ready, write to real briefs from music houses and get your
-          best tracks into their catalogs.
+          Practice on briefs for brands, film, and games. Then write to what music houses are asking for, get your best tracks into
+          their catalogs, and get invited to paid briefs.
         </p>
         <div className="mt-8 flex flex-wrap gap-2">
           {user ? (
-            <Link href="/generator" className={btn('primary', 'lg')}>
+            <Link href="/practice" className={btn('primary', 'lg')}>
               <IconSpark size={15} /> Generate a practice brief
             </Link>
           ) : (
@@ -140,9 +140,9 @@ export default async function HomePage() {
       {picks.length > 0 && (
         <section className="mt-14">
           <div className="flex items-baseline justify-between gap-4 mb-5">
-            <h2 className="text-[20px] font-semibold tracking-[-0.02em]">{hasSound ? 'Briefs for your sound' : 'Open briefs'}</h2>
+            <h2 className="text-[20px] font-semibold tracking-[-0.02em]">{hasSound ? 'Requests for your sound' : 'Open catalog requests'}</h2>
             <Link href="/briefs" className="text-[13px] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors">
-              All briefs →
+              All requests →
             </Link>
           </div>
           <BriefGrid briefs={picks} showTabs={false} />

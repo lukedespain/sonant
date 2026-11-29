@@ -74,7 +74,16 @@ function Group({ label, hint, children }: { label: string; hint?: string; childr
   );
 }
 
-export default function BriefGenerator({ signedIn, isAdmin = false }: { signedIn: boolean; isAdmin?: boolean }) {
+export default function BriefGenerator({
+  signedIn,
+  isAdmin = false,
+  embedded = false,
+}: {
+  signedIn: boolean;
+  isAdmin?: boolean;
+  /** Inside the Practice page, which has its own heading. */
+  embedded?: boolean;
+}) {
   const [domain, setDomain] = useState<Domain>('brand');
   const [category, setCategory] = useState<string | null>(null);
   const [genres, setGenres] = useState<string[]>([]);
@@ -159,11 +168,13 @@ export default function BriefGenerator({ signedIn, isAdmin = false }: { signedIn
 
   return (
     <div>
-      <AppHeader
-        eyebrow="Sonant"
-        title="Generate a practice brief"
-        description="Pick a type, a few moods and genres, and it writes a spec the way a music supervisor would. Write to it for practice. The track is yours."
-      />
+      {!embedded && (
+        <AppHeader
+          eyebrow="Sonant"
+          title="Generate a practice brief"
+          description="Pick a type, a few moods and genres, and it writes a spec the way a music supervisor would. Write to it for practice. The track is yours."
+        />
+      )}
 
       <div className="grid gap-9 max-w-3xl">
         <Group label="Type">
@@ -234,7 +245,7 @@ export default function BriefGenerator({ signedIn, isAdmin = false }: { signedIn
               <IconSpark size={15} /> {loading ? 'Writing…' : generated ? 'Generate another' : 'Generate brief'}
             </button>
           ) : (
-            <Link href="/signup?redirect=/generator" className={btn('primary', 'lg')}>
+            <Link href="/signup?redirect=/practice" className={btn('primary', 'lg')}>
               Sign up to generate
             </Link>
           )}
@@ -268,7 +279,7 @@ export default function BriefGenerator({ signedIn, isAdmin = false }: { signedIn
                   <span className="text-[var(--positive)]">
                     <IconCheck size={14} />
                   </span>
-                  Saved to your practice briefs.
+                  Saved to your practice briefs below.
                 </>
               ) : saved.state === 'error' ? (
                 <span className="text-[var(--signal)]">Could not save this one. It is still here to read.</span>

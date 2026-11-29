@@ -62,8 +62,8 @@ export interface Brief {
 
 /** Human label for a brief, shared by the page and the PDF. */
 export function briefKindLabel(brief: Pick<Brief, 'kind' | 'catalogId'>, isCatalog: boolean): string {
-  if (brief.kind === 'client') return 'Client brief';
-  if (isCatalog || catalogPartnerFromBrief(brief)) return 'House brief';
+  if (brief.kind === 'client') return 'Paid brief';
+  if (isCatalog || catalogPartnerFromBrief(brief)) return 'Catalog request';
   return 'Practice brief';
 }
 

@@ -191,3 +191,18 @@ export const IconEye = (p: IconProps) => (
     <circle cx="8" cy="8" r="2" />
   </Svg>
 );
+
+export const IconBriefcase = (p: IconProps) => (
+  <Svg {...p}>
+    <rect x="2" y="4.75" width="12" height="8.75" rx="1.5" />
+    <path d="M5.75 4.75V3.5a1 1 0 0 1 1-1h2.5a1 1 0 0 1 1 1v1.25M2 8.5h12" />
+  </Svg>
+);
+
+export const IconNote = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M6 12V3.5l7-1.5v8.5" />
+    <circle cx="4.25" cy="12" r="1.75" />
+    <circle cx="11.25" cy="10.5" r="1.75" />
+  </Svg>
+);

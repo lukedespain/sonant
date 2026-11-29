@@ -229,7 +229,7 @@ export default function SubmitTrackModal({
                 <p className="mt-2 text-[14px] text-[var(--text-muted)] leading-relaxed max-w-xs mx-auto">
                   {isProject
                     ? 'Our team has it. Notes come back in the project thread.'
-                    : 'It is in. We will email you when there is a decision. Follow it in Submissions.'}
+                    : 'It is in. We will email you when there is a decision. Follow it in My music.'}
                 </p>
                 <div className="mt-8 flex gap-2 justify-center">
                   {!isProject && (

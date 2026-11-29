@@ -6,11 +6,11 @@ const link = 'underline underline-offset-4 hover:opacity-70';
 const QUESTIONS: { q: string; a: ReactNode }[] = [
   {
     q: 'What is Sonant?',
-    a: 'A place to practice writing music to spec, then write to real briefs from music houses and libraries. Briefs read the way a music supervisor writes them.',
+    a: 'A place to practice writing music to spec, then answer catalog requests from music houses and libraries and get invited to paid briefs.',
   },
   {
     q: 'What is a house?',
-    a: 'A music house or library with briefs on Sonant. Each one sets its own terms, and you see them on its page and on every brief before you submit.',
+    a: 'A music house or library with briefs on Sonant. It posts catalog requests for what it wants more of, and paid briefs for real client jobs. Each one sets its own terms, shown before you submit.',
   },
   {
     q: 'What are practice briefs for?',
@@ -18,15 +18,15 @@ const QUESTIONS: { q: string; a: ReactNode }[] = [
   },
   {
     q: 'What happens after I submit to a house?',
-    a: 'Your track goes privately to that house. Follow it in Submissions. If it is accepted, we email you with the next steps.',
+    a: 'Your track goes privately to that house. Follow it in My music. If it is accepted, we email you with the next steps.',
   },
   {
-    q: 'How do I get invited to projects?',
-    a: 'Get a track accepted by a house. You join its roster, tagged for what the track nails, and it invites you when a client needs that sound.',
+    q: 'How do I get paid briefs?',
+    a: 'Get a track accepted on a catalog request. You join the roster of that house, tagged for what the track nails, and it invites you to paid briefs when a client needs that sound.',
   },
   {
     q: 'Can I use AI?',
-    a: 'Each house sets its own rule, shown on its briefs. Sonant is built for human-made music, and Thought Collective takes human-made tracks only.',
+    a: 'Each house sets its own rule, shown on its requests. Sonant is built for human-made music, and Thought Collective takes human-made tracks only.',
   },
   {
     q: 'Does it cost anything?',

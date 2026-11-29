@@ -302,18 +302,18 @@ export default function DashboardView({
     <AppPage>
       <AppHeader
         eyebrow={firstName ? `Hi ${firstName}` : undefined}
-        title="Submissions"
-        description="Everything you have sent, and where it stands."
+        title="My music"
+        description="Every track you have sent, where it went, and where it stands."
         actions={
           <Link href="/briefs" className={btn('primary', 'md')}>
-            Find a brief
+            Find a request
           </Link>
         }
       />
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-8">
-        <Stat label="Submitted" value={String(submissions.length)} hint="Tracks you have sent us" />
-        <Stat label="In review" value={String(inReview)} hint="With our team" />
+        <Stat label="Submitted" value={String(submissions.length)} hint="Tracks you have sent" />
+        <Stat label="In review" value={String(inReview)} hint="Waiting on a house" />
         <Stat label="Accepted" value={String(acceptedCount)} hint="In a house catalog" />
         <div className={`${card} p-4 md:p-5 flex flex-col justify-between gap-3`}>
           <p className="text-[13px] text-[var(--text-muted)]">Roster</p>
@@ -325,7 +325,7 @@ export default function DashboardView({
             )}
             <p className="mt-2 text-[12px] text-[var(--text-dim)] leading-snug">
               {verified
-                ? 'You get invited to client projects that fit your sound.'
+                ? 'You get invited to paid briefs that fit your sound.'
                 : `${verificationThreshold === 1 ? 'Your first accepted track' : `${verificationThreshold} accepted tracks`} puts you on it.`}
             </p>
           </div>
