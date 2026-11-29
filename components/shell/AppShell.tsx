@@ -89,7 +89,7 @@ function briefItems(data: ShellData): NavItem[] {
 
 function youItems(data: ShellData): NavItem[] {
   return [
-    ...(data.staffHouse ? [] : [
+    ...([
     {
       href: '/dashboard',
       label: 'My music',
@@ -122,9 +122,28 @@ function staffItems(data: ShellData): NavItem[] {
   const tabIs = (id: string) => (p: string, tab: string | null) => p === '/admin' && tab === id;
   return [
     { href: '/admin', label: 'Review queue', icon: IconInbox, badge: data.reviewQueue, match: (p, tab) => p === '/admin' && !tab },
+    {
+      href: `/${data.staffHouse?.slug ?? ''}`,
+      label: 'Catalog requests',
+      icon: IconBriefs,
+      match: (p) => p === `/${data.staffHouse?.slug}` || p.startsWith('/briefs/'),
+    },
     { href: '/admin?tab=briefs', label: 'New catalog request', icon: IconPen, match: tabIs('briefs') },
+    {
+      href: '/projects',
+      label: 'Client projects',
+      icon: IconBriefcase,
+      badge: data.projectUnread,
+      match: (p) => p === '/projects' || p.startsWith('/projects/'),
+    },
     { href: '/admin?tab=projects', label: 'New client project', icon: IconPlus, match: tabIs('projects') },
     { href: '/admin?tab=roster', label: 'Composer roster', icon: IconStar, match: tabIs('roster') },
+    {
+      href: '/dashboard?tab=profile',
+      label: 'Account',
+      icon: IconUser,
+      match: (p, tab) => p === '/dashboard' && isProfileTab(tab),
+    },
   ];
 }
 
@@ -296,17 +315,21 @@ function SidebarContent({ data, onNavigate }: { data: ShellData; onNavigate?: ()
 
       <nav className="flex-1 overflow-y-auto app-scroll px-3 flex flex-col gap-7" aria-label="Main">
         <Suspense fallback={null}>
-          <Section label="Briefs">
-            <NavLinks items={briefItems(data)} onNavigate={onNavigate} />
-          </Section>
-          <Section label="You">
-            <NavLinks items={youItems(data)} onNavigate={onNavigate} />
-          </Section>
-          <HouseLinks houses={data.houses} onNavigate={onNavigate} />
-          {data.staffHouse && !data.isAdmin && (
+          {data.staffHouse && !data.isAdmin ? (
+            // A house's own team only needs their house. Composer sections stay out of the way.
             <Section label={data.staffHouse.name}>
               <NavLinks items={staffItems(data)} onNavigate={onNavigate} />
             </Section>
+          ) : (
+            <>
+              <Section label="Briefs">
+                <NavLinks items={briefItems(data)} onNavigate={onNavigate} />
+              </Section>
+              <Section label="You">
+                <NavLinks items={youItems(data)} onNavigate={onNavigate} />
+              </Section>
+              <HouseLinks houses={data.houses} onNavigate={onNavigate} />
+            </>
           )}
           {data.isAdmin && (
             <Section label="Admin">
