@@ -7,6 +7,8 @@ import { isUserId, safeInternalPath } from '@/lib/referrals';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { resolveReferrerId } from '@/lib/referral-codes';
 import { siteUrl } from '@/lib/site-url';
+import { isSiteAdmin } from '@/lib/admin';
+import { staffHouseFor } from '@/lib/house-staff';
 
 export async function signUp(formData: FormData) {
   const supabase = await createClient();
@@ -49,7 +51,7 @@ export async function signIn(formData: FormData) {
   const password = formData.get('password') as string;
   const redirectTo = formData.get('redirectTo') as string | null;
 
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
 
   if (error) {
     return { error: error.message };
@@ -57,7 +59,9 @@ export async function signIn(formData: FormData) {
 
   revalidatePath('/', 'layout');
   // Only follow relative paths to prevent open redirect
-  const safePath = redirectTo?.startsWith('/') ? redirectTo : '/briefs';
+  const safePath = safeInternalPath(redirectTo) ?? '/briefs';
+  // A house's own team starts on their house home, not the composer briefs list.
+  if (safePath === '/briefs' && !isSiteAdmin(data.user) && staffHouseFor(data.user)) redirect('/');
   redirect(safePath);
 }
 

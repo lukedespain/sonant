@@ -19,7 +19,9 @@ function LoginForm() {
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const searchParams = useSearchParams();
-  const redirectTo = searchParams.get('redirect') ?? '/briefs';
+  // Music houses get their own door: same account system, their own words, and home after.
+  const asHouse = searchParams.get('as') === 'house';
+  const redirectTo = searchParams.get('redirect') ?? (asHouse ? '/' : '/briefs');
 
   async function handleSubmit(formData: FormData) {
     setError(null);
@@ -31,12 +33,40 @@ function LoginForm() {
     }
   }
 
+  if (asHouse) {
+    return (
+      <AuthCard
+        title="Sign in to your house"
+        description="For music houses and libraries on Sonant. Use the email your invite went to."
+        footer={
+          <div className="flex flex-col gap-1.5">
+            <span>
+              Not on Sonant yet?{' '}
+              <Link href="/for-houses" className="text-[var(--text-primary)] hover:text-[var(--signal)] transition-colors">
+                Tell us about your house
+              </Link>
+            </span>
+            <span>
+              Writing music?{' '}
+              <Link href="/login" className="text-[var(--text-primary)] hover:text-[var(--signal)] transition-colors">
+                Composer sign in
+              </Link>
+            </span>
+          </div>
+        }
+      >
+        <LoginFields redirectTo={redirectTo} error={error} submitting={submitting} onSubmit={handleSubmit} />
+      </AuthCard>
+    );
+  }
+
   return (
     <AuthCard
       title="Welcome back"
       description="Sign in to your composer portal."
       footer={
-        <>
+        <div className="flex flex-col gap-1.5">
+          <span>
           New here?{' '}
           <Link
             href={`/signup${redirectTo !== '/briefs' ? `?redirect=${encodeURIComponent(redirectTo)}` : ''}`}
@@ -44,10 +74,34 @@ function LoginForm() {
           >
             Create a free account
           </Link>
-        </>
+          </span>
+          <span>
+            Run a music house?{' '}
+            <Link href="/login?as=house" className="text-[var(--text-primary)] hover:text-[var(--signal)] transition-colors">
+              House sign in
+            </Link>
+          </span>
+        </div>
       }
     >
-      <form action={handleSubmit} className="flex flex-col gap-4">
+      <LoginFields redirectTo={redirectTo} error={error} submitting={submitting} onSubmit={handleSubmit} />
+    </AuthCard>
+  );
+}
+
+function LoginFields({
+  redirectTo,
+  error,
+  submitting,
+  onSubmit,
+}: {
+  redirectTo: string;
+  error: string | null;
+  submitting: boolean;
+  onSubmit: (formData: FormData) => void;
+}) {
+  return (
+      <form action={onSubmit} className="flex flex-col gap-4">
         <input type="hidden" name="redirectTo" value={redirectTo} />
         <Field label="Email" name="email" type="email" required autoComplete="email" />
         <div>
@@ -63,7 +117,6 @@ function LoginForm() {
 
         <SubmitButton submitting={submitting} />
       </form>
-    </AuthCard>
   );
 }
 function SubmitButton({ submitting }: { submitting: boolean }) {

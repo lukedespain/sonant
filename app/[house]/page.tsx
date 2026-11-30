@@ -5,32 +5,38 @@ import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { isAdminView } from '@/lib/admin-view';
 import { houseBySlug, readMemberships, replyText } from '@/lib/houses';
+import { withProfile } from '@/lib/house-profile';
+import { staffHouseFor } from '@/lib/house-staff';
 import { loadCatalogueBriefs } from '@/lib/tc-briefs';
 import { readSound, soundMatches } from '@/lib/sound';
 import HouseMark from '@/components/HouseMark';
 import HouseJoinButton from '@/components/houses/HouseJoinButton';
 import BriefGrid from '@/components/BriefGrid';
 import { AppPage, btn } from '@/components/ui';
-import { IconArrowUpRight, IconPlus } from '@/components/shell/icons';
+import { IconArrowUpRight, IconPen, IconPlus } from '@/components/shell/icons';
 
 type Props = { params: Promise<{ house: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const house = houseBySlug((await params).house);
-  if (!house) return {};
+  const base = houseBySlug((await params).house);
+  if (!base) return {};
+  const house = await withProfile(createAdminClient(), base);
   return { title: `${house.name} · Sonant`, description: house.blurb };
 }
 
 export default async function HousePage({ params }: Props) {
-  const house = houseBySlug((await params).house);
-  if (!house) notFound();
-  if (house.join === 'everyone') redirect('/practice');
+  const base = houseBySlug((await params).house);
+  if (!base) notFound();
+  if (base.join === 'everyone') redirect('/practice');
 
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
   const admin = createAdminClient();
+  const house = await withProfile(admin, base);
+  // This house's own team sees the page composers see, with a way to change it.
+  const ownTeam = staffHouseFor(user)?.slug === house.slug;
   const isAdmin = await isAdminView(user);
 
   const briefs = (await loadCatalogueBriefs(admin)).filter((b) => b.house === house.name);
@@ -51,7 +57,13 @@ export default async function HousePage({ params }: Props) {
           <p className="mt-4 text-[16px] text-[var(--text-muted)] leading-relaxed">{house.about}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <HouseJoinButton slug={house.slug} join={house.join} status={status} signedIn={!!user} size="md" />
+          {ownTeam ? (
+            <Link href="/admin?tab=profile" className={btn('secondary', 'md')}>
+              <IconPen size={13} /> Edit profile
+            </Link>
+          ) : (
+            <HouseJoinButton slug={house.slug} join={house.join} status={status} signedIn={!!user} size="md" />
+          )}
           {house.site && (
             <a href={house.site} target="_blank" rel="noopener noreferrer" className={btn('ghost', 'md')}>
               Website <IconArrowUpRight size={13} />
@@ -72,7 +84,7 @@ export default async function HousePage({ params }: Props) {
       <section className="mt-12">
         <div className="flex items-baseline justify-between gap-4 mb-5">
           <h2 className="text-[20px] font-semibold tracking-[-0.02em]">Catalog requests</h2>
-          {isAdmin && (
+          {(isAdmin || ownTeam) && (
             <Link href="/admin?tab=briefs" className={btn('secondary', 'sm')}>
               <IconPlus size={13} /> New request
             </Link>

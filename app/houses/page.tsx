@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { HOUSES, readHiddenHouses, readMemberships } from '@/lib/houses';
 import { loadCatalogueBriefs, loadPracticeBriefs } from '@/lib/tc-briefs';
+import { withProfiles } from '@/lib/house-profile';
 import { loadRequestSuggestions, readHouseRequests } from '@/lib/house-requests';
 import HouseCard from '@/components/houses/HouseCard';
 import HouseRequestBox from '@/components/houses/HouseRequestBox';
@@ -19,7 +20,8 @@ export default async function HousesPage() {
   } = await supabase.auth.getUser();
   const admin = createAdminClient();
 
-  const [catalog, practice, suggestions] = await Promise.all([
+  const [houses, catalog, practice, suggestions] = await Promise.all([
+    withProfiles(admin, HOUSES),
     loadCatalogueBriefs(admin),
     loadPracticeBriefs(admin, user?.id),
     user ? loadRequestSuggestions(admin) : Promise.resolve([]),
@@ -40,7 +42,7 @@ export default async function HousesPage() {
       />
 
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        {HOUSES.map((house) => (
+        {houses.map((house) => (
           <HouseCard
             key={house.slug}
             house={house}

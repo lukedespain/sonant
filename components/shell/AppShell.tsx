@@ -117,26 +117,38 @@ function Section({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-/** A house's own team: their queue, roster, and what they post. */
+/**
+ * A house's own team: their public page first (what composers see), then the
+ * work waiting on them, then what they post. The flow keys light up from the
+ * getting-started steps on their home.
+ */
 function staffItems(data: ShellData): NavItem[] {
+  const slug = data.staffHouse?.slug ?? '';
   const tabIs = (id: string) => (p: string, tab: string | null) => p === '/admin' && tab === id;
   return [
-    { href: '/admin', label: 'Review queue', icon: IconInbox, badge: data.reviewQueue, match: (p, tab) => p === '/admin' && !tab },
     {
-      href: `/${data.staffHouse?.slug ?? ''}`,
+      href: `/${slug}`,
+      label: 'House page',
+      icon: IconBuilding,
+      flow: 'house',
+      match: (p, tab) => p === `/${slug}` || (p === '/admin' && tab === 'profile'),
+    },
+    { href: '/admin', label: 'Review queue', icon: IconInbox, badge: data.reviewQueue, flow: 'queue', match: (p, tab) => p === '/admin' && !tab },
+    {
+      href: '/admin?tab=briefs',
       label: 'Catalog requests',
       icon: IconBriefs,
-      match: (p) => p === `/${data.staffHouse?.slug}` || p.startsWith('/briefs/'),
+      flow: 'requests',
+      match: (p, tab) => (p === '/admin' && tab === 'briefs') || p.startsWith('/briefs/'),
     },
-    { href: '/admin?tab=briefs', label: 'New catalog request', icon: IconPen, match: tabIs('briefs') },
     {
       href: '/projects',
       label: 'Client projects',
       icon: IconBriefcase,
       badge: data.projectUnread,
-      match: (p) => p === '/projects' || p.startsWith('/projects/'),
+      flow: 'projects',
+      match: (p, tab) => p === '/projects' || p.startsWith('/projects/') || (p === '/admin' && tab === 'projects'),
     },
-    { href: '/admin?tab=projects', label: 'New client project', icon: IconPlus, match: tabIs('projects') },
     { href: '/admin?tab=roster', label: 'Composer roster', icon: IconStar, match: tabIs('roster') },
     {
       href: '/dashboard?tab=profile',
@@ -377,13 +389,24 @@ function SidebarContent({ data, onNavigate }: { data: ShellData; onNavigate?: ()
             </div>
           </div>
         )}
-        <div className="px-2 flex items-center gap-4 text-[12px] text-[var(--text-dimmer)]">
-          <Link href="/#faq" onClick={onNavigate} className="hover:text-[var(--text-secondary)] transition-colors">
-            FAQ
-          </Link>
-          <Link href="/for-houses" onClick={onNavigate} className="hover:text-[var(--text-secondary)] transition-colors">
-            For houses
-          </Link>
+        <div className="px-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-[var(--text-dimmer)]">
+          {data.staffHouse && !data.isAdmin ? (
+            <a href="mailto:hello@sonant.ac" className="hover:text-[var(--text-secondary)] transition-colors">
+              Help
+            </a>
+          ) : (
+            <>
+              <Link href="/#faq" onClick={onNavigate} className="hover:text-[var(--text-secondary)] transition-colors">
+                FAQ
+              </Link>
+              <Link href="/#how" onClick={onNavigate} className="hover:text-[var(--text-secondary)] transition-colors">
+                Composers
+              </Link>
+              <Link href="/for-houses" onClick={onNavigate} className="hover:text-[var(--text-secondary)] transition-colors">
+                Music houses
+              </Link>
+            </>
+          )}
         </div>
       </div>
     </div>

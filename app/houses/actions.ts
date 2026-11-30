@@ -8,6 +8,9 @@ import { cleanRequestName, withHouseRequest } from '@/lib/house-requests';
 import { getOrCreateReferralCode, resolveReferrerId } from '@/lib/referral-codes';
 import { sendHouseInquiryEmail } from '@/lib/email';
 import { siteUrl } from '@/lib/site-url';
+import { isSiteAdmin } from '@/lib/admin';
+import { staffHouseFor } from '@/lib/house-staff';
+import { cleanHouseProfile, writeHouseProfile } from '@/lib/house-profile';
 
 async function signedInUser() {
   const supabase = await createClient();
@@ -138,4 +141,22 @@ export async function sendHouseInquiry(form: {
     referredBy,
   });
   return 'error' in result && result.error ? { error: 'That did not send. Email luke@sonant.ac instead.' } : {};
+}
+
+/** House staff (or a Sonant admin) update how their house shows to composers. */
+export async function saveHouseProfile(slug: string, input: Record<string, unknown>): Promise<{ error?: string }> {
+  const user = await signedInUser();
+  const house = houseBySlug(slug);
+  if (!user || !house || house.join === 'everyone') return { error: 'That house was not found.' };
+  if (!isSiteAdmin(user) && staffHouseFor(user)?.slug !== house.slug) return { error: 'Only the team at this house can edit it.' };
+  const cleaned = cleanHouseProfile(input);
+  if ('error' in cleaned) return { error: cleaned.error };
+  try {
+    await writeHouseProfile(createAdminClient(), house.slug, cleaned.profile);
+  } catch (error) {
+    console.error('House profile save failed', error);
+    return { error: 'Could not save. Try again.' };
+  }
+  revalidatePath('/', 'layout');
+  return {};
 }

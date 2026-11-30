@@ -11,6 +11,10 @@ import AboutQuestions from '@/components/AboutQuestions';
 import FlowSteps from '@/components/FlowSteps';
 import HouseCard from '@/components/houses/HouseCard';
 import { AppPage, btn } from '@/components/ui';
+import HouseHome from '@/components/houses/HouseHome';
+import { isSiteAdmin } from '@/lib/admin';
+import { staffHouseFor } from '@/lib/house-staff';
+import { withProfiles } from '@/lib/house-profile';
 import { IconSearch, IconSpark } from '@/components/shell/icons';
 
 const STEPS = [
@@ -25,6 +29,9 @@ export default async function HomePage() {
   const {
     data: { user },
   } = await supabase.auth.getUser();
+  // A house's own team gets a home built around their house, not the composer one.
+  const staffHouse = isSiteAdmin(user) ? null : staffHouseFor(user);
+  if (staffHouse) return <HouseHome house={staffHouse} />;
   const sound = user ? readSound(user.user_metadata) : null;
   const profileReady = user ? validateRights(readRights(user.user_metadata)) === null : true;
 
@@ -59,7 +66,10 @@ export default async function HomePage() {
     const slug = HOUSES.find((h) => h.name === b.house)?.slug;
     if (slug) counts[slug] = (counts[slug] ?? 0) + 1;
   }
-  const shownHouses = user && mine.length ? HOUSES.filter((h) => h.join === 'everyone' || memberships[h.slug]) : HOUSES;
+  const shownHouses = await withProfiles(
+    admin,
+    user && mine.length ? HOUSES.filter((h) => h.join === 'everyone' || memberships[h.slug]) : HOUSES,
+  );
 
   return (
     <AppPage>
@@ -88,6 +98,23 @@ export default async function HomePage() {
         </div>
       </section>
 
+      {!user && (
+        <section className="mt-10 flex flex-col sm:flex-row sm:items-center gap-4 rounded-2xl border border-[var(--border-card)] bg-[var(--bg-card)] px-5 py-4">
+          <div className="flex-1">
+            <p className="text-[15px] font-medium">Run a music house or library?</p>
+            <p className="mt-0.5 text-[14px] text-[var(--text-muted)]">Post your briefs and hear from composers who already write to spec.</p>
+          </div>
+          <div className="flex flex-wrap gap-2 shrink-0">
+            <Link href="/login?as=house" prefetch={false} className={btn('secondary', 'md')}>
+              House sign in
+            </Link>
+            <Link href="/for-houses" className={btn('ghost', 'md')}>
+              For music houses
+            </Link>
+          </div>
+        </section>
+      )}
+
       {user && !profileReady && (
         <section className="mt-10 flex flex-col sm:flex-row sm:items-center gap-4 rounded-2xl border border-[var(--signal-line)] bg-[var(--signal-soft)] px-5 py-4">
           <p className="flex-1 text-[15px]">Finish your profile before your first submission. It takes two minutes.</p>
@@ -97,7 +124,7 @@ export default async function HomePage() {
         </section>
       )}
 
-      <section className="mt-14">
+      <section id="how" className="mt-14 scroll-mt-20">
         <div className="flex items-baseline justify-between gap-4 mb-5">
           <h2 className="text-[20px] font-semibold tracking-[-0.02em]">{progress ? 'Getting started' : 'How it works'}</h2>
           {progress && (
@@ -159,9 +186,14 @@ export default async function HomePage() {
         <a href="mailto:hello@sonant.ac" className="hover:text-[var(--text-primary)]">
           hello@sonant.ac
         </a>
-        <Link href="/for-houses" className="hover:text-[var(--text-primary)]">
-          Run a music house? Get in touch
-        </Link>
+        <span className="flex flex-wrap gap-4">
+          <Link href="/for-houses" className="hover:text-[var(--text-primary)]">
+            For music houses
+          </Link>
+          <Link href="/login?as=house" prefetch={false} className="hover:text-[var(--text-primary)]">
+            House sign in
+          </Link>
+        </span>
       </footer>
     </AppPage>
   );

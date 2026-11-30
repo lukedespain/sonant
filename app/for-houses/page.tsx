@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { AppPage } from '@/components/ui';
 import HouseInquiryForm from './HouseInquiryForm';
 import { IconCheck } from '@/components/shell/icons';
@@ -117,6 +118,12 @@ export default async function ForHousesPage({
 
       <h2 id="contact" className="mt-12 mb-4 text-[20px] font-semibold tracking-[-0.02em]">Get in touch</h2>
       <HouseInquiryForm house={houseName} refCode={(ref ?? '').slice(0, 20)} />
+      <p className="mt-6 text-[14px] text-[var(--text-muted)]">
+        Already on Sonant?{' '}
+        <Link href="/login?as=house" prefetch={false} className="text-[var(--text-primary)] hover:text-[var(--signal)] transition-colors">
+          Sign in to your house
+        </Link>
+      </p>
     </AppPage>
   );
 }
