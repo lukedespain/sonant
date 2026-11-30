@@ -126,6 +126,7 @@ export default function ShareBriefButton({
           subtitle={briefName}
           onClose={handleClose}
           locked={sending}
+          wide={!!preview}
           footer={
             done ? undefined : !loggedIn ? (
               <>
@@ -189,9 +190,9 @@ export default function ShareBriefButton({
               </div>
               <iframe
                 title="Email preview"
-                srcDoc={preview.html}
+                srcDoc={`<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>html,body{margin:0;background:#0A0908}</style></head><body>${preview.html}</body></html>`}
                 sandbox=""
-                className="w-full h-[460px] rounded-xl border border-[var(--border-card)] bg-[#0A0908]"
+                className="w-full h-[520px] rounded-xl border border-[var(--border-card)] bg-[#0A0908]"
               />
               <p className="text-[12px] text-[var(--text-dim)]">This is what each person gets. Your name comes from your account.</p>
             </div>
