@@ -4,6 +4,7 @@ import HouseMark from '@/components/HouseMark';
 import { SONANT_HOUSE, houseForBrief } from '@/lib/houses';
 import BriefArt from '@/components/BriefArt';
 import ReferenceList from '@/components/ReferenceList';
+import { MAX_REFERENCES } from '@/lib/request-form';
 import { briefArtText } from '@/lib/brief-art';
 
 export interface Reference {
@@ -185,7 +186,7 @@ export default function BriefDocument({
 
       {brief.references.length > 0 && (
         <Row label="References">
-          <ReferenceList references={brief.references} searchLinks={!!partner} />
+          <ReferenceList references={brief.references.slice(0, MAX_REFERENCES)} searchLinks={!!partner} />
         </Row>
       )}
 

@@ -170,27 +170,49 @@ function escapeHtml(value: string) {
     .replace(/"/g, '&quot;');
 }
 
-export async function sendBriefShareEmail(params: {
+export type BriefShareParams = {
   to: string;
   briefName: string;
   briefUrl: string;
   signupUrl: string;
   loginUrl: string;
   senderName: string;
-}) {
+  /** A catalog request from a house, or a practice brief. */
+  kind: 'catalog' | 'practice';
+  /** The house a catalog request is for. */
+  houseName?: string;
+  /** One line on the track they want. */
+  summary?: string;
+  genres?: string;
+};
+
+/** The share email, as it will be sent. Also used for the preview before sending. */
+export function briefShareEmail(params: BriefShareParams): { subject: string; html: string } {
   const briefName = escapeHtml(params.briefName);
   const senderName = escapeHtml(params.senderName);
   const briefUrl = escapeHtml(params.briefUrl);
   const signupUrl = escapeHtml(params.signupUrl);
   const loginUrl = escapeHtml(params.loginUrl);
+  const catalog = params.kind === 'catalog';
+  const house = escapeHtml(params.houseName || 'a music house');
+  const summary = params.summary ? escapeHtml(params.summary) : '';
+  const genres = params.genres ? escapeHtml(params.genres) : '';
 
-  try {
-    await resend.emails.send({
-      from: FROM,
-      replyTo: LUKE,
-      to: params.to,
-      subject: `${params.senderName} shared a catalog brief with you`,
-      html: `
+  const subject = catalog
+    ? `${params.senderName} shared a ${params.houseName || 'catalog'} request with you: ${params.briefName}`
+    : `${params.senderName} shared a practice brief with you: ${params.briefName}`;
+  const kicker = catalog ? '◆ Sonant · Catalog request' : '◆ Sonant · Practice brief';
+  const headline = catalog ? `${house} wants more of this.` : 'You have a brief to write to.';
+  const intro = catalog
+    ? `${senderName} shared <em style="color:#F5F1E8;font-style:italic;">${briefName}</em> with you on Sonant. It is a catalog request: what ${house} wants more of in their catalog right now. Write a track to it and send it in. Accepted tracks join the ${house} catalog and get pitched to brands, agencies, and trailer houses.`
+    : `${senderName} shared <em style="color:#F5F1E8;font-style:italic;">${briefName}</em> with you on Sonant. It is a practice brief written the way a music supervisor would ask: the scene, the direction, and references. Practice tracks are yours to keep, release, or pitch.`;
+  const cardLabel = catalog ? `Catalog request · ${house}` : 'Practice brief';
+  const button = catalog ? 'Open the request →' : 'View the brief →';
+  const after = catalog
+    ? 'New here? Create a free account from this invite to play the references and send your track. Already on Sonant? Sign in and it opens the request.'
+    : 'New here? Create a free account from this invite to save briefs and upload your takes. Already on Sonant? Sign in and it opens this brief.';
+
+  const html = `
         <div style="margin:0;padding:0;background:#0A0908;">
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#0A0908;">
             <tr>
@@ -198,17 +220,17 @@ export async function sendBriefShareEmail(params: {
                 <table role="presentation" width="520" cellpadding="0" cellspacing="0" style="width:520px;max-width:520px;">
                   <tr>
                     <td style="padding:0 8px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:0.28em;text-transform:uppercase;color:#E85D2F;">
-                      ◆ Sonant · Brief invite
+                      ${kicker}
                     </td>
                   </tr>
                   <tr>
                     <td style="padding:0 8px 16px;font-family:Georgia,'Times New Roman',serif;font-size:32px;line-height:1.15;color:#F5F1E8;">
-                      You have a brief to write to.
+                      ${headline}
                     </td>
                   </tr>
                   <tr>
                     <td style="padding:0 8px 28px;font-family:'DM Sans',Helvetica,Arial,sans-serif;font-size:16px;line-height:1.7;color:#C4BFB5;">
-                      ${senderName} shared <em style="color:#F5F1E8;font-style:italic;">${briefName}</em> with you on Sonant. It is a real sync-style brief: scene, direction, references. Write to it like a job.
+                      ${intro}
                     </td>
                   </tr>
                   <tr>
@@ -216,10 +238,12 @@ export async function sendBriefShareEmail(params: {
                       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#141312;border:1px solid #2A2826;border-radius:2px;">
                         <tr>
                           <td style="padding:24px;">
-                            <div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:0.22em;text-transform:uppercase;color:#E85D2F;margin-bottom:10px;">The brief</div>
-                            <div style="font-family:Georgia,'Times New Roman',serif;font-size:22px;line-height:1.3;color:#F5F1E8;margin-bottom:18px;">${briefName}</div>
+                            <div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:0.22em;text-transform:uppercase;color:#E85D2F;margin-bottom:10px;">${cardLabel}</div>
+                            <div style="font-family:Georgia,'Times New Roman',serif;font-size:22px;line-height:1.3;color:#F5F1E8;margin-bottom:${summary || genres ? '10px' : '18px'};">${briefName}</div>
+                            ${summary ? `<div style="font-family:'DM Sans',Helvetica,Arial,sans-serif;font-size:15px;line-height:1.6;color:#C4BFB5;margin-bottom:${genres ? '8px' : '18px'};">${summary}</div>` : ''}
+                            ${genres ? `<div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.08em;color:#8A8680;margin-bottom:18px;">${genres}</div>` : ''}
                             <a href="${briefUrl}" style="display:inline-block;background:#E85D2F;color:#0A0908;text-decoration:none;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.16em;text-transform:uppercase;padding:12px 18px;border-radius:2px;font-weight:500;">
-                              View the brief →
+                              ${button}
                             </a>
                           </td>
                         </tr>
@@ -228,7 +252,7 @@ export async function sendBriefShareEmail(params: {
                   </tr>
                   <tr>
                     <td style="padding:8px 8px 28px;font-family:'DM Sans',Helvetica,Arial,sans-serif;font-size:15px;line-height:1.7;color:#C4BFB5;">
-                      New here? Create a free account from the invite and you can save briefs, upload takes, and submit to the catalog. Already on Sonant? Sign in and it opens this brief.
+                      ${after}
                     </td>
                   </tr>
                   <tr>
@@ -245,7 +269,7 @@ export async function sendBriefShareEmail(params: {
                     <td style="padding:24px 8px 0;border-top:1px solid #2A2826;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:0.16em;text-transform:uppercase;color:#5A5650;">
                       <a href="https://sonant.ac" style="color:#8A8680;text-decoration:none;">sonant.ac</a>
                       &nbsp;·&nbsp;
-                      A practice room for sync composers.
+                      Where composers write to spec.
                     </td>
                   </tr>
                 </table>
@@ -253,8 +277,14 @@ export async function sendBriefShareEmail(params: {
             </tr>
           </table>
         </div>
-      `,
-    });
+      `;
+  return { subject, html };
+}
+
+export async function sendBriefShareEmail(params: BriefShareParams) {
+  const { subject, html } = briefShareEmail(params);
+  try {
+    await resend.emails.send({ from: FROM, replyTo: LUKE, to: params.to, subject, html });
     return { success: true };
   } catch (error) {
     console.error('sendBriefShareEmail failed:', error);

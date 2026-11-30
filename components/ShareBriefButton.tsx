@@ -10,11 +10,35 @@ export default function ShareBriefButton({
   briefId,
   briefName,
   loggedIn,
+  kind = 'practice',
 }: {
   briefId: string;
   briefName: string;
   loggedIn: boolean;
+  /** Catalog requests and practice briefs get their own email and words. */
+  kind?: 'catalog' | 'practice';
 }) {
+  const noun = kind === 'catalog' ? 'request' : 'brief';
+  const [preview, setPreview] = useState<{ subject: string; html: string; from: string } | null>(null);
+  const [previewing, setPreviewing] = useState(false);
+
+  async function showPreview() {
+    setPreviewing(true);
+    setError(null);
+    try {
+      const res = await fetch('/api/briefs/share', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ briefId, preview: true }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) setError(json.error ?? 'Could not load the preview.');
+      else setPreview(json);
+    } finally {
+      setPreviewing(false);
+    }
+  }
+
   const [open, setOpen] = useState(false);
   const [emails, setEmails] = useState('');
   const [sending, setSending] = useState(false);
@@ -49,6 +73,7 @@ export default function ShareBriefButton({
     setError(null);
     setDone(false);
     setCopied(null);
+    setPreview(null);
     if (loggedIn) void loadCode();
   }
 
@@ -97,7 +122,7 @@ export default function ShareBriefButton({
 
       {open && (
         <Modal
-          title={done ? undefined : 'Share this brief'}
+          title={done ? undefined : preview ? 'Email preview' : `Share this ${noun}`}
           subtitle={briefName}
           onClose={handleClose}
           locked={sending}
@@ -111,8 +136,17 @@ export default function ShareBriefButton({
                   Cancel
                 </button>
               </>
+            ) : preview ? (
+              <>
+                <button type="button" onClick={() => setPreview(null)} className={btn('primary', 'lg', 'flex-1')}>
+                  Back
+                </button>
+              </>
             ) : (
               <>
+                <button type="button" onClick={() => void showPreview()} disabled={sending || previewing} className={btn('ghost', 'lg')}>
+                  {previewing ? 'Loading…' : 'Preview'}
+                </button>
                 <button
                   type="submit"
                   form="share-brief-form"
@@ -132,7 +166,7 @@ export default function ShareBriefButton({
             <ModalDone
               icon={<IconCheck size={20} strokeWidth={2} />}
               title={sentCount === 1 ? 'Invite sent' : 'Invites sent'}
-              body={`${sentCount === 1 ? 'They get' : 'They each get'} a link to this brief.`}
+              body={`${sentCount === 1 ? 'They get' : 'They each get'} a link to this ${noun}.`}
               actions={
                 <button type="button" onClick={() => setOpen(false)} className={btn('primary', 'md')}>
                   Done
@@ -141,8 +175,26 @@ export default function ShareBriefButton({
             />
           ) : !loggedIn ? (
             <p className="px-6 py-6 text-[14px] text-[var(--text-muted)] leading-relaxed">
-              Sign in to send this brief to other composers.
+              Sign in to send this {noun} to other composers.
             </p>
+          ) : preview ? (
+            <div className="px-6 py-5 flex flex-col gap-3">
+              <div className="text-[13px] leading-relaxed">
+                <p>
+                  <span className="text-[var(--text-dim)]">From</span> {preview.from} via Sonant
+                </p>
+                <p>
+                  <span className="text-[var(--text-dim)]">Subject</span> {preview.subject}
+                </p>
+              </div>
+              <iframe
+                title="Email preview"
+                srcDoc={preview.html}
+                sandbox=""
+                className="w-full h-[460px] rounded-xl border border-[var(--border-card)] bg-[#0A0908]"
+              />
+              <p className="text-[12px] text-[var(--text-dim)]">This is what each person gets. Your name comes from your account.</p>
+            </div>
           ) : (
             <form id="share-brief-form" onSubmit={handleSend} className="px-6 py-6 flex flex-col gap-5">
               {codeLoading && !code && <p className="text-[13px] text-[var(--text-dim)]">Loading your invite code…</p>}

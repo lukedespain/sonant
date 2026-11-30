@@ -129,7 +129,8 @@ export default function BriefPdf({
     brief.deadline ? `Due ${brief.deadline}` : null,
   ].filter(Boolean).join('  ·  ');
   const direction = brief.direction ?? [];
-  const references = brief.references ?? [];
+  // Four at most, the same as the page.
+  const references = (brief.references ?? []).slice(0, 4);
 
   return (
     <Document title={title} author={house.name} creator={house.name} producer="Sonant">

@@ -116,7 +116,7 @@ Use these names exactly:
 
 Do not include a files or links section. Do not use Spotify URLs.
 
-For each named reference, describe only what is on that recording. If the source does not say the track has strings, brass, or a big build, do not invent them. "like" and "avoid" should name actual instruments, vocal treatment, or production. Leave reference urls empty. They will be filled with YouTube searches. If the notes list references in order, return exactly that many, in that order. You cannot hear an uploaded audio file: for one, leave "like" and "avoid" empty unless the house said what to take from it. If you do not know a recording well, keep "like" and "avoid" short and general rather than guessing.
+For each named reference, describe only what is on that recording. If the source does not say the track has strings, brass, or a big build, do not invent them. "like" and "avoid" should name actual instruments, vocal treatment, or production. Leave reference urls empty. They will be filled with YouTube searches. Return at most 4 references. If the notes list references in order, return exactly those, in that order. You cannot hear an uploaded audio file: for one, leave "like" and "avoid" empty unless the house said what to take from it. If you do not know a recording well, keep "like" and "avoid" short and general rather than guessing.
 
 Write in the Sonant voice: specific, human, concise. No AI filler. No em dashes.
 
@@ -199,7 +199,7 @@ ${sourceNotes ? `\n${sourceNotes}` : ''}`;
 
     const p = parsed ?? {};
     const mode = ['brand', 'film', 'games'].includes(p.mode as string) ? (p.mode as Brief['mode']) : 'brand';
-    const written = asReferences(p.references);
+    const written = asReferences(p.references).slice(0, 4);
     const references: Reference[] = input.references?.length
       ? // The house picked these. Keep their names and order, and their own note on what to take.
         input.references.map((ref, i) => {

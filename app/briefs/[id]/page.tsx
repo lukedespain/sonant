@@ -215,7 +215,7 @@ export default async function BrowseBriefPage({ params }: PageProps) {
               <IconPen size={13} /> Edit request
             </Link>
           )}
-          {!isClientBrief && <ShareBriefButton briefId={briefRow.id} briefName={title} loggedIn={!!user} />}
+          {!isClientBrief && <ShareBriefButton briefId={briefRow.id} briefName={title} loggedIn={!!user} kind={isFeatured ? "catalog" : "practice"} />}
           {isAdmin && (
             <AdminMenu>
               {(isClientBrief || isFeatured) && (

@@ -1,7 +1,11 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
-import { sendBriefShareEmail } from '@/lib/email';
+import { briefShareEmail, sendBriefShareEmail } from '@/lib/email';
+import { classifyBrief } from '@/lib/brief-kind';
+import { houseForBrief } from '@/lib/houses';
+import { isSiteAdmin } from '@/lib/admin';
+import { staffHouseFor } from '@/lib/house-staff';
 import { getOrCreateReferralCode } from '@/lib/referral-codes';
 import { siteUrl } from '@/lib/site-url';
 
@@ -53,11 +57,13 @@ export async function POST(req: Request) {
   const body = await req.json().catch(() => null);
   const briefId = typeof body?.briefId === 'string' ? body.briefId : '';
   const emails = parseEmails(body ?? {});
+  // Preview: build the email exactly as it would go out, and send nothing.
+  const preview = body?.preview === true;
 
   if (!briefId) {
     return NextResponse.json({ error: 'Brief is missing.' }, { status: 400 });
   }
-  if (emails.length === 0) {
+  if (!preview && emails.length === 0) {
     return NextResponse.json({ error: 'Add at least one email address.' }, { status: 400 });
   }
   if (emails.length > MAX_EMAILS) {
@@ -82,6 +88,8 @@ export async function POST(req: Request) {
     kind?: string;
     codename?: string;
     projectTitle?: string;
+    project?: string;
+    genrePalette?: string;
   };
   const isClient = briefRow.brief_type === 'client' || content.kind === 'client';
   if (isClient) {
@@ -94,10 +102,16 @@ export async function POST(req: Request) {
     .eq('id', user.id)
     .single();
 
-  const senderName =
+  const personName =
     (profile as { full_name?: string } | null)?.full_name?.trim()
     || (user.user_metadata?.full_name as string | undefined)?.trim()
-    || 'A composer on Sonant';
+    || '';
+  // A house's own team shares as the house, so composers know who is asking.
+  const staffHouse = isSiteAdmin(user) ? null : staffHouseFor(user);
+  const senderName = staffHouse
+    ? personName ? `${personName} at ${staffHouse.name}` : staffHouse.name
+    : personName || 'A composer on Sonant';
+  const isCatalog = classifyBrief(briefRow) === 'catalog';
   const briefName = content.projectTitle || content.codename || 'Untitled brief';
   const origin = siteUrl();
   const briefPath = `/briefs/${briefId}`;
@@ -109,16 +123,26 @@ export async function POST(req: Request) {
   }
   const signupUrl = `${origin}/signup?ref=${encodeURIComponent(code)}&redirect=${encodeURIComponent(briefPath)}`;
 
+  const shared = {
+    briefName,
+    senderName,
+    briefUrl: `${origin}${briefPath}`,
+    signupUrl,
+    loginUrl: `${origin}/login?redirect=${encodeURIComponent(briefPath)}`,
+    kind: isCatalog ? ('catalog' as const) : ('practice' as const),
+    houseName: isCatalog ? houseForBrief(briefRow.generated_content, 'catalog').name : undefined,
+    summary: content.project,
+    genres: content.genrePalette,
+  };
+
+  if (preview) {
+    const { subject, html } = briefShareEmail({ ...shared, to: emails[0] ?? '' });
+    return NextResponse.json({ subject, html, from: senderName });
+  }
+
   const failed: string[] = [];
   for (const email of emails) {
-    const result = await sendBriefShareEmail({
-      to: email,
-      briefName,
-      senderName,
-      briefUrl: `${origin}${briefPath}`,
-      signupUrl,
-      loginUrl: `${origin}/login?redirect=${encodeURIComponent(briefPath)}`,
-    });
+    const result = await sendBriefShareEmail({ ...shared, to: email });
     if (result.error) failed.push(email);
   }
 
