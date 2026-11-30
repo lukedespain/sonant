@@ -7,12 +7,15 @@ import { readSound, soundMatches } from '@/lib/sound';
 import { loadCatalogueBriefs } from '@/lib/tc-briefs';
 import { AppHeader, AppPage, btn } from '@/components/ui';
 import BriefGrid, { type BriefCard } from '@/components/BriefGrid';
-import { IconPlus } from '@/components/shell/icons';
+import { IconClose, IconPlus } from '@/components/shell/icons';
 import Segmented from '@/components/Segmented';
-import { defaultHouseNames, readHiddenHouses } from '@/lib/houses';
+import { defaultHouseNames, houseBySlug, readHiddenHouses } from '@/lib/houses';
 
-export default async function BriefsPage({ searchParams }: { searchParams: Promise<{ houses?: string }> }) {
-  const showAll = (await searchParams).houses === 'all';
+export default async function BriefsPage({ searchParams }: { searchParams: Promise<{ houses?: string; house?: string }> }) {
+  const params = await searchParams;
+  const showAll = params.houses === 'all';
+  // One house only, from "See all" on a house page.
+  const onlyHouse = params.house ? houseBySlug(params.house) : null;
   const admin = createAdminClient();
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -45,7 +48,11 @@ export default async function BriefsPage({ searchParams }: { searchParams: Promi
 
   // Your houses by default: the ones you added, minus any you hid.
   const yours = user ? new Set(defaultHouseNames(user.app_metadata)) : null;
-  const scoped = yours && !showAll ? houseBriefs.filter((b) => b.house && yours.has(b.house)) : houseBriefs;
+  const scoped = onlyHouse
+    ? houseBriefs.filter((b) => b.house === onlyHouse.name)
+    : yours && !showAll
+      ? houseBriefs.filter((b) => b.house && yours.has(b.house))
+      : houseBriefs;
   const hiddenCount = user ? readHiddenHouses(user.app_metadata).length : 0;
 
   return (
@@ -70,7 +77,23 @@ export default async function BriefsPage({ searchParams }: { searchParams: Promi
         }
       />
 
-      {yours && (
+      {onlyHouse ? (
+        <div className="flex flex-wrap items-center gap-3 mb-6">
+          <span className="inline-flex items-center gap-2 h-9 pl-3.5 pr-1.5 rounded-full border border-[var(--border-card)] bg-[var(--bg-card)] text-[14px]">
+            From {onlyHouse.name}
+            <Link
+              href="/briefs"
+              aria-label="Show every house"
+              className="w-6 h-6 rounded-full flex items-center justify-center text-[var(--text-dim)] hover:text-[var(--text-primary)] hover:bg-[var(--accent-soft)]"
+            >
+              <IconClose size={12} />
+            </Link>
+          </span>
+          <Link href={`/${onlyHouse.slug}`} className="text-[13px] text-[var(--text-dim)] hover:text-[var(--text-primary)]">
+            {onlyHouse.name} house page
+          </Link>
+        </div>
+      ) : yours && (
         <div className="flex flex-wrap items-center gap-3 mb-6">
           <Segmented
             className=""
@@ -93,7 +116,7 @@ export default async function BriefsPage({ searchParams }: { searchParams: Promi
         filters
         admin={isAdmin}
         sound={sound}
-        emptyText={showAll ? undefined : 'No open requests from your houses. Try All houses, or add more on Find houses.'}
+        emptyText={onlyHouse ? `No open requests from ${onlyHouse.name} right now.` : showAll ? undefined : 'No open requests from your houses. Try All houses, or add more on Find houses.'}
       />
     </AppPage>
   );
