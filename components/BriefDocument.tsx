@@ -2,8 +2,8 @@ import React from 'react';
 import { catalogPartnerFromBrief } from '@/lib/partners';
 import HouseMark from '@/components/HouseMark';
 import { SONANT_HOUSE, houseForBrief } from '@/lib/houses';
-import { youtubeSearchUrlForTrack } from '@/lib/youtube-search';
 import BriefArt from '@/components/BriefArt';
+import ReferenceList from '@/components/ReferenceList';
 import { briefArtText } from '@/lib/brief-art';
 
 export interface Reference {
@@ -12,6 +12,14 @@ export interface Reference {
   avoid?: string;
   why?: string;
   url?: string;
+  /** A YouTube video the house linked, or one found for the track. */
+  youtubeId?: string;
+  /** An MP3 or WAV the house uploaded, in storage. */
+  audioPath?: string;
+  audioName?: string;
+  /** Signed links, added when the page loads. Never saved. */
+  audioUrl?: string;
+  downloadUrl?: string;
 }
 
 export interface BriefLink {
@@ -177,38 +185,7 @@ export default function BriefDocument({
 
       {brief.references.length > 0 && (
         <Row label="References">
-          <ul className="grid sm:grid-cols-2 gap-x-10 gap-y-8 max-w-4xl">
-            {brief.references.map((r, i) => {
-              const href = partner ? youtubeSearchUrlForTrack(r.track) : r.url;
-              return (
-                <li key={i}>
-                  {href ? (
-                    <a href={href} target="_blank" rel="noopener noreferrer" className="group inline-flex items-center gap-3 text-[17px] font-medium tracking-[-0.01em]">
-                      <span className="print:hidden w-9 h-9 shrink-0 rounded-full bg-[var(--accent)] text-[#0A0A0A] flex items-center justify-center transition-transform group-hover:scale-105" aria-hidden="true">
-                        <svg width="11" height="12" viewBox="0 0 11 12" fill="currentColor"><path d="M1 1.2v9.6c0 .6.6.9 1.1.6l7.8-4.8a.7.7 0 0 0 0-1.2L2.1.6C1.6.3 1 .6 1 1.2Z" /></svg>
-                      </span>
-                      <span className="group-hover:opacity-70 transition-opacity">{r.track}</span>
-                    </a>
-                  ) : (
-                    <p className="text-[17px] font-medium tracking-[-0.01em]">{r.track}</p>
-                  )}
-                  {(r.like || r.why) && (
-                    <p className="mt-2 text-[15px] leading-relaxed" style={{ color: 'var(--brief-text-body)' }}>
-                      <span style={{ color: 'var(--brief-text-h)' }}>Use</span>
-                      <span style={{ color: 'var(--brief-text-meta)' }}> · </span>
-                      {r.like ?? r.why}
-                    </p>
-                  )}
-                  {r.avoid && (
-                    <p className="mt-1 text-[15px] leading-relaxed" style={{ color: 'var(--brief-text-meta)' }}>
-                      <span>Skip · </span>
-                      {r.avoid}
-                    </p>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
+          <ReferenceList references={brief.references} searchLinks={!!partner} />
         </Row>
       )}
 

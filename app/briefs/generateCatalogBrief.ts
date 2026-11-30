@@ -2,11 +2,14 @@ import Anthropic from '@anthropic-ai/sdk';
 import type { Brief, Reference } from '@/components/BriefDocument';
 import { DEFAULT_CATALOG_PARTNER_ID, catalogPartnerById } from '@/lib/partners';
 import { youtubeSearchUrlForTrack } from '@/lib/youtube-search';
+import { youtubeIdFrom, type FormReference } from '@/lib/request-form';
 
 export type CatalogBriefInput = {
   sourceText: string;
   projectTitle: string;
   catalogId: string;
+  /** From the request form: these references are used exactly, in order. */
+  references?: FormReference[];
   files: {
     name: string;
     mediaType: string;
@@ -113,7 +116,7 @@ Use these names exactly:
 
 Do not include a files or links section. Do not use Spotify URLs.
 
-For each named reference, describe only what is on that recording. If the source does not say the track has strings, brass, or a big build, do not invent them. "like" and "avoid" should name actual instruments, vocal treatment, or production. Leave reference urls empty. They will be filled with YouTube searches.
+For each named reference, describe only what is on that recording. If the source does not say the track has strings, brass, or a big build, do not invent them. "like" and "avoid" should name actual instruments, vocal treatment, or production. Leave reference urls empty. They will be filled with YouTube searches. If the notes list references in order, return exactly that many, in that order. You cannot hear an uploaded audio file: for one, leave "like" and "avoid" empty unless the house said what to take from it. If you do not know a recording well, keep "like" and "avoid" short and general rather than guessing.
 
 Write in the Sonant voice: specific, human, concise. No AI filler. No em dashes.
 
@@ -196,10 +199,21 @@ ${sourceNotes ? `\n${sourceNotes}` : ''}`;
 
     const p = parsed ?? {};
     const mode = ['brand', 'film', 'games'].includes(p.mode as string) ? (p.mode as Brief['mode']) : 'brand';
-    const references = asReferences(p.references).map((ref) => ({
-      ...ref,
-      url: youtubeSearchUrlForTrack(ref.track),
-    }));
+    const written = asReferences(p.references);
+    const references: Reference[] = input.references?.length
+      ? // The house picked these. Keep their names and order, and their own note on what to take.
+        input.references.map((ref, i) => {
+          const youtubeId = youtubeIdFrom(ref.link);
+          return {
+            track: ref.track,
+            like: ref.note || written[i]?.like,
+            avoid: written[i]?.avoid,
+            url: youtubeId ? `https://www.youtube.com/watch?v=${youtubeId}` : youtubeSearchUrlForTrack(ref.track),
+            ...(youtubeId ? { youtubeId } : {}),
+            ...(ref.audioPath ? { audioPath: ref.audioPath, audioName: ref.audioName ?? undefined } : {}),
+          };
+        })
+      : written.map((ref) => ({ ...ref, url: youtubeSearchUrlForTrack(ref.track) }));
     const genres = asStringArray(p.genres, asString(p.genrePalette, 'Hip-Hop').split(',').map((g) => g.trim()).filter(Boolean));
     const moods = asStringArray(p.moods, asString(p.emotionalArc, 'Playful').split(',').map((g) => g.trim()).filter(Boolean));
 

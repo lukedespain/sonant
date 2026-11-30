@@ -24,7 +24,9 @@ import CloseBriefButton from '@/components/CloseBriefButton';
 import HomeStarButton from '@/components/HomeStarButton';
 import { AdminMenu } from '@/components/BriefActions';
 import { AppPage, btn } from '@/components/ui';
-import { IconChevronLeft, IconLock } from '@/components/shell/icons';
+import { IconChevronLeft, IconLock, IconPen } from '@/components/shell/icons';
+import { canManageBrief } from '@/lib/house-staff';
+import { SUBMISSION_BUCKET } from '@/lib/audio-upload';
 import { isBriefClosed } from '@/lib/brief-status';
 import { getSubmissionStatus } from '@/app/briefs/actions';
 import { getTrackPrivacyMap, isTrackPublic } from '@/lib/track-privacy';
@@ -49,7 +51,21 @@ export default async function BrowseBriefPage({ params }: PageProps) {
 
   if (error || !briefRow) notFound();
 
-  const brief = briefRow.generated_content as Brief;
+  const brief = { ...(briefRow.generated_content as Brief) };
+  // Uploaded reference files play and download from short-lived links.
+  if (brief.references?.some((r) => r.audioPath)) {
+    brief.references = await Promise.all(
+      brief.references.map(async (r) => {
+        if (!r.audioPath) return r;
+        const bucket = admin.storage.from(SUBMISSION_BUCKET);
+        const [play, download] = await Promise.all([
+          bucket.createSignedUrl(r.audioPath, 60 * 60 * 6),
+          bucket.createSignedUrl(r.audioPath, 60 * 60 * 6, { download: r.audioName || true }),
+        ]);
+        return { ...r, audioUrl: play.data?.signedUrl, downloadUrl: download.data?.signedUrl };
+      }),
+    );
+  }
   const briefName = brief.codename ?? 'Untitled';
   const kind = classifyBrief(briefRow);
   const isClientBrief = kind === 'client';
@@ -194,6 +210,11 @@ export default async function BrowseBriefPage({ params }: PageProps) {
           <IconChevronLeft size={14} /> {isFeatured ? 'All requests' : 'Practice briefs'}
         </Link>
         <div className="flex items-center gap-2">
+          {isFeatured && canManageBrief(user, brief, 'catalog') && (
+            <Link href={`/briefs/${briefRow.id}/edit`} className={btn('secondary', 'sm')}>
+              <IconPen size={13} /> Edit request
+            </Link>
+          )}
           {!isClientBrief && <ShareBriefButton briefId={briefRow.id} briefName={title} loggedIn={!!user} />}
           {isAdmin && (
             <AdminMenu>
