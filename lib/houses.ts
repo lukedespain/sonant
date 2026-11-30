@@ -36,7 +36,7 @@ export const BLURB_MAX = 56;
 
 export type PlanId = 'free' | 'studio' | 'curated' | 'partner';
 
-/** House plans. Prices live on the pricing page; these are the limits the site enforces. */
+/** House plans. Prices are shown on /for-houses; these are the limits the site enforces. */
 export const PLANS: Record<PlanId, { label: string; maxRequests: number | null; paidBriefs: boolean }> = {
   free: { label: 'Free', maxRequests: 3, paidBriefs: false },
   studio: { label: 'Studio', maxRequests: null, paidBriefs: true },
