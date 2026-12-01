@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { recordDecision, type SubmissionDecision } from '@/app/briefs/actions';
 import { useAudioPlayer } from '@/contexts/AudioPlayerContext';
 import PlayPauseIcon from '@/components/PlayPauseIcon';
-import { StatusPill, btn, textareaClass, type Tone } from '@/components/ui';
+import { StatusPill, btn, inputClass, textareaClass, type Tone } from '@/components/ui';
 import { IconArrowUpRight, IconChevronRight, IconDownload } from '@/components/shell/icons';
 import { catalogPartnerById } from '@/lib/partners';
 import TagPicker from '@/components/TagPicker';
@@ -47,7 +47,70 @@ type AdminSubmissionCardProps = {
   briefGenres?: string[];
   briefMoods?: string[];
   savedTags?: { genres: string[]; moods: string[] } | null;
+  /** The public link to this track in the house catalog, once added. */
+  catalogLink?: string | null;
 };
+
+/** The last step after a track is accepted: where it lives in the house catalog. */
+function CatalogLinkField({ submissionId, catalogName, initial }: { submissionId: string; catalogName: string; initial: string | null }) {
+  const router = useRouter();
+  const [value, setValue] = useState(initial ?? '');
+  const [saved, setSaved] = useState(initial);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    const res = await fetch(`/api/submissions/${submissionId}/catalog-link`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url: value }),
+    });
+    const json = (await res.json().catch(() => ({}))) as { url?: string | null; error?: string };
+    setBusy(false);
+    if (!res.ok) return setError(json.error ?? 'Could not save the link.');
+    setSaved(json.url ?? null);
+    setValue(json.url ?? '');
+    router.refresh();
+  }
+
+  return (
+    <form
+      onSubmit={save}
+      className={`rounded-xl border px-4 py-3.5 flex flex-col gap-2.5 ${saved ? 'border-[var(--border-card)] bg-[var(--bg-base)]' : 'border-[var(--signal-line)] bg-[var(--signal-soft)]'}`}
+    >
+      <div>
+        <p className="text-[13px] font-medium">{saved ? 'In the catalog' : 'Last step: add the catalog link'}</p>
+        <p className="mt-0.5 text-[12px] text-[var(--text-muted)] leading-relaxed">
+          {saved
+            ? 'The composer can open it from My music.'
+            : `Once the track is up in ${catalogName}, paste its link. The composer gets an email so they can hear it there.`}
+        </p>
+      </div>
+      <div className="flex gap-2">
+        <input
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          placeholder="https://"
+          inputMode="url"
+          aria-label="Link to the track in the catalog"
+          className={`${inputClass} h-9`}
+        />
+        <button type="submit" disabled={busy || value.trim() === (saved ?? '')} className={btn(saved ? 'secondary' : 'primary', 'sm', 'h-9 shrink-0')}>
+          {busy ? 'Saving…' : saved ? 'Update' : 'Save link'}
+        </button>
+        {saved && (
+          <a href={saved} target="_blank" rel="noopener noreferrer" className={btn('ghost', 'sm', 'h-9 shrink-0')}>
+            Open <IconArrowUpRight size={12} />
+          </a>
+        )}
+      </div>
+      {error && <p className="text-[12px] text-[var(--danger)]">{error}</p>}
+    </form>
+  );
+}
 
 export default function AdminSubmissionCard({
   submissionId,
@@ -69,6 +132,8 @@ export default function AdminSubmissionCard({
   briefGenres = [],
   briefMoods = [],
   savedTags = null,
+  catalogLink = null,
+  briefType = 'catalog',
 }: AdminSubmissionCardProps) {
   const router = useRouter();
   const { track: activeTrack, isPlaying, play, pause } = useAudioPlayer();
@@ -224,6 +289,9 @@ export default function AdminSubmissionCard({
             ) : (
               <>
                 {handoff && <HandoffPanel handoff={handoff} catalogName={catalogName} />}
+                {status === 'accepted' && briefType !== 'client' && (!handoff || handoff.agreedAt) && (
+                  <CatalogLinkField submissionId={submissionId} catalogName={catalogName} initial={catalogLink} />
+                )}
                 <label className="block">
                   <span className="block text-[13px] text-[var(--text-muted)] mb-1.5">Note to the composer (optional)</span>
                   <textarea

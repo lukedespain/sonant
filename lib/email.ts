@@ -781,6 +781,30 @@ export async function sendScoutedTrackEmail(params: { to: string; trackTitle: st
   }
 }
 
+// The house put an accepted track up in its catalog and shared the link.
+export async function sendCatalogLinkEmail(params: { to: string; trackTitle: string; houseName: string; catalogUrl: string; trackUrl: string }) {
+  const e = escapeHtml;
+  try {
+    return await sendResend({
+      from: FROM,
+      to: params.to,
+      replyTo: LUKE,
+      subject: `${params.trackTitle} is in the ${params.houseName} catalog`,
+      html: `
+        <div style="font-family: Inter, Helvetica, Arial, sans-serif; color: #0A0A0A; line-height: 1.6; max-width: 520px;">
+          <h2 style="font-weight: 600; font-size: 22px; letter-spacing: -0.02em; margin: 0 0 12px;">Your track is live in the ${e(params.houseName)} catalog</h2>
+          <p style="margin: 0 0 16px;"><strong>${e(params.trackTitle)}</strong> is up in the ${e(params.houseName)} catalog, ready to be pitched to brands, agencies, and trailer houses. Have a listen where they will hear it.</p>
+          <p style="margin: 24px 0;"><a href="${e(params.catalogUrl)}" style="display: inline-block; background: #0A0A0A; color: #FFFFFF; text-decoration: none; padding: 12px 20px; border-radius: 999px; font-weight: 500;">Hear it in the catalog</a></p>
+          <p style="color: #6E6E6E; font-size: 13px;">If the catalog asks you to sign in or request access, ask with this email address and ${e(params.houseName)} can let you in. Your track is also in <a href="${e(params.trackUrl)}" style="color: #6E6E6E;">My music</a>.</p>
+        </div>
+      `,
+    });
+  } catch (error) {
+    console.error('sendCatalogLinkEmail failed:', error);
+    return { error: 'Email failed to send.' };
+  }
+}
+
 // A new catalog request shares tags with tracks the composer has in My music.
 export async function sendRequestMatchEmail(params: { to: string; houseName: string; requestTitle: string; trackTitles: string[]; url: string }) {
   const e = escapeHtml;

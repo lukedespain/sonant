@@ -19,6 +19,7 @@ import { loadCatalogueBriefs } from '@/lib/tc-briefs';
 import { soundMatches } from '@/lib/sound';
 import type { LibraryRow } from './DashboardView';
 import { submissionFileName } from '@/lib/submission-files';
+import { readCatalogLinks } from '@/lib/catalog-links';
 import DashboardView from './DashboardView';
 import { GENRE_OPTIONS, MOOD_OPTIONS, mergeOptions, readSound } from '@/lib/sound';
 import type { Offer } from './OfferCard';
@@ -78,6 +79,7 @@ export default async function DashboardPage({
   );
 
   const handoffs = readHandoffs(user.app_metadata);
+  const catalogLinks = await readCatalogLinks(admin, rows.filter((s) => s.status === 'accepted').map((s) => s.id as string));
   const submissions: SubmissionItem[] = rows.map((s) => ({
     id: s.id as string,
     briefId: s.brief_id as string,
@@ -92,6 +94,7 @@ export default async function DashboardPage({
     status: s.status as string,
     feedback: s.feedback as string | null,
     createdAt: s.created_at as string,
+    catalogLink: catalogLinks[s.id as string]?.url ?? null,
   }));
 
   // Tracks in My music. Loaded first so an offer can reuse a track's stems link.

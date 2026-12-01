@@ -72,6 +72,23 @@ export default async function HouseHome({ house }: { house: House }) {
         </div>
       </section>
 
+      {progress.needsLink > 0 && (
+        <Link
+          href="/admin"
+          className="mt-10 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-[var(--signal-line)] bg-[var(--signal-soft)] px-5 py-4 hover:border-[var(--signal)] transition-colors"
+        >
+          <span>
+            <span className="block text-[15px] font-medium">
+              {progress.needsLink} accepted {progress.needsLink === 1 ? 'track needs' : 'tracks need'} a catalog link
+            </span>
+            <span className="block mt-0.5 text-[13px] text-[var(--text-muted)]">
+              Paste the link once each one is up in your catalog. The composer gets to hear it there.
+            </span>
+          </span>
+          <span className="text-[14px] text-[var(--signal)] shrink-0">Add links →</span>
+        </Link>
+      )}
+
       <section className="mt-14">
         <div className="flex items-baseline justify-between gap-4 mb-5">
           <h2 className="text-[20px] font-semibold tracking-[-0.02em]">Getting started</h2>

@@ -6,6 +6,7 @@ import AdminSubmissionCard from '@/components/AdminSubmissionCard';
 import { SUBMISSION_BUCKET } from '@/lib/audio-upload';
 import { catalogPartnerById, catalogPartnerFromBrief } from '@/lib/partners';
 import { readHandoffs, readRights } from '@/lib/handoff';
+import { readCatalogLinks } from '@/lib/catalog-links';
 import { readTrackTags } from '@/lib/track-tags';
 import type { AdminHandoff } from '@/components/AdminSubmissionCard';
 import ManualSubmissionForm, { type ComposerOption } from './ManualSubmissionForm';
@@ -165,6 +166,8 @@ export default async function SubmissionsTab({
     )
   );
 
+  const catalogLinks = await readCatalogLinks(admin, rows.filter((r) => r.status === 'accepted').map((r) => r.id));
+
   const cards = rows.map((sub) => {
     const brief = briefMap[sub.brief_id] ?? { isClient: false, name: 'Untitled', catalogId: 'sonant', genres: [] as string[], moods: [] as string[] };
     const delivery: 'upload' | 'disco' = sub.delivery === 'disco' ? 'disco' : 'upload';
@@ -199,6 +202,7 @@ export default async function SubmissionsTab({
       briefGenres: brief.genres,
       briefMoods: brief.moods,
       savedTags: readTrackTags(authUsers[sub.user_id]?.app_metadata)[sub.id] ?? null,
+      catalogLink: catalogLinks[sub.id]?.url ?? null,
     };
   });
 
@@ -218,8 +222,10 @@ export default async function SubmissionsTab({
   }));
 
   const stage = (row: (typeof cards)[number]) => {
-    if (row.delivery === 'disco') return row.deliveryConfirmedAt ? 2 : 0;
-    if (row.status === 'accepted' || row.status === 'not_accepted') return 2;
+    if (row.delivery === 'disco') return row.deliveryConfirmedAt ? 3 : 0;
+    // Accepted and signed, but not up in the catalog yet: one step left for the house.
+    if (row.status === 'accepted' && !row.isClient && !row.catalogLink && (!row.handoff || row.handoff.agreedAt)) return 2;
+    if (row.status === 'accepted' || row.status === 'not_accepted') return 3;
     return row.status === 'sent_to_catalog' ? 1 : 0;
   };
   const ordered = [...visible].sort((a, b) => stage(a) - stage(b));
@@ -231,7 +237,8 @@ export default async function SubmissionsTab({
   const groups = [
     { stage: 0, title: 'To review', description: undefined },
     { stage: 1, title: 'Shortlisted', description: undefined },
-    { stage: 2, title: 'Decided', description: undefined },
+    { stage: 2, title: 'Add the catalog link', description: 'Accepted and signed. Paste the link once each one is up in your catalog.' },
+    { stage: 3, title: 'Decided', description: undefined },
   ];
 
   const card = (row: (typeof cards)[number]) => (
@@ -257,6 +264,7 @@ export default async function SubmissionsTab({
       briefGenres={row.briefGenres}
       briefMoods={row.briefMoods}
       savedTags={row.savedTags}
+      catalogLink={row.catalogLink}
     />
   );
 

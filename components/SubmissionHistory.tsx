@@ -10,6 +10,7 @@ import {
   IconCheck,
   IconChevronRight,
   IconClose,
+  IconArrowUpRight,
   IconDownload,
   IconMessage,
   IconWaveform,
@@ -31,6 +32,8 @@ export type SubmissionItem = {
   createdAt: string;
   /** Accepted, but the composer still has to sign on. */
   needsSignature?: boolean;
+  /** Where the house put it in their catalog, once they share the link. */
+  catalogLink?: string | null;
 };
 
 type Filter = 'all' | 'unsent' | 'review' | 'accepted' | 'closed';
@@ -404,7 +407,7 @@ export default function SubmissionHistory({ items, tracks = [] }: { items: Submi
   );
 }
 
-type Step = { label: string; detail?: string; state: 'done' | 'current' | 'upcoming' | 'stopped' };
+type Step = { label: string; detail?: string; state: 'done' | 'current' | 'upcoming' | 'stopped'; href?: string };
 
 function stepsFor(sub: SubmissionItem): Step[] {
   if (isProject(sub)) {
@@ -453,6 +456,14 @@ function stepsFor(sub: SubmissionItem): Step[] {
         ? { label: 'Sign on', detail: 'Confirm your details and send stems to finish.', state: 'current' }
         : { label: 'Signed on', detail: 'You are on the roster.', state: 'done' },
     );
+    if (!sub.needsSignature) {
+      const house = sub.houseName || 'the house';
+      steps.push(
+        sub.catalogLink
+          ? { label: `In the ${house} catalog`, detail: 'Live and ready to be pitched.', state: 'done', href: sub.catalogLink }
+          : { label: `In the ${house} catalog`, detail: `${house} adds the link once it is up. We email you.`, state: 'current' },
+      );
+    }
   }
   return steps;
 }
@@ -556,6 +567,16 @@ function SubmissionSheet({ sub, onClose }: { sub: SubmissionItem; onClose: () =>
                       {step.label}
                     </p>
                     {step.detail && <p className="mt-0.5 text-[13px] text-[var(--text-muted)] leading-relaxed">{step.detail}</p>}
+                    {step.href && (
+                      <a
+                        href={step.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="mt-1.5 inline-flex items-center gap-1 text-[13px] text-[var(--signal)] hover:underline"
+                      >
+                        Hear it in the catalog <IconArrowUpRight size={12} />
+                      </a>
+                    )}
                   </div>
                 </li>
               );
@@ -595,11 +616,11 @@ function SubmissionSheet({ sub, onClose }: { sub: SubmissionItem; onClose: () =>
             <Link href={`/projects/${sub.briefId}`} className={btn('primary', 'md', 'flex-1')}>
               Open project
             </Link>
-          ) : (
-            <Link href="/briefs" className={btn('primary', 'md', 'flex-1')}>
-              Find the next brief
-            </Link>
-          )}
+          ) : sub.catalogLink ? (
+            <a href={sub.catalogLink} target="_blank" rel="noopener noreferrer" className={btn('primary', 'md', 'flex-1')}>
+              Hear it in the catalog <IconArrowUpRight size={13} />
+            </a>
+          ) : null}
           {sub.delivery !== 'disco' && <DownloadButton query={`submission=${encodeURIComponent(sub.id)}`} name={trackTitle(sub)} variant="button" />}
           {!isProject(sub) && (
             <Link href={`/briefs/${sub.briefId}`} className={btn('secondary', 'md')}>
