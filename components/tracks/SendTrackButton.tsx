@@ -7,7 +7,7 @@ import Modal from '@/components/Modal';
 import { postJson } from '@/lib/upload-client';
 import { btn } from '@/components/ui';
 
-const AGREEMENTS = [
+export const AGREEMENTS = [
   { id: 'original', label: 'Original music, start to finish. Not a cover.' },
   { id: 'human', label: 'Human-made. No AI-generated music, stems, or vocals.' },
 ];

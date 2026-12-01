@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import ClientBriefSubmitModal from '@/components/ClientBriefSubmitModal';
 import { DownloadBriefButton } from '@/components/BriefActions';
 import UploadTrackButton from '@/components/tracks/UploadTrackButton';
+import SendExistingTrack, { type ExistingTrack } from '@/components/tracks/SendExistingTrack';
 import { StatusPill, btn, card, type Tone } from '@/components/ui';
 
 export type BriefPanelProps = {
@@ -21,6 +22,8 @@ export type BriefPanelProps = {
   profile?: { ready: boolean; summary: string; bypass?: boolean };
   currentUserName: string;
   discoUrl: string | null;
+  /** Tracks in My music that could go to this request, best fit first. */
+  myTracks?: ExistingTrack[];
 };
 
 function Fact({ label, value }: { label: string; value?: ReactNode }) {
@@ -126,6 +129,16 @@ export default function BriefPanel(props: BriefPanelProps) {
 
         <div className="mt-5 flex flex-col gap-2">
           <BriefPrimaryAction {...props} />
+          {variant === 'catalog' && signedIn && !closed && (props.myTracks?.length ?? 0) > 0 && (
+            <SendExistingTrack
+              briefId={props.briefId}
+              briefTitle={props.title}
+              houseName={catalog?.name ?? 'the house'}
+              terms={props.catalogTerms ?? []}
+              tracks={props.myTracks!}
+              profileReady={!!props.profile?.ready || !!props.profile?.bypass}
+            />
+          )}
           {variant === 'practice' ? (
             signedIn && (
               <UploadTrackButton

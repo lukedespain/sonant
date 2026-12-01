@@ -291,6 +291,12 @@ export default function SubmissionHistory({ items, tracks = [] }: { items: Submi
   // Alerts and emails link to /dashboard#submission-<id>: open that track.
   useEffect(() => {
     const openFromHash = () => {
+      const trackId = window.location.hash.match(/^#track-(.+)$/)?.[1];
+      if (trackId && tracks.some((t) => t.id === trackId)) {
+        const t = tracks.find((x) => x.id === trackId)!;
+        setOpenTarget({ track: trackId, sub: t.submissionIds.length === 1 ? t.submissionIds[0] : null });
+        return;
+      }
       const id = window.location.hash.match(/^#submission-(.+)$/)?.[1];
       if (!id || !items.some((s) => s.id === id)) return;
       const parent = tracks.find((t) => t.submissionIds.includes(id));
@@ -309,7 +315,7 @@ export default function SubmissionHistory({ items, tracks = [] }: { items: Submi
       <EmptyState
         icon={<IconWaveform size={18} />}
         title="No music here yet"
-        body="Upload a finished track, or write to a catalog request and send it. Every track shows up here with where it went and how it is doing."
+        body="Find a catalog request, write to it, and submit. Every track you send shows up here with where it went and how it is doing."
         action={
           <Link href="/briefs" className={btn('primary', 'md')}>
             See catalog requests

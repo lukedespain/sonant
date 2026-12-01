@@ -252,9 +252,10 @@ export default function UploadTrackButton({
     }
 
     let sendError = '';
+    let submissionId = '';
     if (sending && brief) {
       try {
-        await postJson(`/api/tracks/${trackId}/submit`, { briefId: brief.id });
+        submissionId = (await postJson<{ submissionId?: string }>(`/api/tracks/${trackId}/submit`, { briefId: brief.id })).submissionId ?? '';
       } catch (e) {
         // Saved, but not sent. The track page has a Send button to try again.
         sendError = e instanceof Error ? e.message : 'It did not send.';
@@ -262,7 +263,14 @@ export default function UploadTrackButton({
     }
     setProgress(null);
     setOpen(false);
-    router.push(`/tracks/${trackId}${sendError ? `?sendError=${encodeURIComponent(sendError)}` : ''}`);
+    // Land in My music with the track open, or on its page if it did not send.
+    router.push(
+      sendError
+        ? `/tracks/${trackId}?sendError=${encodeURIComponent(sendError)}`
+        : submissionId
+          ? `/dashboard#submission-${submissionId}`
+          : `/dashboard#track-${trackId}`,
+    );
     router.refresh();
   }
 

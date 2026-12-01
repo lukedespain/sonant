@@ -16,6 +16,8 @@ import MoveToPracticeButton from '@/components/MoveToPracticeButton';
 import HidePracticeButton from '@/components/HidePracticeButton';
 import { NavSection } from '@/components/shell/nav-section';
 import CommunityTracksSection from '@/components/CommunityTracksSection';
+import { loadLibrary } from '@/lib/tracks';
+import { soundMatches } from '@/lib/sound';
 import BriefPanel, { BriefPrimaryAction, type BriefPanelProps } from '@/components/BriefPanel';
 import { composerStatus } from '@/lib/submission-status';
 import { readHandoffs, readRights, validateRights } from '@/lib/handoff';
@@ -166,6 +168,20 @@ export default async function BrowseBriefPage({ params }: PageProps) {
     submissionState = { label: s.label === 'In review' ? 'Submitted · in review' : s.label, tone: s.tone, pulse: s.pulse };
   }
 
+  // Tracks already in My music that could go to this request.
+  const myTracks =
+    user && isFeatured
+      ? (await loadLibrary(admin, user.id))
+          .filter((t) => !t.lockedTo && !t.sent.some((s) => s.briefId === briefRow.id))
+          .map((t) => ({
+            id: t.id,
+            title: t.title,
+            tags: [...t.genres, ...t.moods].slice(0, 4),
+            fit: soundMatches({ genres: t.genres, moods: t.moods }, { genres: (briefRow.genres as string[] | null) ?? [], moods: (briefRow.moods as string[] | null) ?? [] }),
+          }))
+          .sort((a, b) => b.fit.length - a.fit.length)
+      : [];
+
   const panel: BriefPanelProps = {
     briefId: briefRow.id,
     title,
@@ -197,6 +213,7 @@ export default async function BrowseBriefPage({ params }: PageProps) {
     closed,
     currentUserName,
     discoUrl,
+    myTracks,
   };
 
   return (
