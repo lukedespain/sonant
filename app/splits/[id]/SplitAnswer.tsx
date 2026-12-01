@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { PRO_OPTIONS } from '@/lib/handoff';
 import type { WriterStatus } from '@/lib/splits';
 import { StatusPill, btn, card, fieldLabel, inputClass, textareaClass } from '@/components/ui';
@@ -20,6 +21,7 @@ export default function SplitAnswer({
   pro: string;
   ipi: string;
 }) {
+  const router = useRouter();
   const [status, setStatus] = useState(initial);
   const [pro, setPro] = useState(initialPro);
   const [ipi, setIpi] = useState(initialIpi);
@@ -40,6 +42,7 @@ export default function SplitAnswer({
       const data = (await res.json().catch(() => ({}))) as { error?: string; status?: WriterStatus };
       if (!res.ok) throw new Error(data.error ?? 'Could not send. Try again.');
       setStatus(data.status ?? (action === 'confirm' ? 'confirmed' : 'disputed'));
+      router.refresh();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not send. Try again.');
     }
