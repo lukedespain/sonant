@@ -8,9 +8,20 @@ import { btn, inputClass } from '@/components/ui';
 const LINK = /^https?:\/\/\S+$/;
 
 /** Add a stems link to a track in My music, or say it has none. */
-export default function AddStemsDialog({ trackId, trackTitle, onClose }: { trackId: string; trackTitle: string; onClose: () => void }) {
+export default function AddStemsDialog({
+  endpoint,
+  trackTitle,
+  initialUrl = '',
+  onClose,
+}: {
+  /** Where to save: a track in My music, or a track sent straight to a request. */
+  endpoint: string;
+  trackTitle: string;
+  initialUrl?: string;
+  onClose: () => void;
+}) {
   const router = useRouter();
-  const [url, setUrl] = useState('');
+  const [url, setUrl] = useState(initialUrl);
   const [none, setNone] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -20,10 +31,10 @@ export default function AddStemsDialog({ trackId, trackTitle, onClose }: { track
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch(`/api/tracks/${trackId}`, {
+      const res = await fetch(endpoint, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(none ? { noStems: true } : { stemsUrl: url.trim() }),
+        body: JSON.stringify(none ? { noStems: true } : { stemsUrl: url.trim(), noStems: false }),
       });
       const data = (await res.json().catch(() => ({}))) as { error?: string };
       if (!res.ok) throw new Error(data.error ?? 'Could not save that.');
@@ -37,7 +48,7 @@ export default function AddStemsDialog({ trackId, trackTitle, onClose }: { track
 
   return (
     <Modal
-      title="Add stems"
+      title={initialUrl ? 'Change stems' : 'Add stems'}
       subtitle={trackTitle}
       onClose={onClose}
       locked={busy}

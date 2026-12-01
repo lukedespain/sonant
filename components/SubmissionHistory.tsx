@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
-import { EmptyState, StatusPill, btn } from '@/components/ui';
+import { useRouter } from 'next/navigation';
+import { EmptyState, StatusPill, btn, inputClass } from '@/components/ui';
 import BriefArt from '@/components/BriefArt';
 import {
   IconBriefs,
@@ -34,6 +35,9 @@ export type SubmissionItem = {
   needsSignature?: boolean;
   /** Where the house put it in their catalog, once they share the link. */
   catalogLink?: string | null;
+  /** Stems for a track sent straight to a request. */
+  stems?: 'link' | 'none' | 'missing';
+  stemsUrl?: string | null;
 };
 
 type Filter = 'all' | 'unsent' | 'review' | 'accepted' | 'closed';
@@ -45,6 +49,11 @@ import type { LibraryRow } from '@/app/dashboard/DashboardView';
 import AddStemsDialog from '@/components/tracks/AddStemsDialog';
 
 export { composerStatus, isProject };
+
+/** Stems only matter on catalog tracks still in play, uploaded to Sonant. */
+function wantsStems(sub: SubmissionItem) {
+  return sub.delivery !== 'disco' && !isProject(sub) && sub.briefType !== 'community' && sub.status !== 'not_accepted';
+}
 
 function trackTitle(sub: SubmissionItem) {
   if (sub.trackName) return sub.trackName.replace(/\.[^/.]+$/, '');
@@ -87,8 +96,8 @@ type Row = {
   feedback: boolean;
   play: { query: string; name: string; briefId: string; briefName: string } | null;
   open: { kind: 'track'; href: string } | { kind: 'sheet'; id: string };
-  /** A track in My music with no stems link yet. */
-  needsStems: { trackId: string } | null;
+  /** A track with no stems yet: where to save them. */
+  needsStems: { endpoint: string } | null;
 };
 
 function bucketFor(status: string): Row['bucket'] {
@@ -208,7 +217,7 @@ function DownloadButton({ query, name, variant = 'icon' }: { query: string; name
 export default function SubmissionHistory({ items, tracks = [] }: { items: SubmissionItem[]; tracks?: LibraryRow[] }) {
   const [filter, setFilter] = useState<Filter>('all');
   const [openId, setOpenId] = useState<string | null>(null);
-  const [stemsFor, setStemsFor] = useState<{ trackId: string; title: string } | null>(null);
+  const [stemsFor, setStemsFor] = useState<{ endpoint: string; title: string } | null>(null);
 
   // One row per track: tracks in My music carry the versions they were sent as.
   const rows = useMemo<Row[]>(() => {
@@ -235,7 +244,7 @@ export default function SubmissionHistory({ items, tracks = [] }: { items: Submi
         feedback: false,
         play: { query: `track=${encodeURIComponent(t.id)}`, name: t.title, briefId: latest?.briefId ?? '', briefName: latest?.briefTitle ?? 'My music' },
         open: { kind: 'track', href: `/tracks/${t.id}` },
-        needsStems: t.stems === 'missing' ? { trackId: t.id } : null,
+        needsStems: t.stems === 'missing' ? { endpoint: `/api/tracks/${t.id}` } : null,
       };
     });
     const sent: Row[] = items
@@ -252,7 +261,7 @@ export default function SubmissionHistory({ items, tracks = [] }: { items: Submi
         feedback: !!sub.feedback,
         play: sub.delivery === 'disco' ? null : { query: `submission=${encodeURIComponent(sub.id)}`, name: trackTitle(sub), briefId: sub.briefId, briefName: sub.briefCodename },
         open: { kind: 'sheet', id: sub.id },
-        needsStems: null,
+        needsStems: wantsStems(sub) && sub.stems === 'missing' ? { endpoint: `/api/submissions/${sub.id}/details` } : null,
       }));
     return [...library, ...sent].sort((a, b) => b.date.localeCompare(a.date));
   }, [items, tracks]);
@@ -363,7 +372,7 @@ export default function SubmissionHistory({ items, tracks = [] }: { items: Submi
                           onClick={(e) => {
                             e.preventDefault();
                             e.stopPropagation();
-                            setStemsFor({ trackId: row.needsStems!.trackId, title: row.title });
+                            setStemsFor({ endpoint: row.needsStems!.endpoint, title: row.title });
                           }}
                           className="mt-0.5 inline-flex items-center gap-1 h-5 px-2 rounded-full border border-dashed border-[var(--border-card)] text-[11px] text-[var(--text-muted)] hover:text-[var(--signal)] hover:border-[var(--signal)] transition-colors"
                         >
@@ -422,7 +431,7 @@ export default function SubmissionHistory({ items, tracks = [] }: { items: Submi
       </div>
 
       {open && <SubmissionSheet sub={open} onClose={() => setOpenId(null)} />}
-      {stemsFor && <AddStemsDialog trackId={stemsFor.trackId} trackTitle={stemsFor.title} onClose={() => setStemsFor(null)} />}
+      {stemsFor && <AddStemsDialog endpoint={stemsFor.endpoint} trackTitle={stemsFor.title} onClose={() => setStemsFor(null)} />}
     </div>
   );
 }
@@ -488,6 +497,117 @@ function stepsFor(sub: SubmissionItem): Step[] {
   return steps;
 }
 
+/** Title and stems for a track sent straight to a request, editable in place. */
+function TrackDetails({ sub }: { sub: SubmissionItem }) {
+  const router = useRouter();
+  const [editing, setEditing] = useState<'title' | 'stems' | null>(null);
+  const [title, setTitle] = useState(trackTitle(sub));
+  const [stems, setStems] = useState(sub.stemsUrl ?? '');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const showStems = wantsStems(sub);
+
+  async function save(body: Record<string, unknown>) {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/submissions/${sub.id}/details`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) throw new Error(data.error ?? 'Could not save that.');
+      setEditing(null);
+      router.refresh();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not save that.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const label = 'text-[12px] text-[var(--text-dim)]';
+  const actions = (onSave: () => void, canSave: boolean) => (
+    <div className="mt-2 flex gap-2">
+      <button type="button" disabled={busy || !canSave} onClick={onSave} className={btn('primary', 'sm')}>
+        {busy ? 'Saving…' : 'Save'}
+      </button>
+      <button type="button" disabled={busy} onClick={() => setEditing(null)} className={btn('ghost', 'sm')}>
+        Cancel
+      </button>
+    </div>
+  );
+
+  return (
+    <div className="mt-7 rounded-2xl border border-[var(--border-card)] bg-[var(--bg-card)] divide-y divide-[var(--border-base)]">
+      <div className="px-4 py-3">
+        <div className="flex items-center justify-between gap-3">
+          <p className={label}>Title</p>
+          {editing !== 'title' && (
+            <button type="button" onClick={() => setEditing('title')} className="text-[13px] text-[var(--text-muted)] hover:text-[var(--text-primary)]">
+              Edit
+            </button>
+          )}
+        </div>
+        {editing === 'title' ? (
+          <>
+            <input value={title} onChange={(e) => setTitle(e.target.value.slice(0, 120))} autoFocus className={`${inputClass} mt-1.5 w-full`} />
+            <p className="mt-1.5 text-[12px] text-[var(--text-dim)]">This is the file name the house sees and downloads.</p>
+            {actions(() => void save({ title }), !!title.trim())}
+          </>
+        ) : (
+          <p className="mt-0.5 text-[14px] truncate">{trackTitle(sub)}</p>
+        )}
+      </div>
+
+      {showStems && (
+        <div className="px-4 py-3">
+          <div className="flex items-center justify-between gap-3">
+            <p className={label}>
+              Stems{sub.stems === 'missing' && editing !== 'stems' && <span className="ml-2 text-[var(--signal)]">Missing</span>}
+            </p>
+            {editing !== 'stems' && (
+              <button type="button" onClick={() => setEditing('stems')} className="text-[13px] text-[var(--text-muted)] hover:text-[var(--text-primary)]">
+                {sub.stems === 'missing' ? 'Add' : 'Change'}
+              </button>
+            )}
+          </div>
+          {editing === 'stems' ? (
+            <>
+              <input
+                value={stems}
+                onChange={(e) => setStems(e.target.value.slice(0, 500))}
+                placeholder="https:// Google Drive, Dropbox, or WeTransfer folder"
+                autoFocus
+                className={`${inputClass} mt-1.5 w-full`}
+              />
+              <p className="mt-1.5 text-[12px] text-[var(--text-dim)]">Make sure anyone with the link can open it.</p>
+              <div className="flex flex-wrap items-center gap-x-4">
+                {actions(() => void save({ stemsUrl: stems, noStems: false }), /^https?:\/\/\S+$/.test(stems.trim()))}
+                <button type="button" disabled={busy} onClick={() => void save({ noStems: true })} className="mt-2 text-[13px] text-[var(--text-muted)] hover:text-[var(--text-primary)]">
+                  It has no stems
+                </button>
+              </div>
+            </>
+          ) : sub.stems === 'link' && sub.stemsUrl ? (
+            <a href={sub.stemsUrl} target="_blank" rel="noopener noreferrer" className="mt-0.5 block text-[14px] truncate hover:underline underline-offset-4">
+              {sub.stemsUrl.replace(/^https?:\/\//, '')}
+            </a>
+          ) : sub.stems === 'none' ? (
+            <p className="mt-0.5 text-[14px] text-[var(--text-muted)]">No stems. The full mix is all there is.</p>
+          ) : (
+            <p className="mt-0.5 text-[14px] text-[var(--text-muted)]">
+              {sub.status === 'accepted' ? 'The house needs these to use the track.' : 'Houses ask for stems when they accept a track.'}
+            </p>
+          )}
+        </div>
+      )}
+      {error && <p className="px-4 py-2.5 text-[13px] text-[var(--signal)]">{error}</p>}
+    </div>
+  );
+}
+
 function SubmissionSheet({ sub, onClose }: { sub: SubmissionItem; onClose: () => void }) {
   const status = composerStatus(sub);
   const steps = stepsFor(sub);
@@ -549,6 +669,8 @@ function SubmissionSheet({ sub, onClose }: { sub: SubmissionItem; onClose: () =>
               <p className="mt-0.5 text-[12px] text-[var(--text-dim)]">{kindLabel(sub)}</p>
             </div>
           </div>
+
+          {sub.delivery !== 'disco' && <TrackDetails sub={sub} />}
 
           <ol className="mt-9 relative">
             {steps.map((step, i) => {

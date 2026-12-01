@@ -19,6 +19,7 @@ import { loadCatalogueBriefs } from '@/lib/tc-briefs';
 import { soundMatches } from '@/lib/sound';
 import type { LibraryRow } from './DashboardView';
 import { submissionFileName } from '@/lib/submission-files';
+import { readSubmissionStemsMany, stemsFor, stemsState } from '@/lib/submission-stems';
 import { readCatalogLinks } from '@/lib/catalog-links';
 import DashboardView from './DashboardView';
 import { GENRE_OPTIONS, MOOD_OPTIONS, mergeOptions, readSound } from '@/lib/sound';
@@ -79,7 +80,11 @@ export default async function DashboardPage({
   );
 
   const handoffs = readHandoffs(user.app_metadata);
-  const catalogLinks = await readCatalogLinks(admin, rows.filter((s) => s.status === 'accepted').map((s) => s.id as string));
+  const [catalogLinks, savedStems] = await Promise.all([
+    readCatalogLinks(admin, rows.filter((s) => s.status === 'accepted').map((s) => s.id as string)),
+    readSubmissionStemsMany(admin, rows.map((s) => s.id as string)),
+  ]);
+  const stemsOf = (id: string) => stemsFor(handoffs[id], savedStems[id]);
   const submissions: SubmissionItem[] = rows.map((s) => ({
     id: s.id as string,
     briefId: s.brief_id as string,
@@ -95,6 +100,8 @@ export default async function DashboardPage({
     feedback: s.feedback as string | null,
     createdAt: s.created_at as string,
     catalogLink: catalogLinks[s.id as string]?.url ?? null,
+    stems: stemsState(stemsOf(s.id as string)),
+    stemsUrl: stemsOf(s.id as string).stemsUrl ?? null,
   }));
 
   // Tracks in My music. Loaded first so an offer can reuse a track's stems link.
@@ -116,8 +123,8 @@ export default async function DashboardPage({
         catalogDeal: `${partner.exclusive ? 'Exclusive' : 'Non-exclusive'} · ${partner.split}`,
         terms: partner.terms,
         humanMadeOnly: partner.humanMadeOnly,
-        stemsUrl: stemsBySubmission.get(s.id),
-        noStems: noStemsBySubmission.has(s.id),
+        stemsUrl: stemsBySubmission.get(s.id) ?? savedStems[s.id]?.stemsUrl,
+        noStems: noStemsBySubmission.has(s.id) || savedStems[s.id]?.noStems === true,
       };
     });
 

@@ -18,6 +18,7 @@ async function patch(trackId: string, body: Record<string, unknown>) {
 /** The brief a track was written to, and whether Sonant may pitch it. */
 export default function TrackOptions({
   trackId,
+  title: initialTitle,
   scout: initialScout,
   writtenTo,
   stemsUrl,
@@ -25,6 +26,7 @@ export default function TrackOptions({
   locked,
 }: {
   trackId: string;
+  title: string;
   scout: boolean;
   writtenTo: { id: string; title: string } | null;
   stemsUrl: string;
@@ -37,6 +39,8 @@ export default function TrackOptions({
   const [link, setLink] = useState('');
   const [stems, setStems] = useState(stemsUrl);
   const [editingStems, setEditingStems] = useState(false);
+  const [title, setTitle] = useState(initialTitle);
+  const [editingTitle, setEditingTitle] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -56,6 +60,33 @@ export default function TrackOptions({
 
   return (
     <div className={`${card} mt-8 divide-y divide-[var(--border-base)]`}>
+      <div className="px-4 md:px-5 py-4 flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
+        <div className="min-w-0 flex-1">
+          <p className="text-[13px] text-[var(--text-dim)]">Title</p>
+          {editingTitle ? (
+            <input value={title} onChange={(e) => setTitle(e.target.value.slice(0, 120))} autoFocus className={`${inputClass} mt-1.5 sm:w-80`} />
+          ) : (
+            <p className="text-[14px] font-medium truncate">{initialTitle}</p>
+          )}
+        </div>
+        <div className="flex gap-2 shrink-0">
+          {editingTitle ? (
+            <>
+              <button type="button" disabled={busy || !title.trim()} onClick={() => run({ title }, () => setEditingTitle(false))} className={btn('primary', 'sm')}>
+                Save
+              </button>
+              <button type="button" onClick={() => setEditingTitle(false)} className={btn('ghost', 'sm')}>
+                Cancel
+              </button>
+            </>
+          ) : (
+            <button type="button" onClick={() => setEditingTitle(true)} className={btn('secondary', 'sm')}>
+              Edit
+            </button>
+          )}
+        </div>
+      </div>
+
       <div className="px-4 md:px-5 py-4 flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
         <div className="min-w-0">
           <p className="text-[13px] text-[var(--text-dim)]">Written to</p>
