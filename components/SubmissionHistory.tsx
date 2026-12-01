@@ -128,16 +128,22 @@ function PlayButton({ play, size = 40 }: { play: NonNullable<Row['play']>; size?
       onClick={(e) => void toggle(e)}
       aria-label={on ? `Pause ${play.name}` : `Play ${play.name}`}
       title={error ?? undefined}
-      className={`absolute inset-0 flex items-center justify-center rounded-lg transition-colors ${
-        on ? 'bg-black/45 text-white' : 'bg-black/0 text-white/0 hover:bg-black/45 hover:text-white focus-visible:bg-black/45 focus-visible:text-white'
-      } ${error ? 'bg-black/45 text-white/50' : ''}`}
+      className="group/play absolute inset-0 flex items-center justify-center rounded-lg"
       style={{ width: size, height: size }}
     >
-      {loading ? (
-        <span className="w-3.5 h-3.5 rounded-full border-2 border-white border-t-transparent animate-spin" />
-      ) : (
-        <PlayPauseIcon playing={on} size={11} />
-      )}
+      {/* Always visible, so it reads as a play button at a glance. */}
+      <span
+        className={`flex items-center justify-center rounded-full shadow-[0_2px_8px_rgba(0,0,0,0.45)] transition-transform group-hover/play:scale-110 ${
+          on ? 'bg-[var(--signal)] text-[#0A0A0A]' : error ? 'bg-black/60 text-white/50' : 'bg-black/60 text-white group-hover/play:bg-[var(--accent)] group-hover/play:text-[#0A0A0A]'
+        }`}
+        style={{ width: Math.round(size * 0.6), height: Math.round(size * 0.6) }}
+      >
+        {loading ? (
+          <span className="w-3 h-3 rounded-full border-2 border-current border-t-transparent animate-spin" />
+        ) : (
+          <PlayPauseIcon playing={on} size={size > 48 ? 13 : 10} />
+        )}
+      </span>
     </button>
   );
 }
