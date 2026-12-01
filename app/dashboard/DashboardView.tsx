@@ -25,7 +25,10 @@ export type LibraryRow = {
   fits: number;
   sentCount: number;
   lockedTo: string | null;
-  latest: { house: string; status: string } | null;
+  latest: { house: string; status: string; briefId: string; briefTitle: string; at: string } | null;
+  createdAt: string;
+  /** Versions this track was sent as, so they show once, under the track. */
+  submissionIds: string[];
 };
 type Tab = 'submissions' | 'profile';
 
@@ -357,50 +360,12 @@ export default function DashboardView({
         </section>
       )}
 
-      <section className="mb-12">
+      <section id="submissions" className="scroll-mt-24">
         <div className="flex items-baseline justify-between gap-4 mb-3">
           <h2 className="text-[17px] font-semibold tracking-[-0.02em]">Your tracks</h2>
-          <span className="text-[13px] text-[var(--text-dim)]">Upload once, send to any request it fits.</span>
+          <span className="hidden sm:block text-[13px] text-[var(--text-dim)]">Everything you uploaded or sent, and where it stands.</span>
         </div>
-        {tracks.length === 0 ? (
-          <div className={`${card} px-5 py-6 flex flex-col sm:flex-row sm:items-center gap-4 justify-between`}>
-            <p className="text-[14px] text-[var(--text-muted)] max-w-md">
-              Have a finished track? Upload it here with a few tags, and we show you which catalog requests it fits.
-            </p>
-            <UploadTrackButton className={btn('secondary', 'sm', 'shrink-0')} />
-          </div>
-        ) : (
-          <ul className={`${card} divide-y divide-[var(--border-base)] overflow-hidden`}>
-            {tracks.map((t) => (
-              <li key={t.id}>
-                <Link href={`/tracks/${t.id}`} className="row-hover flex items-center gap-4 px-4 md:px-5 py-3.5">
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-[14px] font-medium truncate">{t.title}</span>
-                    <span className="block text-[12px] text-[var(--text-dim)] truncate">
-                      {[t.tags.join(', '), t.latest ? `Last sent to ${t.latest.house}` : 'Not sent yet'].filter(Boolean).join(' · ')}
-                    </span>
-                  </span>
-                  {t.lockedTo ? (
-                    <StatusPill tone="positive">Exclusive to {t.lockedTo}</StatusPill>
-                  ) : t.fits > 0 ? (
-                    <StatusPill tone="signal" dot={false}>
-                      Fits {t.fits} {t.fits === 1 ? 'request' : 'requests'}
-                    </StatusPill>
-                  ) : (
-                    <StatusPill tone="muted" dot={false}>
-                      No matches yet
-                    </StatusPill>
-                  )}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      <section id="submissions" className="scroll-mt-24">
-        <h2 className="text-[17px] font-semibold tracking-[-0.02em] mb-3">Sent</h2>
-        <SubmissionHistory items={submissions} />
+        <SubmissionHistory items={submissions} tracks={tracks} />
       </section>
 
       <section className="mt-12">

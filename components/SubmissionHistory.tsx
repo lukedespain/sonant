@@ -32,59 +32,172 @@ export type SubmissionItem = {
   needsSignature?: boolean;
 };
 
-type Filter = 'all' | 'review' | 'accepted' | 'closed';
-
-const REVIEW = new Set(['received', 'pending', 'in_review', 'feedback_ready', 'sent_to_catalog']);
+type Filter = 'all' | 'unsent' | 'review' | 'accepted' | 'closed';
 
 import { composerStatus, isProject } from '@/lib/submission-status';
+import { useAudioPlayer } from '@/contexts/AudioPlayerContext';
+import PlayPauseIcon from '@/components/PlayPauseIcon';
+import type { LibraryRow } from '@/app/dashboard/DashboardView';
 
 export { composerStatus, isProject };
 
 function trackTitle(sub: SubmissionItem) {
   if (sub.trackName) return sub.trackName.replace(/\.[^/.]+$/, '');
-  if (sub.delivery === 'disco') return 'Delivered via Disco';
+  if (sub.delivery === 'disco') return 'Delivered via DISCO';
   return 'Untitled track';
 }
 
+// UTC, so the server and the browser print the same date.
 function shortDate(iso: string) {
-  return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 }
 
-
-function Artwork({ sub, size = 40 }: { sub: SubmissionItem; size?: number }) {
+function Artwork({ seed, text, size = 40 }: { seed: string; text?: string; size?: number }) {
   return (
     <span
       className="relative shrink-0 rounded-lg overflow-hidden bg-[var(--bg-elevated)] border border-[var(--border-card)] flex items-center justify-center text-[var(--text-dim)]"
       style={{ width: size, height: size }}
     >
-      <BriefArt seed={sub.briefId} text={sub.briefArtText} size="sm" />
+      <BriefArt seed={seed} text={text} size="sm" />
     </span>
   );
 }
 
-export default function SubmissionHistory({ items }: { items: SubmissionItem[] }) {
+/** Where a version went, in words: the house and what kind of brief. */
+function kindLabel(sub: { briefType?: string; houseName?: string }) {
+  if (isProject(sub)) return sub.houseName && sub.houseName !== 'Sonant' ? `${sub.houseName} · Client project` : 'Client project';
+  if (sub.briefType === 'community') return 'Practice brief';
+  return sub.houseName ? `${sub.houseName} · Catalog request` : 'Catalog request';
+}
+
+type Row = {
+  key: string;
+  title: string;
+  artSeed: string;
+  artText?: string;
+  where: { title: string; sub: string } | null;
+  date: string;
+  status: { label: string; tone: React.ComponentProps<typeof StatusPill>['tone']; pulse?: boolean };
+  bucket: Exclude<Filter, 'all'>;
+  feedback: boolean;
+  play: { query: string; name: string; briefId: string; briefName: string } | null;
+  open: { kind: 'track'; href: string } | { kind: 'sheet'; id: string };
+};
+
+function bucketFor(status: string): Row['bucket'] {
+  if (status === 'accepted') return 'accepted';
+  if (status === 'not_accepted') return 'closed';
+  return 'review';
+}
+
+/** A track's play button. Fetches a fresh link, then plays in the player bar. */
+function PlayButton({ play, size = 40 }: { play: NonNullable<Row['play']>; size?: number }) {
+  const { track, isPlaying, play: start, pause } = useAudioPlayer();
+  const [url, setUrl] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const on = !!url && track?.url === url && isPlaying;
+
+  async function toggle(e: React.MouseEvent) {
+    e.preventDefault();
+    e.stopPropagation();
+    if (on) return pause();
+    let next = url;
+    if (!next) {
+      setLoading(true);
+      setError(null);
+      try {
+        const res = await fetch(`/api/tracks/play?${play.query}`);
+        const json = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
+        if (!res.ok || !json.url) throw new Error(json.error ?? 'Could not load the track.');
+        next = json.url;
+        setUrl(next);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Could not load the track.');
+        return;
+      } finally {
+        setLoading(false);
+      }
+    }
+    start({ url: next, fileName: play.name, briefId: play.briefId, briefName: play.briefName });
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={(e) => void toggle(e)}
+      aria-label={on ? `Pause ${play.name}` : `Play ${play.name}`}
+      title={error ?? undefined}
+      className={`absolute inset-0 flex items-center justify-center rounded-lg transition-colors ${
+        on ? 'bg-black/45 text-white' : 'bg-black/0 text-white/0 hover:bg-black/45 hover:text-white focus-visible:bg-black/45 focus-visible:text-white'
+      } ${error ? 'bg-black/45 text-white/50' : ''}`}
+      style={{ width: size, height: size }}
+    >
+      {loading ? (
+        <span className="w-3.5 h-3.5 rounded-full border-2 border-white border-t-transparent animate-spin" />
+      ) : (
+        <PlayPauseIcon playing={on} size={11} />
+      )}
+    </button>
+  );
+}
+
+export default function SubmissionHistory({ items, tracks = [] }: { items: SubmissionItem[]; tracks?: LibraryRow[] }) {
   const [filter, setFilter] = useState<Filter>('all');
   const [openId, setOpenId] = useState<string | null>(null);
 
-  const counts = useMemo(
-    () => ({
-      all: items.length,
-      review: items.filter((s) => REVIEW.has(s.status)).length,
-      accepted: items.filter((s) => s.status === 'accepted').length,
-      closed: items.filter((s) => s.status === 'not_accepted').length,
-    }),
-    [items],
-  );
+  // One row per track: tracks in My music carry the versions they were sent as.
+  const rows = useMemo<Row[]>(() => {
+    const underTrack = new Set(tracks.flatMap((t) => t.submissionIds));
+    const library: Row[] = tracks.map((t) => {
+      const latest = t.latest;
+      const st = t.lockedTo
+        ? { label: `Exclusive to ${t.lockedTo}`, tone: 'positive' as const }
+        : latest
+          ? composerStatus({ status: latest.status, briefType: 'catalog' })
+          : t.fits > 0
+            ? { label: `Fits ${t.fits} ${t.fits === 1 ? 'request' : 'requests'}`, tone: 'signal' as const }
+            : { label: 'Not sent yet', tone: 'muted' as const };
+      return {
+        key: `t-${t.id}`,
+        title: t.title,
+        artSeed: latest?.briefId ?? t.id,
+        where: latest
+          ? { title: latest.briefTitle, sub: `${latest.house} · Catalog request${t.sentCount > 1 ? ` · sent to ${t.sentCount}` : ''}` }
+          : { title: 'In My music', sub: t.tags.join(', ') || 'Not sent yet' },
+        date: latest?.at ?? t.createdAt,
+        status: st,
+        bucket: latest ? bucketFor(latest.status) : 'unsent',
+        feedback: false,
+        play: { query: `track=${encodeURIComponent(t.id)}`, name: t.title, briefId: latest?.briefId ?? '', briefName: latest?.briefTitle ?? 'My music' },
+        open: { kind: 'track', href: `/tracks/${t.id}` },
+      };
+    });
+    const sent: Row[] = items
+      .filter((sub) => !underTrack.has(sub.id))
+      .map((sub) => ({
+        key: `s-${sub.id}`,
+        title: trackTitle(sub),
+        artSeed: sub.briefId,
+        artText: sub.briefArtText,
+        where: { title: sub.briefCodename, sub: kindLabel(sub) },
+        date: sub.createdAt,
+        status: composerStatus(sub),
+        bucket: bucketFor(sub.status),
+        feedback: !!sub.feedback,
+        play: sub.delivery === 'disco' ? null : { query: `submission=${encodeURIComponent(sub.id)}`, name: trackTitle(sub), briefId: sub.briefId, briefName: sub.briefCodename },
+        open: { kind: 'sheet', id: sub.id },
+      }));
+    return [...library, ...sent].sort((a, b) => b.date.localeCompare(a.date));
+  }, [items, tracks]);
 
-  const visible = items.filter((s) =>
-    filter === 'all'
-      ? true
-      : filter === 'review'
-        ? REVIEW.has(s.status)
-        : filter === 'accepted'
-          ? s.status === 'accepted'
-          : s.status === 'not_accepted',
-  );
+  const counts = useMemo(() => {
+    const c: Record<Filter, number> = { all: rows.length, unsent: 0, review: 0, accepted: 0, closed: 0 };
+    for (const r of rows) c[r.bucket] += 1;
+    return c;
+  }, [rows]);
+
+  const visible = filter === 'all' ? rows : rows.filter((r) => r.bucket === filter);
   const open = items.find((s) => s.id === openId) ?? null;
 
   // Alerts and emails link to /dashboard#submission-<id>: open that track.
@@ -101,12 +214,12 @@ export default function SubmissionHistory({ items }: { items: SubmissionItem[] }
     };
   }, [items]);
 
-  if (items.length === 0) {
+  if (rows.length === 0) {
     return (
       <EmptyState
         icon={<IconWaveform size={18} />}
         title="No music here yet"
-        body="Write to a catalog request and submit your track. It shows up here with where it went and how it is doing."
+        body="Upload a finished track, or write to a catalog request and send it. Every track shows up here with where it went and how it is doing."
         action={
           <Link href="/briefs" className={btn('primary', 'md')}>
             See catalog requests
@@ -118,6 +231,7 @@ export default function SubmissionHistory({ items }: { items: SubmissionItem[] }
 
   const FILTERS: { id: Filter; label: string }[] = [
     { id: 'all', label: 'All' },
+    { id: 'unsent', label: 'Not sent' },
     { id: 'review', label: 'In review' },
     { id: 'accepted', label: 'Accepted' },
     { id: 'closed', label: 'Not selected' },
@@ -126,7 +240,7 @@ export default function SubmissionHistory({ items }: { items: SubmissionItem[] }
   return (
     <div>
       <div className="flex items-center gap-1 mb-4 overflow-x-auto [scrollbar-width:none] -mx-1 px-1" role="tablist">
-        {FILTERS.map((f) => {
+        {FILTERS.filter((f) => f.id === 'all' || counts[f.id] > 0 || f.id === 'review' || f.id === 'accepted').map((f) => {
           const active = filter === f.id;
           return (
             <button
@@ -151,10 +265,10 @@ export default function SubmissionHistory({ items }: { items: SubmissionItem[] }
       </div>
 
       <div className="rounded-2xl border border-[var(--border-card)] bg-[var(--bg-card)] overflow-hidden">
-        <div className="hidden md:grid grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_120px_150px_24px] gap-4 px-5 h-10 items-center border-b border-[var(--border-base)] text-[12px] text-[var(--text-dim)]">
+        <div className="hidden md:grid grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_120px_170px_24px] gap-4 px-5 h-10 items-center border-b border-[var(--border-base)] text-[12px] text-[var(--text-dim)]">
           <span>Track</span>
-          <span>Sent to</span>
-          <span>Submitted</span>
+          <span>Where</span>
+          <span>Date</span>
           <span>Status</span>
           <span />
         </div>
@@ -163,47 +277,61 @@ export default function SubmissionHistory({ items }: { items: SubmissionItem[] }
           <p className="px-5 py-10 text-center text-[14px] text-[var(--text-muted)]">Nothing here yet.</p>
         ) : (
           <ul className="divide-y divide-[var(--border-base)]">
-            {visible.map((sub) => {
-              const status = composerStatus(sub);
-              return (
-                <li key={sub.id} id={`submission-${sub.id}`} className="scroll-mt-28">
-                  <button
-                    type="button"
-                    onClick={() => setOpenId(sub.id)}
-                    className="row-hover w-full text-left px-4 md:px-5 py-3.5 grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_120px_150px_24px] gap-x-4 gap-y-1 items-center"
-                  >
-                    <span className="flex items-center gap-3 min-w-0">
-                      <Artwork sub={sub} />
-                      <span className="min-w-0">
-                        <span className="block text-[14px] font-medium truncate">{trackTitle(sub)}</span>
-                        <span className="block md:hidden text-[12px] text-[var(--text-dim)] truncate">
-                          {sub.briefCodename} · {shortDate(sub.createdAt)}
+            {visible.map((row) => {
+              const body = (
+                <>
+                  <span className="flex items-center gap-3 min-w-0">
+                    <span className="relative shrink-0">
+                      <Artwork seed={row.artSeed} text={row.artText} />
+                      {row.play && <PlayButton play={row.play} />}
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block text-[14px] font-medium truncate">{row.title}</span>
+                      <span className="block md:hidden text-[12px] text-[var(--text-dim)] truncate">
+                        {row.where ? `${row.where.title} · ` : ''}
+                        {shortDate(row.date)}
+                      </span>
+                      {row.feedback && (
+                        <span className="hidden md:inline-flex items-center gap-1 text-[12px] text-[var(--text-dim)]">
+                          <IconMessage size={12} /> Notes
                         </span>
-                        {sub.feedback && (
-                          <span className="hidden md:inline-flex items-center gap-1 text-[12px] text-[var(--text-dim)]">
-                            <IconMessage size={12} /> Feedback
-                          </span>
-                        )}
-                      </span>
+                      )}
                     </span>
-                    <span className="hidden md:block min-w-0">
-                      <span className="block text-[14px] text-[var(--text-secondary)] truncate">{sub.briefCodename}</span>
-                      <span className="block text-[12px] text-[var(--text-dim)] truncate">
-                        {isProject(sub) ? 'Client project' : sub.houseName ? `${sub.houseName} · Catalog request` : 'Catalog request'}
-                      </span>
-                    </span>
-                    <span className="hidden md:block text-[13px] text-[var(--text-muted)] tabular-nums">
-                      {shortDate(sub.createdAt)}
-                    </span>
-                    <span className="justify-self-end md:justify-self-start">
-                      <StatusPill tone={status.tone} pulse={status.pulse}>
-                        {status.label}
-                      </StatusPill>
-                    </span>
-                    <span className="hidden md:flex justify-end text-[var(--text-dimmer)]">
-                      <IconChevronRight size={14} />
-                    </span>
-                  </button>
+                  </span>
+                  <span className="hidden md:block min-w-0">
+                    <span className="block text-[14px] text-[var(--text-secondary)] truncate">{row.where?.title}</span>
+                    <span className="block text-[12px] text-[var(--text-dim)] truncate">{row.where?.sub}</span>
+                  </span>
+                  <span className="hidden md:block text-[13px] text-[var(--text-muted)] tabular-nums">{shortDate(row.date)}</span>
+                  <span className="justify-self-end md:justify-self-start">
+                    <StatusPill tone={row.status.tone} pulse={row.status.pulse}>
+                      {row.status.label}
+                    </StatusPill>
+                  </span>
+                  <span className="hidden md:flex justify-end text-[var(--text-dimmer)]">
+                    <IconChevronRight size={14} />
+                  </span>
+                </>
+              );
+              const cls =
+                'row-hover w-full text-left px-4 md:px-5 py-3.5 grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_120px_170px_24px] gap-x-4 gap-y-1 items-center';
+              return (
+                <li key={row.key} id={row.open.kind === 'sheet' ? `submission-${row.open.id}` : undefined} className="scroll-mt-28">
+                  {row.open.kind === 'track' ? (
+                    <Link href={row.open.href} className={cls}>
+                      {body}
+                    </Link>
+                  ) : (
+                    <div
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => setOpenId((row.open as { id: string }).id)}
+                      onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setOpenId((row.open as { id: string }).id)}
+                      className={`${cls} cursor-pointer`}
+                    >
+                      {body}
+                    </div>
+                  )}
                 </li>
               );
             })}
@@ -312,7 +440,12 @@ function SubmissionSheet({ sub, onClose }: { sub: SubmissionItem; onClose: () =>
 
         <div className="flex-1 overflow-y-auto app-scroll px-6 py-7">
           <div className="flex items-start gap-4">
-            <Artwork sub={sub} size={56} />
+            <span className="relative shrink-0">
+              <Artwork seed={sub.briefId} text={sub.briefArtText} size={56} />
+              {sub.delivery !== 'disco' && (
+                <PlayButton play={{ query: `submission=${encodeURIComponent(sub.id)}`, name: trackTitle(sub), briefId: sub.briefId, briefName: sub.briefCodename }} size={56} />
+              )}
+            </span>
             <div className="min-w-0">
               <h2 className="text-[20px] font-semibold tracking-[-0.02em] leading-snug break-words">{trackTitle(sub)}</h2>
               <Link
@@ -322,6 +455,7 @@ function SubmissionSheet({ sub, onClose }: { sub: SubmissionItem; onClose: () =>
                 <IconBriefs size={13} />
                 {sub.briefCodename}
               </Link>
+              <p className="mt-0.5 text-[12px] text-[var(--text-dim)]">{kindLabel(sub)}</p>
             </div>
           </div>
 
