@@ -14,7 +14,7 @@ import type { SubmissionItem } from '@/components/SubmissionHistory';
 import { readHandoffs, readRights } from '@/lib/handoff';
 import { catalogPartnerById } from '@/lib/partners';
 import { houseForBrief } from '@/lib/houses';
-import { loadLibrary } from '@/lib/tracks';
+import { loadLibrary, openSendsBesides } from '@/lib/tracks';
 import { loadCatalogueBriefs } from '@/lib/tc-briefs';
 import { soundMatches } from '@/lib/sound';
 import type { LibraryRow } from './DashboardView';
@@ -154,6 +154,7 @@ export default async function DashboardPage({
         stemsUrl: stemsBySubmission.get(s.id) ?? savedDetails[s.id]?.stemsUrl,
         noStems: noStemsBySubmission.has(s.id) || savedDetails[s.id]?.noStems === true,
         collaborators,
+        withdraws: partner.exclusive ? openSendsBesides(library, s.id).map(({ briefTitle, houseName }) => ({ briefTitle, houseName })) : [],
       };
     });
 

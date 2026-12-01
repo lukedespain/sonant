@@ -453,6 +453,9 @@ export async function recordDecision(input: {
     .eq('id', submissionId)
     .maybeSingle();
   const wasSent = before?.status === 'sent_to_catalog';
+  if (before?.status === 'withdrawn') {
+    return { error: 'The composer signed this track to another house on exclusive terms, so it was withdrawn.' };
+  }
 
   const { data: submission, error: updateError } = await admin
     .from('submissions')

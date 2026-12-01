@@ -284,6 +284,42 @@ export async function sendLibraryTrack(
   return { submissionId, track, briefTitle: c.projectTitle || c.codename || 'a request' };
 }
 
+/** Statuses a send can still change from: the house has not decided yet. */
+const OPEN_STATUSES = ['received', 'pending', 'in_review', 'sent_to_catalog', 'feedback_ready'];
+
+export type OtherSend = { submissionId: string; briefTitle: string; houseName: string };
+
+/** The track a submission was sent from, and its other sends still waiting on a house. */
+export function openSendsBesides(views: TrackView[], submissionId: string): OtherSend[] {
+  const track = views.find((t) => t.sent.some((s) => s.submissionId === submissionId));
+  if (!track) return [];
+  return track.sentTo
+    .filter((s) => s.submissionId !== submissionId && OPEN_STATUSES.includes(s.status))
+    .map((s) => ({ submissionId: s.submissionId, briefTitle: s.briefTitle, houseName: s.houseName }));
+}
+
+/**
+ * Once a composer signs a track over exclusively, its other sends cannot be
+ * accepted anywhere else, so they come out of those houses' queues.
+ */
+export async function withdrawOtherSends(admin: AdminClient, userId: string, submissionId: string): Promise<OtherSend[]> {
+  const others = openSendsBesides(await loadLibrary(admin, userId), submissionId);
+  if (!others.length) return [];
+  const { data, error } = await admin
+    .from('submissions')
+    .update({ status: 'withdrawn' })
+    .in('id', others.map((o) => o.submissionId))
+    .eq('user_id', userId)
+    .in('status', OPEN_STATUSES)
+    .select('id');
+  if (error) {
+    console.error('Withdrawing other sends failed', error);
+    return [];
+  }
+  const done = new Set(((data ?? []) as { id: string }[]).map((r) => r.id));
+  return others.filter((o) => done.has(o.submissionId));
+}
+
 export type ScoutTrack = TrackView & { userId: string; composerName: string; composerEmail: string };
 
 /** Everyone who has at least one track in My music. */

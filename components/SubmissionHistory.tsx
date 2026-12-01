@@ -114,7 +114,7 @@ type OpenTarget = { track: string | null; sub: string | null };
 
 function bucketFor(status: string): Row['bucket'] {
   if (status === 'accepted') return 'accepted';
-  if (status === 'not_accepted') return 'closed';
+  if (status === 'not_accepted' || status === 'withdrawn') return 'closed';
   return 'review';
 }
 

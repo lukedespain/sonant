@@ -23,6 +23,7 @@ export function composerStatus(
       : { label: 'Accepted', tone: 'positive' };
   }
   if (sub.status === 'not_accepted') return { label: 'Not selected', tone: 'muted' };
+  if (sub.status === 'withdrawn') return { label: 'Withdrawn', tone: 'muted' };
   if (sub.status === 'sent_to_catalog') return { label: 'Shortlisted', tone: 'info' };
   if (sub.status === 'feedback_ready') return { label: 'Feedback ready', tone: 'info' };
   return { label: 'In review', tone: 'warning' };

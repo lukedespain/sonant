@@ -82,7 +82,8 @@ export default async function SubmissionsTab({
         .select('id, brief_id, user_id, status, feedback, created_at')
         .order('created_at', { ascending: false })
     : null;
-  const rows = ((full.error ? fallback?.data : full.data) ?? []) as SubmissionRow[];
+  // A track withdrawn after the composer signed it to an exclusive house is no longer this house's to review.
+  const rows = (((full.error ? fallback?.data : full.data) ?? []) as SubmissionRow[]).filter((r) => r.status !== 'withdrawn');
   const userIds = [...new Set(rows.map((s) => s.user_id))];
   const briefIds = [...new Set(rows.map((s) => s.brief_id))];
 

@@ -38,6 +38,7 @@ export async function loadHouseProgress(admin: AdminClient, house: House): Promi
     const { data } = await admin.from('submissions').select('id, status').in('brief_id', ids);
     const rows = (data ?? []) as { id: string; status: string | null }[];
     for (const row of rows) {
+      if (row.status === 'withdrawn') continue;
       if (WAITING.includes(row.status ?? 'received')) waiting += 1;
       else reviewed += 1;
     }

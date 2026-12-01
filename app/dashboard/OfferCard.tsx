@@ -22,6 +22,8 @@ export type Offer = {
   noStems?: boolean;
   /** Co-writers this composer listed before, to add again in one click. */
   collaborators?: SavedCollaborator[];
+  /** Other requests this track is waiting on. Exclusive terms take it out of them. */
+  withdraws?: { briefTitle: string; houseName: string }[];
 };
 
 type Cowriter = { name: string; email: string; share: string; pro: string; ipi: string };
@@ -135,6 +137,13 @@ function Step({ n, title, done, children }: { n: number; title: string; done: bo
   );
 }
 
+/** "Brief A (House)", "Brief A (House) and Brief B (House)", or "3 other requests". */
+function sendList(list: { briefTitle: string; houseName: string }[]) {
+  const named = list.map((w) => `${w.briefTitle} (${w.houseName})`);
+  if (named.length > 3) return `${named.length} other requests`;
+  return named.length === 1 ? named[0] : `${named.slice(0, -1).join(', ')} and ${named[named.length - 1]}`;
+}
+
 const check = 'mt-0.5 w-4 h-4 shrink-0 accent-[var(--signal)]';
 
 export default function OfferCard({
@@ -161,6 +170,7 @@ export default function OfferCard({
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
+  const [withdrawn, setWithdrawn] = useState<{ briefTitle: string; houseName: string }[]>([]);
   const [expanded, setExpanded] = useState(false);
 
   // The submission sheet's "Sign on to finish" button opens this card.
@@ -196,13 +206,14 @@ export default function OfferCard({
         humanMade,
       }),
     });
-    const json = (await res.json().catch(() => ({}))) as { error?: string };
+    const json = (await res.json().catch(() => ({}))) as { error?: string; withdrawn?: { briefTitle: string; houseName: string }[] };
     setSending(false);
     if (!res.ok) {
       setError(json.error ?? 'Could not send. Try again.');
       return;
     }
     onRightsSaved(rights);
+    setWithdrawn(json.withdrawn ?? []);
     setDone(true);
     router.refresh();
   }
@@ -214,6 +225,11 @@ export default function OfferCard({
         <p className="mt-4 text-[15px] text-[var(--text-secondary)] leading-relaxed max-w-xl">
           You are in. We have {trackLabel} and your stems, and it is going into the {offer.catalogName} catalog now. Keep writing.
         </p>
+        {withdrawn.length > 0 && (
+          <p className="mt-2 text-[14px] text-[var(--text-muted)] leading-relaxed max-w-xl">
+            It is exclusive now, so we withdrew it from {sendList(withdrawn)}.
+          </p>
+        )}
         {cowriters.length > 0 && (
           <p className="mt-2 text-[14px] text-[var(--text-muted)] leading-relaxed max-w-xl">
             We emailed {cowriters.length === 1 ? cowriters[0].name : `your ${cowriters.length} co-writers`} to confirm {cowriters.length === 1 ? 'their' : 'each'} share.
@@ -284,6 +300,11 @@ export default function OfferCard({
             <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className={check} />
             <span>I agree to {offer.catalogName}&apos;s terms for this track.</span>
           </label>
+          {offer.withdraws && offer.withdraws.length > 0 && (
+            <p className="mt-3 rounded-xl border border-[var(--border-card)] bg-[var(--bg-base)] px-4 py-3 text-[13px] text-[var(--text-secondary)] leading-relaxed">
+              These terms are exclusive. Signing on withdraws this track from {sendList(offer.withdraws)}, where it is still waiting on a decision.
+            </p>
+          )}
           {offer.humanMadeOnly && (
             <label className="mt-2.5 flex items-start gap-3 cursor-pointer text-[14px]">
               <input type="checkbox" checked={humanMade} onChange={(e) => setHumanMade(e.target.checked)} className={check} />

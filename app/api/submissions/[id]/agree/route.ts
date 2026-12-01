@@ -7,7 +7,7 @@ import { sendHandoffEmail, sendSplitConfirmEmail } from '@/lib/email';
 import { siteUrl } from '@/lib/site-url';
 import { buildSplits, cleanSplitsInput, mergeCollaborators, writeSplits } from '@/lib/splits';
 import { submissionFileName } from '@/lib/submission-files';
-import { readLibrary, writeLibrary } from '@/lib/tracks';
+import { readLibrary, withdrawOtherSends, writeLibrary } from '@/lib/tracks';
 import {
   normalizeRights,
   readHandoffs,
@@ -141,7 +141,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     await writeLibrary(admin, user.id, library.map((t) => (t.id === source.id ? updated : t))).catch(() => {});
   }
 
+  // Exclusive terms: the track cannot be taken anywhere else, so its other pending sends come out.
+  const withdrawn = partner?.exclusive ? await withdrawOtherSends(admin, user.id, id) : [];
+
   revalidatePath('/dashboard');
   revalidatePath('/admin');
-  return NextResponse.json({ ok: true, agreedAt });
+  return NextResponse.json({ ok: true, agreedAt, withdrawn: withdrawn.map((w) => ({ briefTitle: w.briefTitle, houseName: w.houseName })) });
 }
