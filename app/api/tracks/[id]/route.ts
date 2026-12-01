@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { SUBMISSION_BUCKET } from '@/lib/audio-upload';
 import { checkWrittenTo, cleanTrackDetails, readLibrary, writeLibrary, type LibraryTrack } from '@/lib/tracks';
+import { readHandoffs } from '@/lib/handoff';
 
 async function owner() {
   const supabase = await createClient();
@@ -56,6 +57,17 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   }
 
   await writeLibrary(admin, user.id, library.map((t) => (t.id === id ? next : t)));
+
+  // Signed hand-offs keep their own copy of the stems, which the house reads. Keep it in step.
+  if ('stemsUrl' in body || 'noStems' in body) {
+    const { data: fresh } = await admin.auth.admin.getUserById(user.id);
+    const handoffs = readHandoffs(fresh?.user?.app_metadata);
+    const signed = next.sent.map((s) => s.submissionId).filter((sid) => handoffs[sid]?.agreedAt);
+    if (signed.length) {
+      for (const sid of signed) handoffs[sid] = { ...handoffs[sid], stemsUrl: next.stemsUrl || undefined, noStems: !!next.noStems };
+      await admin.auth.admin.updateUserById(user.id, { app_metadata: { ...fresh?.user?.app_metadata, handoffs } });
+    }
+  }
   revalidatePath(`/tracks/${id}`);
   revalidatePath('/dashboard');
   revalidatePath('/admin');

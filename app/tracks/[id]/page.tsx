@@ -113,7 +113,7 @@ export default async function TrackPage({
         <div className="min-w-0">
           <h1 className="text-[30px] md:text-[38px] font-semibold tracking-[-0.03em] leading-[1.08] break-words">{track.title}</h1>
           <div className="mt-3 flex flex-wrap gap-1.5">
-            {[...track.genres, ...track.moods, track.vocals === 'Vocals' ? 'With vocals' : 'Instrumental'].map((t) => (
+            {[...track.genres, ...track.moods, ...(track.vocals ? [track.vocals === 'Vocals' ? 'With vocals' : 'Instrumental'] : [])].map((t) => (
               <span key={t} className="inline-flex items-center h-6 px-2.5 rounded-full text-[12px] bg-[var(--accent-soft)] text-[var(--text-secondary)]">
                 {t}
               </span>

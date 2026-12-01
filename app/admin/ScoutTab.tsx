@@ -60,7 +60,7 @@ export default async function ScoutTab() {
                   )}
                 </p>
                 <p className="mt-1.5 text-[12px] text-[var(--text-dim)]">
-                  {[...t.genres, ...t.moods, t.vocals === 'Vocals' ? 'With vocals' : 'Instrumental'].join(' · ')}
+                  {[...t.genres, ...t.moods, t.vocals === 'Vocals' ? 'With vocals' : t.vocals === 'Instrumental' ? 'Instrumental' : null].filter(Boolean).join(' · ')}
                 </p>
               </div>
               {t.lockedTo ? (

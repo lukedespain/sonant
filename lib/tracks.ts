@@ -44,7 +44,8 @@ export type LibraryTrack = {
   storagePath: string;
   genres: string[];
   moods: string[];
-  vocals: 'Instrumental' | 'Vocals';
+  /** Null when it is not known yet, like a track brought over from an older submission. */
+  vocals: 'Instrumental' | 'Vocals' | null;
   notes: string;
   /** The brief it was written to, often a practice brief. */
   writtenTo?: string | null;
