@@ -14,7 +14,7 @@ import type { Sound } from '@/lib/sound';
 import OfferCard, { type Offer } from './OfferCard';
 import type { AppNotification } from '@/lib/notifications';
 import type { TrackInfo } from '@/lib/track-info';
-import { AppHeader, AppPage, StatusPill, btn, card, fieldLabel, inputClass } from '@/components/ui';
+import { AppHeader, AppPage, btn, card, fieldLabel, inputClass } from '@/components/ui';
 
 type Panel = 'name' | 'email' | 'password' | 'delete' | null;
 
@@ -48,8 +48,6 @@ export default function DashboardView({
   tracks = [],
   inReview,
   acceptedCount,
-  verified,
-  verificationThreshold,
   sound,
   genreOptions,
   moodOptions,
@@ -72,6 +70,8 @@ export default function DashboardView({
   moodOptions: string[];
 }) {
   const router = useRouter();
+  // Houses that have taken at least one track: catalog requests and client projects, not practice.
+  const houses = [...new Set(submissions.filter((s) => s.status === 'accepted' && s.briefType !== 'community' && s.houseName && s.houseName !== 'Sonant').map((s) => s.houseName!))];
   const [name, setName] = useState(initialName);
   const [email, setEmail] = useState(initialEmail);
   const [panel, setPanel] = useState<Panel>(null);
@@ -338,21 +338,11 @@ export default function DashboardView({
         <Stat label="Submitted" value={String(submissions.length)} hint="Tracks you have sent" />
         <Stat label="In review" value={String(inReview)} hint="Waiting on a house" />
         <Stat label="Accepted" value={String(acceptedCount)} hint="In a house catalog" />
-        <div className={`${card} p-4 md:p-5 flex flex-col justify-between gap-3`}>
-          <p className="text-[13px] text-[var(--text-muted)]">Roster</p>
-          <div>
-            {verified ? (
-              <StatusPill tone="positive">Verified</StatusPill>
-            ) : (
-              <StatusPill tone="muted">Not yet</StatusPill>
-            )}
-            <p className="mt-2 text-[12px] text-[var(--text-dim)] leading-snug">
-              {verified
-                ? 'You get invited to client projects that fit your sound.'
-                : `${verificationThreshold === 1 ? 'Your first accepted track' : `${verificationThreshold} accepted tracks`} puts you on it.`}
-            </p>
-          </div>
-        </div>
+        <Stat
+          label="Houses"
+          value={String(houses.length)}
+          hint={houses.length ? `Have taken your music: ${houses.join(', ')}` : 'Get a track accepted to join a house'}
+        />
       </div>
 
       {offers.length > 0 && (

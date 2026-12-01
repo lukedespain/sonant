@@ -8,6 +8,9 @@ import { catalogPartnerById, catalogPartnerFromBrief } from '@/lib/partners';
 import { readHandoffs, readRights } from '@/lib/handoff';
 import { readCatalogLinks } from '@/lib/catalog-links';
 import { readTrackTags } from '@/lib/track-tags';
+import { readLibrary, type LibraryTrack } from '@/lib/tracks';
+import { readSubmissionDetailsMany } from '@/lib/submission-details';
+import type { ComposerTrackInfo } from '@/components/AdminSubmissionCard';
 import type { AdminHandoff } from '@/components/AdminSubmissionCard';
 import ManualSubmissionForm, { type ComposerOption } from './ManualSubmissionForm';
 
@@ -168,6 +171,29 @@ export default async function SubmissionsTab({
 
   const catalogLinks = await readCatalogLinks(admin, rows.filter((r) => r.status === 'accepted').map((r) => r.id));
 
+  // What the composer says about each track: from the track in My music it
+  // was sent from, or from the details they added to the submission itself.
+  const libraries = await Promise.all(queueOwners.map((id) => readLibrary(admin, id)));
+  const fromLibrary = new Map<string, LibraryTrack>();
+  for (const lib of libraries) for (const t of lib) for (const s of t.sent) fromLibrary.set(s.submissionId, t);
+  const submissionDetails = await readSubmissionDetailsMany(
+    admin,
+    rows.filter((r) => r.status !== 'not_accepted' && !fromLibrary.has(r.id)).map((r) => r.id),
+  );
+  function composerInfoFor(sub: SubmissionRow, handoff: AdminHandoff | null): ComposerTrackInfo | null {
+    const t = fromLibrary.get(sub.id);
+    const d = submissionDetails[sub.id];
+    const base = t
+      ? { genres: t.genres, moods: t.moods, vocals: t.vocals, bpm: t.bpm ?? null, key: t.key ?? '', notes: t.notes, stemsUrl: t.stemsUrl || null, noStems: !!t.noStems }
+      : d
+        ? { genres: d.genres ?? [], moods: d.moods ?? [], vocals: d.vocals ?? null, bpm: d.bpm ?? null, key: d.key ?? '', notes: d.notes ?? '', stemsUrl: d.stemsUrl ?? null, noStems: !!d.noStems }
+        : null;
+    if (handoff?.agreedAt) {
+      return { ...(base ?? { genres: [], moods: [], vocals: null, bpm: null, key: '', notes: '' }), stemsUrl: handoff.stemsUrl, noStems: handoff.noStems };
+    }
+    return base;
+  }
+
   const cards = rows.map((sub) => {
     const brief = briefMap[sub.brief_id] ?? { isClient: false, name: 'Untitled', catalogId: 'sonant', genres: [] as string[], moods: [] as string[] };
     const delivery: 'upload' | 'disco' = sub.delivery === 'disco' ? 'disco' : 'upload';
@@ -199,6 +225,7 @@ export default async function SubmissionsTab({
         : playlistHit?.file_url ?? null,
       playlistHref: playlistHit ? `/briefs/${sub.brief_id}#playlist` : null,
       handoff: handoffFor(sub),
+      composerInfo: composerInfoFor(sub, handoffFor(sub)),
       briefGenres: brief.genres,
       briefMoods: brief.moods,
       savedTags: readTrackTags(authUsers[sub.user_id]?.app_metadata)[sub.id] ?? null,
@@ -265,6 +292,7 @@ export default async function SubmissionsTab({
       briefMoods={row.briefMoods}
       savedTags={row.savedTags}
       catalogLink={row.catalogLink}
+      composerInfo={row.composerInfo}
     />
   );
 

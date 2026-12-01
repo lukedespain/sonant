@@ -26,6 +26,56 @@ export type AdminHandoff = {
   } | null;
 };
 
+/** What the composer says about the track. */
+export type ComposerTrackInfo = {
+  genres: string[];
+  moods: string[];
+  vocals: 'Instrumental' | 'Vocals' | null;
+  bpm: number | null;
+  key: string;
+  notes: string;
+  stemsUrl: string | null;
+  noStems: boolean;
+};
+
+/** The composer's own details, the way a house reads a track: sound, tempo, key, stems. */
+function TrackFacts({ info }: { info: ComposerTrackInfo }) {
+  const facts = [
+    info.vocals === 'Vocals' ? 'With vocals' : info.vocals === 'Instrumental' ? 'Instrumental' : null,
+    info.bpm ? `${info.bpm} BPM` : null,
+    info.key || null,
+  ].filter(Boolean) as string[];
+  const tags = [...info.genres, ...info.moods];
+  return (
+    <div className="rounded-xl border border-[var(--border-card)] px-4 py-3.5">
+      <p className="text-[12px] text-[var(--text-dim)] mb-2">From the composer</p>
+      {tags.length + facts.length > 0 ? (
+        <div className="flex flex-wrap gap-1.5">
+          {[...tags, ...facts].map((t) => (
+            <span key={t} className="inline-flex items-center h-6 px-2.5 rounded-full text-[12px] bg-[var(--accent-soft)] text-[var(--text-secondary)]">
+              {t}
+            </span>
+          ))}
+        </div>
+      ) : (
+        <p className="text-[13px] text-[var(--text-muted)]">No genre, tempo, or key given.</p>
+      )}
+      {info.notes && <p className="mt-2.5 text-[13px] text-[var(--text-secondary)] leading-relaxed whitespace-pre-wrap">{info.notes}</p>}
+      <p className="mt-2.5 text-[13px]">
+        {info.stemsUrl ? (
+          <a href={info.stemsUrl} target="_blank" rel="noopener noreferrer" className="text-[var(--signal)] hover:underline">
+            Open the stems ↗
+          </a>
+        ) : info.noStems ? (
+          <span className="text-[var(--text-muted)]">No stems. The full mix is all there is.</span>
+        ) : (
+          <span className="text-[var(--text-muted)]">No stems added yet.</span>
+        )}
+      </p>
+    </div>
+  );
+}
+
 type AdminSubmissionCardProps = {
   submissionId: string;
   briefId: string;
@@ -49,6 +99,7 @@ type AdminSubmissionCardProps = {
   savedTags?: { genres: string[]; moods: string[] } | null;
   /** The public link to this track in the house catalog, once added. */
   catalogLink?: string | null;
+  composerInfo?: ComposerTrackInfo | null;
 };
 
 /** The last step after a track is accepted: where it lives in the house catalog. */
@@ -133,6 +184,7 @@ export default function AdminSubmissionCard({
   briefMoods = [],
   savedTags = null,
   catalogLink = null,
+  composerInfo = null,
   briefType = 'catalog',
 }: AdminSubmissionCardProps) {
   const router = useRouter();
@@ -146,7 +198,13 @@ export default function AdminSubmissionCard({
   const [open, setOpen] = useState(false);
   const [feedback, setFeedback] = useState(existingFeedback ?? '');
   // Starts with everything on the brief ticked; untick what the track does not nail.
-  const [tags, setTags] = useState(savedTags ?? { genres: briefGenres, moods: briefMoods });
+  // The composer's own tags come first when they gave some.
+  const [tags, setTags] = useState(
+    savedTags ??
+      (composerInfo && composerInfo.genres.length + composerInfo.moods.length > 0
+        ? { genres: composerInfo.genres, moods: composerInfo.moods }
+        : { genres: briefGenres, moods: briefMoods }),
+  );
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [accepting, setAccepting] = useState(false);
@@ -257,7 +315,9 @@ export default function AdminSubmissionCard({
         >
           <span className="min-w-0">
             <span className="block text-[14px] font-medium truncate">{trackTitle}</span>
-            <span className="block text-[12px] text-[var(--text-dim)] truncate">{composerName || composerAddress}</span>
+            <span className="block text-[12px] text-[var(--text-dim)] truncate">
+              {[composerName || composerAddress, composerInfo?.bpm ? `${composerInfo.bpm} BPM` : null, composerInfo?.key || null].filter(Boolean).join(' · ')}
+            </span>
           </span>
           <span className="hidden md:block min-w-0 text-[14px] text-[var(--text-secondary)] truncate">{projectName}</span>
           <span className="hidden xl:block text-[13px] text-[var(--text-muted)] tabular-nums">{submittedAt}</span>
@@ -288,6 +348,7 @@ export default function AdminSubmissionCard({
               <p className="text-[14px] text-[var(--text-muted)]">A click-through to Disco. Mark it delivered once it is in the inbox.</p>
             ) : (
               <>
+                {composerInfo && <TrackFacts info={composerInfo} />}
                 {handoff && <HandoffPanel handoff={handoff} catalogName={catalogName} />}
                 {status === 'accepted' && briefType !== 'client' && (!handoff || handoff.agreedAt) && (
                   <CatalogLinkField submissionId={submissionId} catalogName={catalogName} initial={catalogLink} />
