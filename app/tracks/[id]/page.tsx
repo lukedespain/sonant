@@ -15,8 +15,9 @@ import BriefArt from '@/components/BriefArt';
 import SendTrackButton from '@/components/tracks/SendTrackButton';
 import DeleteTrackButton from '@/components/tracks/DeleteTrackButton';
 import TrackOptions from '@/components/tracks/TrackOptions';
-import { AppPage, StatusPill, card } from '@/components/ui';
-import { IconChevronLeft, IconLock } from '@/components/shell/icons';
+import { AppPage, StatusPill, btn, card } from '@/components/ui';
+import { SUBMISSION_BUCKET } from '@/lib/audio-upload';
+import { IconChevronLeft, IconDownload, IconLock } from '@/components/shell/icons';
 import type { BriefCard } from '@/components/BriefGrid';
 
 export const metadata: Metadata = { title: 'Track · Sonant' };
@@ -66,6 +67,8 @@ export default async function TrackPage({
   const track = library.find((t) => t.id === id);
   if (!track) notFound();
   const audioUrl = await trackAudioUrl(admin, track);
+  const fileName = track.storagePath.split('/').pop() || 'track';
+  const { data: dl } = await admin.storage.from(SUBMISSION_BUCKET).createSignedUrl(track.storagePath, 60 * 60 * 6, { download: fileName });
 
   const profileReady = isSiteAdmin(user) || validateRights(readRights(user.user_metadata)) === null;
   const sentBriefs = new Set(track.sent.map((s) => s.briefId));
@@ -134,9 +137,16 @@ export default async function TrackPage({
       )}
 
       {audioUrl && (
-        <audio controls preload="metadata" src={audioUrl} className="mt-6 w-full">
-          <track kind="captions" />
-        </audio>
+        <div className="mt-6 flex items-center gap-3">
+          <audio controls preload="metadata" src={audioUrl} className="flex-1 min-w-0">
+            <track kind="captions" />
+          </audio>
+          {dl?.signedUrl && (
+            <a href={dl.signedUrl} className={btn('secondary', 'md', 'shrink-0')}>
+              <IconDownload size={14} /> Download
+            </a>
+          )}
+        </div>
       )}
       {track.notes && <p className="mt-5 text-[15px] text-[var(--text-muted)] leading-relaxed whitespace-pre-wrap">{track.notes}</p>}
 

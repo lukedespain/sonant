@@ -18,11 +18,20 @@ export async function GET(req: Request) {
 
   const params = new URL(req.url).searchParams;
   const admin = createAdminClient();
+  // ?download=1 gives a link that saves the file under its own name instead of playing it.
+  const download = params.get('download') === '1';
+  const sign = async (path: string) => {
+    const name = path.split('/').pop() || 'track';
+    const { data } = await admin.storage
+      .from(SUBMISSION_BUCKET)
+      .createSignedUrl(path, 60 * 60 * 6, download ? { download: name } : undefined);
+    return data?.signedUrl ?? null;
+  };
 
   const trackId = params.get('track');
   if (trackId) {
     const track = (await readLibrary(admin, user.id)).find((t) => t.id === trackId);
-    const url = track ? await trackAudioUrl(admin, track) : null;
+    const url = track ? (download ? await sign(track.storagePath) : await trackAudioUrl(admin, track)) : null;
     return url ? NextResponse.json({ url }) : NextResponse.json({ error: 'That track was not found.' }, { status: 404 });
   }
 
@@ -34,8 +43,8 @@ export async function GET(req: Request) {
     }
     const name = await submissionFileName(admin, submissionId);
     if (!name) return NextResponse.json({ error: 'This one was delivered through DISCO, so there is no file here to play.' }, { status: 404 });
-    const { data: signed } = await admin.storage.from(SUBMISSION_BUCKET).createSignedUrl(`${submissionId}/${name}`, 60 * 60 * 6);
-    return signed?.signedUrl ? NextResponse.json({ url: signed.signedUrl }) : NextResponse.json({ error: 'Could not load the track.' }, { status: 500 });
+    const url = await sign(`${submissionId}/${name}`);
+    return url ? NextResponse.json({ url }) : NextResponse.json({ error: 'Could not load the track.' }, { status: 500 });
   }
 
   return NextResponse.json({ error: 'Nothing to play.' }, { status: 400 });

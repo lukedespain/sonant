@@ -10,6 +10,7 @@ import {
   IconCheck,
   IconChevronRight,
   IconClose,
+  IconDownload,
   IconMessage,
   IconWaveform,
 } from '@/components/shell/icons';
@@ -148,6 +149,56 @@ function PlayButton({ play, size = 40 }: { play: NonNullable<Row['play']>; size?
   );
 }
 
+/** Saves the track's file. Fetches a fresh download link first. */
+function DownloadButton({ query, name, variant = 'icon' }: { query: string; name: string; variant?: 'icon' | 'button' }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function save(e: React.MouseEvent) {
+    e.preventDefault();
+    e.stopPropagation();
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/tracks/play?${query}&download=1`);
+      const json = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
+      if (!res.ok || !json.url) throw new Error(json.error ?? 'Could not download the track.');
+      const a = document.createElement('a');
+      a.href = json.url;
+      a.rel = 'noopener';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not download the track.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (variant === 'button') {
+    return (
+      <button type="button" onClick={(e) => void save(e)} disabled={busy} title={error ?? undefined} className={btn('secondary', 'md')}>
+        <IconDownload size={14} /> {busy ? 'Preparing…' : error ? 'Try again' : 'Download'}
+      </button>
+    );
+  }
+  return (
+    <button
+      type="button"
+      onClick={(e) => void save(e)}
+      disabled={busy}
+      aria-label={`Download ${name}`}
+      title={error ?? 'Download'}
+      className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors hover:bg-[var(--accent-soft)] disabled:opacity-50 ${
+        error ? 'text-[var(--danger)]' : 'text-[var(--text-dim)] hover:text-[var(--text-primary)]'
+      }`}
+    >
+      {busy ? <span className="w-3.5 h-3.5 rounded-full border-2 border-current border-t-transparent animate-spin" /> : <IconDownload size={15} />}
+    </button>
+  );
+}
+
 export default function SubmissionHistory({ items, tracks = [] }: { items: SubmissionItem[]; tracks?: LibraryRow[] }) {
   const [filter, setFilter] = useState<Filter>('all');
   const [openId, setOpenId] = useState<string | null>(null);
@@ -271,7 +322,7 @@ export default function SubmissionHistory({ items, tracks = [] }: { items: Submi
       </div>
 
       <div className="rounded-2xl border border-[var(--border-card)] bg-[var(--bg-card)] overflow-hidden">
-        <div className="hidden md:grid grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_120px_170px_24px] gap-4 px-5 h-10 items-center border-b border-[var(--border-base)] text-[12px] text-[var(--text-dim)]">
+        <div className="hidden md:grid grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_120px_170px_64px] gap-4 px-5 h-10 items-center border-b border-[var(--border-base)] text-[12px] text-[var(--text-dim)]">
           <span>Track</span>
           <span>Where</span>
           <span>Date</span>
@@ -314,13 +365,16 @@ export default function SubmissionHistory({ items, tracks = [] }: { items: Submi
                       {row.status.label}
                     </StatusPill>
                   </span>
-                  <span className="hidden md:flex justify-end text-[var(--text-dimmer)]">
-                    <IconChevronRight size={14} />
+                  <span className="flex items-center justify-end gap-1 text-[var(--text-dimmer)]">
+                    {row.play && <DownloadButton query={row.play.query} name={row.title} />}
+                    <span className="hidden md:inline-flex">
+                      <IconChevronRight size={14} />
+                    </span>
                   </span>
                 </>
               );
               const cls =
-                'row-hover w-full text-left px-4 md:px-5 py-3.5 grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_120px_170px_24px] gap-x-4 gap-y-1 items-center';
+                'row-hover w-full text-left px-4 md:px-5 py-3.5 grid grid-cols-[minmax(0,1fr)_auto_auto] md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_120px_170px_64px] gap-x-4 gap-y-1 items-center';
               return (
                 <li key={row.key} id={row.open.kind === 'sheet' ? `submission-${row.open.id}` : undefined} className="scroll-mt-28">
                   {row.open.kind === 'track' ? (
@@ -546,6 +600,7 @@ function SubmissionSheet({ sub, onClose }: { sub: SubmissionItem; onClose: () =>
               Find the next brief
             </Link>
           )}
+          {sub.delivery !== 'disco' && <DownloadButton query={`submission=${encodeURIComponent(sub.id)}`} name={trackTitle(sub)} variant="button" />}
           {!isProject(sub) && (
             <Link href={`/briefs/${sub.briefId}`} className={btn('secondary', 'md')}>
               Open brief
