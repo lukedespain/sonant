@@ -19,7 +19,9 @@ import { loadCatalogueBriefs } from '@/lib/tc-briefs';
 import { soundMatches } from '@/lib/sound';
 import type { LibraryRow } from './DashboardView';
 import { submissionFileName } from '@/lib/submission-files';
-import { readSubmissionStemsMany, stemsFor, stemsState } from '@/lib/submission-stems';
+import { readSubmissionDetailsMany, stemsFor, stemsState } from '@/lib/submission-details';
+import { readTrackTags } from '@/lib/track-tags';
+import { rightsList, type TrackInfo } from '@/lib/track-info';
 import { readCatalogLinks } from '@/lib/catalog-links';
 import DashboardView from './DashboardView';
 import { GENRE_OPTIONS, MOOD_OPTIONS, mergeOptions, readSound } from '@/lib/sound';
@@ -80,11 +82,36 @@ export default async function DashboardPage({
   );
 
   const handoffs = readHandoffs(user.app_metadata);
-  const [catalogLinks, savedStems] = await Promise.all([
+  const [catalogLinks, savedDetails] = await Promise.all([
     readCatalogLinks(admin, rows.filter((s) => s.status === 'accepted').map((s) => s.id as string)),
-    readSubmissionStemsMany(admin, rows.map((s) => s.id as string)),
+    readSubmissionDetailsMany(admin, rows.map((s) => s.id as string)),
   ]);
-  const stemsOf = (id: string) => stemsFor(handoffs[id], savedStems[id]);
+  const houseTags = readTrackTags(user.app_metadata);
+  // The record for a track sent straight to a request. Tags fall back to the
+  // ones the house gave it when it was accepted.
+  const directInfo = (id: string, fileName: string | null, house: string | undefined, at: string): TrackInfo => {
+    const d = savedDetails[id] ?? {};
+    const stems = stemsFor(handoffs[id], d);
+    const mine = (d.genres?.length ?? 0) + (d.moods?.length ?? 0) > 0;
+    const theirs = houseTags[id];
+    return {
+      endpoint: `/api/submissions/${id}/details`,
+      pageHref: null,
+      title: fileName ? fileName.replace(/\.[^/.]+$/, '') : 'Untitled track',
+      genres: mine ? d.genres ?? [] : theirs?.genres ?? [],
+      moods: mine ? d.moods ?? [] : theirs?.moods ?? [],
+      taggedBy: !mine && theirs ? house ?? 'the house' : null,
+      vocals: d.vocals ?? null,
+      bpm: d.bpm ?? null,
+      key: d.key ?? '',
+      notes: d.notes ?? '',
+      stems: stemsState(stems),
+      stemsUrl: stems.stemsUrl ?? null,
+      rights: [],
+      fileName,
+      addedAt: at,
+    };
+  };
   const submissions: SubmissionItem[] = rows.map((s) => ({
     id: s.id as string,
     briefId: s.brief_id as string,
@@ -100,8 +127,7 @@ export default async function DashboardPage({
     feedback: s.feedback as string | null,
     createdAt: s.created_at as string,
     catalogLink: catalogLinks[s.id as string]?.url ?? null,
-    stems: stemsState(stemsOf(s.id as string)),
-    stemsUrl: stemsOf(s.id as string).stemsUrl ?? null,
+    info: directInfo(s.id as string, fileNames[s.id as string] ?? null, briefMap[s.brief_id as string]?.house, s.created_at as string),
   }));
 
   // Tracks in My music. Loaded first so an offer can reuse a track's stems link.
@@ -123,8 +149,8 @@ export default async function DashboardPage({
         catalogDeal: `${partner.exclusive ? 'Exclusive' : 'Non-exclusive'} · ${partner.split}`,
         terms: partner.terms,
         humanMadeOnly: partner.humanMadeOnly,
-        stemsUrl: stemsBySubmission.get(s.id) ?? savedStems[s.id]?.stemsUrl,
-        noStems: noStemsBySubmission.has(s.id) || savedStems[s.id]?.noStems === true,
+        stemsUrl: stemsBySubmission.get(s.id) ?? savedDetails[s.id]?.stemsUrl,
+        noStems: noStemsBySubmission.has(s.id) || savedDetails[s.id]?.noStems === true,
       };
     });
 
@@ -147,7 +173,23 @@ export default async function DashboardPage({
       latest: latest ? { house: latest.houseName, status: latest.status, briefId: latest.briefId, briefTitle: latest.briefTitle, at: latest.at } : null,
       createdAt: t.createdAt,
       submissionIds: t.sent.map((s) => s.submissionId),
-      stems: t.stemsUrl ? ('link' as const) : t.noStems ? ('none' as const) : ('missing' as const),
+      info: {
+        endpoint: `/api/tracks/${t.id}`,
+        pageHref: `/tracks/${t.id}`,
+        title: t.title,
+        genres: t.genres,
+        moods: t.moods,
+        taggedBy: null,
+        vocals: t.vocals,
+        bpm: t.bpm ?? null,
+        key: t.key ?? '',
+        notes: t.notes,
+        stems: stemsState(t),
+        stemsUrl: t.stemsUrl || null,
+        rights: rightsList(t.rights),
+        fileName: t.storagePath.split('/').pop() ?? null,
+        addedAt: t.createdAt,
+      },
     };
   });
 

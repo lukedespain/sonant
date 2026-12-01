@@ -164,6 +164,8 @@ export default function UploadTrackButton({
   const [tags, setTags] = useState<Tags>({ genres: [], moods: [] });
   const [vocals, setVocals] = useState<'Instrumental' | 'Vocals'>('Instrumental');
   const [notes, setNotes] = useState('');
+  const [bpm, setBpm] = useState('');
+  const [musicKey, setMusicKey] = useState('');
   const [stemsUrl, setStemsUrl] = useState('');
   const [rights, setRights] = useState<TrackRights>(NO_RIGHTS);
   const [scout, setScout] = useState(false);
@@ -198,6 +200,8 @@ export default function UploadTrackButton({
     setTags({ genres: [], moods: [] });
     setVocals('Instrumental');
     setNotes('');
+    setBpm('');
+    setMusicKey('');
     setStemsUrl('');
     setRights(NO_RIGHTS);
     setScout(false);
@@ -234,6 +238,8 @@ export default function UploadTrackButton({
         ...tags,
         vocals,
         notes,
+        bpm,
+        key: musicKey,
         stemsUrl,
         rights,
         scout,
@@ -372,13 +378,23 @@ export default function UploadTrackButton({
                     </Choice>
                   </div>
                 </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <label>
+                    <span className={fieldLabel}>BPM (optional)</span>
+                    <input value={bpm} onChange={(e) => setBpm(e.target.value.replace(/[^\d.]/g, '').slice(0, 5))} inputMode="decimal" placeholder="92" className={inputClass} />
+                  </label>
+                  <label>
+                    <span className={fieldLabel}>Key (optional)</span>
+                    <input value={musicKey} onChange={(e) => setMusicKey(e.target.value.slice(0, 24))} placeholder="A minor" className={inputClass} />
+                  </label>
+                </div>
                 <label>
                   <span className={fieldLabel}>Notes (optional)</span>
                   <textarea
                     value={notes}
                     onChange={(e) => setNotes(e.target.value.slice(0, 600))}
                     rows={3}
-                    placeholder="Tempo, key, what it would suit, anything a house should know."
+                    placeholder="What it would suit, anything a house should know."
                     className={textareaClass}
                   />
                 </label>
@@ -391,7 +407,7 @@ export default function UploadTrackButton({
                 <input
                   value={stemsUrl}
                   onChange={(e) => setStemsUrl(e.target.value.slice(0, 500))}
-                  placeholder="https:// Dropbox, Google Drive, or WeTransfer folder of WAV stems"
+                  placeholder="https:// DISCO, Google Drive, Dropbox, or WeTransfer link to the stems"
                   className={inputClass}
                 />
                 <span className="block mt-2 text-[13px] text-[var(--text-muted)] leading-relaxed">

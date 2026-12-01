@@ -5,6 +5,7 @@ import { catalogPartnerFromBrief } from '@/lib/partners';
 import { houseForBrief } from '@/lib/houses';
 import { normalizeSound } from '@/lib/sound';
 import { joinHouseForBrief } from '@/lib/house-membership';
+import { cleanBpm, cleanKey } from '@/lib/submission-details';
 
 type AdminClient = ReturnType<typeof createAdminClient>;
 
@@ -49,10 +50,13 @@ export type LibraryTrack = {
   writtenTo?: string | null;
   /** The composer is happy for the Sonant team to pitch it to houses. */
   scout?: boolean;
-  /** A Dropbox, Drive, or WeTransfer link to the stems. */
+  /** A DISCO, Drive, Dropbox, or WeTransfer link to the stems. */
   stemsUrl?: string;
   /** The composer says there are no stems, like a solo piano piece. */
   noStems?: boolean;
+  bpm?: number | null;
+  /** Musical key, like "A minor". */
+  key?: string;
   /** What the composer confirmed about the track at upload. */
   rights?: TrackRights;
   createdAt: string;
@@ -117,6 +121,8 @@ export function cleanTrackDetails(input: {
   scout?: unknown;
   stemsUrl?: unknown;
   noStems?: unknown;
+  bpm?: unknown;
+  key?: unknown;
   rights?: unknown;
 }) {
   const title = typeof input.title === 'string' ? input.title.replace(/\s+/g, ' ').trim().slice(0, TITLE_MAX) : '';
@@ -131,6 +137,8 @@ export function cleanTrackDetails(input: {
     scout: input.scout === true,
     rights: cleanRights(input.rights),
     noStems: input.noStems === true,
+    bpm: cleanBpm(input.bpm),
+    key: cleanKey(input.key),
     stemsUrl: typeof input.stemsUrl === 'string' && /^https?:\/\/\S+$/.test(input.stemsUrl.trim()) ? input.stemsUrl.trim().slice(0, 500) : '',
   };
 }

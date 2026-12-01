@@ -4,11 +4,15 @@ import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { EmptyState, StatusPill, btn, inputClass } from '@/components/ui';
+import { EmptyState, StatusPill, btn, inputClass, textareaClass } from '@/components/ui';
+import TagPicker from '@/components/TagPicker';
+import { GENRE_OPTIONS, MOOD_OPTIONS } from '@/lib/sound';
+import type { TrackInfo } from '@/lib/track-info';
 import BriefArt from '@/components/BriefArt';
 import {
   IconBriefs,
   IconCheck,
+  IconChevronLeft,
   IconChevronRight,
   IconClose,
   IconArrowUpRight,
@@ -35,9 +39,8 @@ export type SubmissionItem = {
   needsSignature?: boolean;
   /** Where the house put it in their catalog, once they share the link. */
   catalogLink?: string | null;
-  /** Stems for a track sent straight to a request. */
-  stems?: 'link' | 'none' | 'missing';
-  stemsUrl?: string | null;
+  /** The track's own record, for a track sent straight to a request. */
+  info?: TrackInfo;
 };
 
 type Filter = 'all' | 'unsent' | 'review' | 'accepted' | 'closed';
@@ -84,21 +87,29 @@ function kindLabel(sub: { briefType?: string; houseName?: string }) {
   return sub.houseName ? `${sub.houseName} · Catalog request` : 'Catalog request';
 }
 
+type Status = { label: string; tone: React.ComponentProps<typeof StatusPill>['tone']; pulse?: boolean };
+
 type Row = {
   key: string;
   title: string;
   artSeed: string;
   artText?: string;
-  where: { title: string; sub: string } | null;
+  /** The house it went to, or null if it has not gone anywhere. */
+  house: string | null;
+  /** The brief it went to, and how many others. */
+  brief: { title: string; more: number } | null;
   date: string;
-  status: { label: string; tone: React.ComponentProps<typeof StatusPill>['tone']; pulse?: boolean };
+  status: Status;
   bucket: Exclude<Filter, 'all'>;
   feedback: boolean;
   play: { query: string; name: string; briefId: string; briefName: string } | null;
-  open: { kind: 'track'; href: string } | { kind: 'sheet'; id: string };
+  open: OpenTarget;
   /** A track with no stems yet: where to save them. */
   needsStems: { endpoint: string } | null;
 };
+
+/** What the side panel shows: a track in My music, one of its sends, or a track sent straight to a request. */
+type OpenTarget = { track: string | null; sub: string | null };
 
 function bucketFor(status: string): Row['bucket'] {
   if (status === 'accepted') return 'accepted';
@@ -214,9 +225,16 @@ function DownloadButton({ query, name, variant = 'icon' }: { query: string; name
   );
 }
 
+function libraryStatus(t: LibraryRow): Status {
+  if (t.lockedTo) return { label: `Exclusive to ${t.lockedTo}`, tone: 'positive' };
+  if (t.latest) return composerStatus({ status: t.latest.status, briefType: 'catalog' });
+  if (t.fits > 0) return { label: `Fits ${t.fits} ${t.fits === 1 ? 'request' : 'requests'}`, tone: 'signal' };
+  return { label: 'Not sent yet', tone: 'muted' };
+}
+
 export default function SubmissionHistory({ items, tracks = [] }: { items: SubmissionItem[]; tracks?: LibraryRow[] }) {
   const [filter, setFilter] = useState<Filter>('all');
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [openTarget, setOpenTarget] = useState<OpenTarget | null>(null);
   const [stemsFor, setStemsFor] = useState<{ endpoint: string; title: string } | null>(null);
 
   // One row per track: tracks in My music carry the versions they were sent as.
@@ -224,27 +242,19 @@ export default function SubmissionHistory({ items, tracks = [] }: { items: Submi
     const underTrack = new Set(tracks.flatMap((t) => t.submissionIds));
     const library: Row[] = tracks.map((t) => {
       const latest = t.latest;
-      const st = t.lockedTo
-        ? { label: `Exclusive to ${t.lockedTo}`, tone: 'positive' as const }
-        : latest
-          ? composerStatus({ status: latest.status, briefType: 'catalog' })
-          : t.fits > 0
-            ? { label: `Fits ${t.fits} ${t.fits === 1 ? 'request' : 'requests'}`, tone: 'signal' as const }
-            : { label: 'Not sent yet', tone: 'muted' as const };
       return {
         key: `t-${t.id}`,
         title: t.title,
         artSeed: latest?.briefId ?? t.id,
-        where: latest
-          ? { title: latest.briefTitle, sub: `${latest.house} · Catalog request${t.sentCount > 1 ? ` · sent to ${t.sentCount}` : ''}` }
-          : { title: 'In My music', sub: t.tags.join(', ') || 'Not sent yet' },
+        house: latest?.house ?? null,
+        brief: latest ? { title: latest.briefTitle, more: Math.max(0, t.sentCount - 1) } : null,
         date: latest?.at ?? t.createdAt,
-        status: st,
+        status: libraryStatus(t),
         bucket: latest ? bucketFor(latest.status) : 'unsent',
         feedback: false,
         play: { query: `track=${encodeURIComponent(t.id)}`, name: t.title, briefId: latest?.briefId ?? '', briefName: latest?.briefTitle ?? 'My music' },
-        open: { kind: 'track', href: `/tracks/${t.id}` },
-        needsStems: t.stems === 'missing' ? { endpoint: `/api/tracks/${t.id}` } : null,
+        open: { track: t.id, sub: t.submissionIds.length === 1 ? t.submissionIds[0] : null },
+        needsStems: t.info.stems === 'missing' ? { endpoint: t.info.endpoint } : null,
       };
     });
     const sent: Row[] = items
@@ -254,14 +264,15 @@ export default function SubmissionHistory({ items, tracks = [] }: { items: Submi
         title: trackTitle(sub),
         artSeed: sub.briefId,
         artText: sub.briefArtText,
-        where: { title: sub.briefCodename, sub: kindLabel(sub) },
+        house: isProject(sub) ? `${sub.houseName && sub.houseName !== 'Sonant' ? sub.houseName : 'Sonant'}` : sub.briefType === 'community' ? 'Practice' : sub.houseName ?? null,
+        brief: { title: sub.briefCodename, more: 0 },
         date: sub.createdAt,
         status: composerStatus(sub),
         bucket: bucketFor(sub.status),
         feedback: !!sub.feedback,
         play: sub.delivery === 'disco' ? null : { query: `submission=${encodeURIComponent(sub.id)}`, name: trackTitle(sub), briefId: sub.briefId, briefName: sub.briefCodename },
-        open: { kind: 'sheet', id: sub.id },
-        needsStems: wantsStems(sub) && sub.stems === 'missing' ? { endpoint: `/api/submissions/${sub.id}/details` } : null,
+        open: { track: null, sub: sub.id },
+        needsStems: wantsStems(sub) && sub.info?.stems === 'missing' ? { endpoint: sub.info.endpoint } : null,
       }));
     return [...library, ...sent].sort((a, b) => b.date.localeCompare(a.date));
   }, [items, tracks]);
@@ -273,13 +284,16 @@ export default function SubmissionHistory({ items, tracks = [] }: { items: Submi
   }, [rows]);
 
   const visible = filter === 'all' ? rows : rows.filter((r) => r.bucket === filter);
-  const open = items.find((s) => s.id === openId) ?? null;
+  const openTrack = openTarget?.track ? tracks.find((t) => t.id === openTarget.track) ?? null : null;
+  const openSub = openTarget?.sub ? items.find((s) => s.id === openTarget.sub) ?? null : null;
 
   // Alerts and emails link to /dashboard#submission-<id>: open that track.
   useEffect(() => {
     const openFromHash = () => {
       const id = window.location.hash.match(/^#submission-(.+)$/)?.[1];
-      if (id && items.some((s) => s.id === id)) setOpenId(id);
+      if (!id || !items.some((s) => s.id === id)) return;
+      const parent = tracks.find((t) => t.submissionIds.includes(id));
+      setOpenTarget({ track: parent?.id ?? null, sub: id });
     };
     const timer = window.setTimeout(openFromHash, 0);
     window.addEventListener('hashchange', openFromHash);
@@ -287,7 +301,7 @@ export default function SubmissionHistory({ items, tracks = [] }: { items: Submi
       window.clearTimeout(timer);
       window.removeEventListener('hashchange', openFromHash);
     };
-  }, [items]);
+  }, [items, tracks]);
 
   if (rows.length === 0) {
     return (
@@ -311,6 +325,7 @@ export default function SubmissionHistory({ items, tracks = [] }: { items: Submi
     { id: 'accepted', label: 'Accepted' },
     { id: 'closed', label: 'Not selected' },
   ];
+  const grid = 'md:grid-cols-[minmax(0,1.5fr)_minmax(0,0.8fr)_minmax(0,1.2fr)_150px_64px]';
 
   return (
     <div>
@@ -331,7 +346,7 @@ export default function SubmissionHistory({ items, tracks = [] }: { items: Submi
               }`}
             >
               {f.label}
-              <span className={`tabular-nums ${active ? 'text-[#0A0A0A]/60' : 'text-[var(--text-dimmer)]'}`}>
+              <span className={`tabular-nums text-[12px] ${active ? 'text-[#0A0A0A]/60' : 'text-[var(--text-dimmer)]'}`}>
                 {counts[f.id]}
               </span>
             </button>
@@ -340,10 +355,10 @@ export default function SubmissionHistory({ items, tracks = [] }: { items: Submi
       </div>
 
       <div className="rounded-2xl border border-[var(--border-card)] bg-[var(--bg-card)] overflow-hidden">
-        <div className="hidden md:grid grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_120px_170px_64px] gap-4 px-5 h-10 items-center border-b border-[var(--border-base)] text-[12px] text-[var(--text-dim)]">
+        <div className={`hidden md:grid ${grid} gap-4 px-5 h-10 items-center border-b border-[var(--border-base)] text-[12px] text-[var(--text-dim)]`}>
           <span>Track</span>
-          <span>Where</span>
-          <span>Date</span>
+          <span>House</span>
+          <span>Brief</span>
           <span>Status</span>
           <span />
         </div>
@@ -352,85 +367,80 @@ export default function SubmissionHistory({ items, tracks = [] }: { items: Submi
           <p className="px-5 py-10 text-center text-[14px] text-[var(--text-muted)]">Nothing here yet.</p>
         ) : (
           <ul className="divide-y divide-[var(--border-base)]">
-            {visible.map((row) => {
-              const body = (
-                <>
+            {visible.map((row) => (
+              <li key={row.key} id={row.open.sub && !row.open.track ? `submission-${row.open.sub}` : undefined} className="scroll-mt-28">
+                <div
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => setOpenTarget(row.open)}
+                  onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setOpenTarget(row.open)}
+                  className={`row-hover w-full text-left px-4 md:px-5 py-3.5 grid grid-cols-[minmax(0,1fr)_auto] ${grid} gap-x-4 gap-y-1 items-center cursor-pointer`}
+                >
                   <span className="flex items-center gap-3 min-w-0">
                     <span className="relative shrink-0">
                       <Artwork seed={row.artSeed} text={row.artText} />
                       {row.play && <PlayButton play={row.play} />}
                     </span>
                     <span className="min-w-0">
-                      <span className="block text-[14px] font-medium truncate">{row.title}</span>
-                      <span className="block md:hidden text-[12px] text-[var(--text-dim)] truncate">
-                        {row.where ? `${row.where.title} · ` : ''}
-                        {shortDate(row.date)}
+                      <span className="block text-[14px] font-medium leading-snug line-clamp-2 break-words">{row.title}</span>
+                      <span className="block md:hidden mt-0.5 text-[12px] text-[var(--text-dim)] line-clamp-2">
+                        {[row.house, row.brief?.title].filter(Boolean).join(' · ') || 'In My music'}
                       </span>
-                      {row.needsStems && (
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.preventDefault();
-                            e.stopPropagation();
-                            setStemsFor({ endpoint: row.needsStems!.endpoint, title: row.title });
-                          }}
-                          className="mt-0.5 inline-flex items-center gap-1 h-5 px-2 rounded-full border border-dashed border-[var(--border-card)] text-[11px] text-[var(--text-muted)] hover:text-[var(--signal)] hover:border-[var(--signal)] transition-colors"
-                        >
-                          + Add stems
-                        </button>
-                      )}
-                      {row.feedback && (
-                        <span className="hidden md:inline-flex items-center gap-1 text-[12px] text-[var(--text-dim)]">
-                          <IconMessage size={12} /> Notes
-                        </span>
-                      )}
+                      <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                        {row.needsStems && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              setStemsFor({ endpoint: row.needsStems!.endpoint, title: row.title });
+                            }}
+                            className="mt-1 inline-flex items-center gap-1 h-5 px-2 rounded-full border border-dashed border-[var(--border-card)] text-[11px] text-[var(--text-muted)] hover:text-[var(--signal)] hover:border-[var(--signal)] transition-colors"
+                          >
+                            + Add stems
+                          </button>
+                        )}
+                        {row.feedback && (
+                          <span className="hidden md:inline-flex mt-1 items-center gap-1 text-[12px] text-[var(--text-dim)]">
+                            <IconMessage size={12} /> Notes
+                          </span>
+                        )}
+                      </span>
                     </span>
                   </span>
-                  <span className="hidden md:block min-w-0">
-                    <span className="block text-[14px] text-[var(--text-secondary)] truncate">{row.where?.title}</span>
-                    <span className="block text-[12px] text-[var(--text-dim)] truncate">{row.where?.sub}</span>
+                  <span className="hidden md:block min-w-0 text-[14px] text-[var(--text-secondary)] leading-snug line-clamp-2">
+                    {row.house ?? <span className="text-[var(--text-dim)]">Not sent yet</span>}
                   </span>
-                  <span className="hidden md:block text-[13px] text-[var(--text-muted)] tabular-nums">{shortDate(row.date)}</span>
+                  <span className="hidden md:block min-w-0">
+                    <span className="block text-[14px] text-[var(--text-secondary)] leading-snug line-clamp-2">{row.brief?.title ?? <span className="text-[var(--text-dim)]">None</span>}</span>
+                    {row.brief && row.brief.more > 0 && <span className="block text-[12px] text-[var(--text-dim)]">and {row.brief.more} more</span>}
+                  </span>
                   <span className="justify-self-end md:justify-self-start">
                     <StatusPill tone={row.status.tone} pulse={row.status.pulse}>
                       {row.status.label}
                     </StatusPill>
                   </span>
-                  <span className="flex items-center justify-end gap-1 text-[var(--text-dimmer)]">
+                  <span className="hidden md:flex items-center justify-end gap-1 text-[var(--text-dimmer)]">
                     {row.play && <DownloadButton query={row.play.query} name={row.title} />}
-                    <span className="hidden md:inline-flex">
-                      <IconChevronRight size={14} />
-                    </span>
+                    <IconChevronRight size={14} />
                   </span>
-                </>
-              );
-              const cls =
-                'row-hover w-full text-left px-4 md:px-5 py-3.5 grid grid-cols-[minmax(0,1fr)_auto_auto] md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_120px_170px_64px] gap-x-4 gap-y-1 items-center';
-              return (
-                <li key={row.key} id={row.open.kind === 'sheet' ? `submission-${row.open.id}` : undefined} className="scroll-mt-28">
-                  {row.open.kind === 'track' ? (
-                    <Link href={row.open.href} className={cls}>
-                      {body}
-                    </Link>
-                  ) : (
-                    <div
-                      role="button"
-                      tabIndex={0}
-                      onClick={() => setOpenId((row.open as { id: string }).id)}
-                      onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setOpenId((row.open as { id: string }).id)}
-                      className={`${cls} cursor-pointer`}
-                    >
-                      {body}
-                    </div>
-                  )}
-                </li>
-              );
-            })}
+                </div>
+              </li>
+            ))}
           </ul>
         )}
       </div>
 
-      {open && <SubmissionSheet sub={open} onClose={() => setOpenId(null)} />}
+      {openTarget && (openTrack || openSub) && (
+        <TrackSheet
+          key={`${openTarget.track ?? ''}-${openTarget.sub ?? ''}`}
+          track={openTrack}
+          sub={openSub}
+          sends={openTrack ? items.filter((s) => openTrack.submissionIds.includes(s.id)) : []}
+          onPick={(sub) => setOpenTarget({ track: openTarget.track, sub })}
+          onClose={() => setOpenTarget(null)}
+        />
+      )}
       {stemsFor && <AddStemsDialog endpoint={stemsFor.endpoint} trackTitle={stemsFor.title} onClose={() => setStemsFor(null)} />}
     </div>
   );
@@ -497,28 +507,41 @@ function stepsFor(sub: SubmissionItem): Step[] {
   return steps;
 }
 
-/** Title and stems for a track sent straight to a request, editable in place. */
-function TrackDetails({ sub }: { sub: SubmissionItem }) {
+const LINK = /^https?:\/\/\S+$/;
+
+/** The host of a link, for showing it short: "disco.ac", "drive.google.com". */
+function hostOf(url: string) {
+  try {
+    return new URL(url).hostname.replace(/^www\./, '');
+  } catch {
+    return url.replace(/^https?:\/\//, '');
+  }
+}
+
+async function saveTrack(endpoint: string, body: Record<string, unknown>) {
+  const res = await fetch(endpoint, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  const data = (await res.json().catch(() => ({}))) as { error?: string };
+  if (!res.ok) throw new Error(data.error ?? 'Could not save that.');
+}
+
+/** Whether the stems are in, not needed, or missing, and a quick way to fix it. */
+function StemsStrip({ info }: { info: TrackInfo }) {
   const router = useRouter();
-  const [editing, setEditing] = useState<'title' | 'stems' | null>(null);
-  const [title, setTitle] = useState(trackTitle(sub));
-  const [stems, setStems] = useState(sub.stemsUrl ?? '');
+  const [editing, setEditing] = useState(false);
+  const [url, setUrl] = useState(info.stemsUrl ?? '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const showStems = wantsStems(sub);
 
   async function save(body: Record<string, unknown>) {
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch(`/api/submissions/${sub.id}/details`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      });
-      const data = (await res.json().catch(() => ({}))) as { error?: string };
-      if (!res.ok) throw new Error(data.error ?? 'Could not save that.');
-      setEditing(null);
+      await saveTrack(info.endpoint, body);
+      setEditing(false);
       router.refresh();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not save that.');
@@ -527,90 +550,282 @@ function TrackDetails({ sub }: { sub: SubmissionItem }) {
     }
   }
 
-  const label = 'text-[12px] text-[var(--text-dim)]';
-  const actions = (onSave: () => void, canSave: boolean) => (
-    <div className="mt-2 flex gap-2">
-      <button type="button" disabled={busy || !canSave} onClick={onSave} className={btn('primary', 'sm')}>
-        {busy ? 'Saving…' : 'Save'}
-      </button>
-      <button type="button" disabled={busy} onClick={() => setEditing(null)} className={btn('ghost', 'sm')}>
-        Cancel
-      </button>
-    </div>
-  );
-
+  const missing = info.stems === 'missing';
   return (
-    <div className="mt-7 rounded-2xl border border-[var(--border-card)] bg-[var(--bg-card)] divide-y divide-[var(--border-base)]">
-      <div className="px-4 py-3">
-        <div className="flex items-center justify-between gap-3">
-          <p className={label}>Title</p>
-          {editing !== 'title' && (
-            <button type="button" onClick={() => setEditing('title')} className="text-[13px] text-[var(--text-muted)] hover:text-[var(--text-primary)]">
-              Edit
-            </button>
-          )}
+    <div
+      className={`mt-6 rounded-2xl border px-4 py-3.5 ${
+        missing && !editing ? 'border-[var(--signal-line)] bg-[var(--signal-soft)]' : 'border-[var(--border-card)] bg-[var(--bg-card)]'
+      }`}
+    >
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0 flex items-center gap-2.5">
+          <span
+            className={`w-5 h-5 shrink-0 rounded-full flex items-center justify-center ${
+              missing ? 'border border-[var(--signal-line)] text-[var(--signal)]' : 'bg-[var(--positive)] text-[#0A0A0A]'
+            }`}
+            aria-hidden="true"
+          >
+            {missing ? <span className="w-1.5 h-1.5 rounded-full bg-[var(--signal)]" /> : <IconCheck size={11} strokeWidth={2.4} />}
+          </span>
+          <span className="min-w-0">
+            <span className="block text-[14px] font-medium">
+              {info.stems === 'link' ? 'Stems added' : info.stems === 'none' ? 'No stems needed' : 'Stems missing'}
+            </span>
+            <span className="block text-[12px] text-[var(--text-muted)] truncate">
+              {info.stems === 'link' && info.stemsUrl ? (
+                <a href={info.stemsUrl} target="_blank" rel="noopener noreferrer" className="hover:text-[var(--text-primary)] hover:underline underline-offset-2">
+                  {hostOf(info.stemsUrl)} ↗
+                </a>
+              ) : info.stems === 'none' ? (
+                'The full mix is all there is.'
+              ) : (
+                'Houses need them to use the track.'
+              )}
+            </span>
+          </span>
         </div>
-        {editing === 'title' ? (
-          <>
-            <input value={title} onChange={(e) => setTitle(e.target.value.slice(0, 120))} autoFocus className={`${inputClass} mt-1.5 w-full`} />
-            <p className="mt-1.5 text-[12px] text-[var(--text-dim)]">This is the file name the house sees and downloads.</p>
-            {actions(() => void save({ title }), !!title.trim())}
-          </>
-        ) : (
-          <p className="mt-0.5 text-[14px] truncate">{trackTitle(sub)}</p>
+        {!editing && (
+          <button type="button" onClick={() => setEditing(true)} className={btn(missing ? 'primary' : 'ghost', 'sm', 'shrink-0')}>
+            {missing ? 'Add stems' : 'Change'}
+          </button>
         )}
       </div>
-
-      {showStems && (
-        <div className="px-4 py-3">
-          <div className="flex items-center justify-between gap-3">
-            <p className={label}>
-              Stems{sub.stems === 'missing' && editing !== 'stems' && <span className="ml-2 text-[var(--signal)]">Missing</span>}
-            </p>
-            {editing !== 'stems' && (
-              <button type="button" onClick={() => setEditing('stems')} className="text-[13px] text-[var(--text-muted)] hover:text-[var(--text-primary)]">
-                {sub.stems === 'missing' ? 'Add' : 'Change'}
+      {editing && (
+        <div className="mt-3">
+          <input
+            value={url}
+            onChange={(e) => setUrl(e.target.value.slice(0, 500))}
+            placeholder="https:// DISCO, Google Drive, Dropbox, or WeTransfer"
+            autoFocus
+            className={`${inputClass} w-full`}
+          />
+          <p className="mt-1.5 text-[12px] text-[var(--text-dim)]">A link to the WAV stems. Make sure anyone with the link can open it.</p>
+          <div className="mt-2.5 flex flex-wrap items-center gap-2">
+            <button type="button" disabled={busy || !LINK.test(url.trim())} onClick={() => void save({ stemsUrl: url.trim(), noStems: false })} className={btn('primary', 'sm')}>
+              {busy ? 'Saving…' : 'Save'}
+            </button>
+            <button type="button" disabled={busy} onClick={() => setEditing(false)} className={btn('ghost', 'sm')}>
+              Cancel
+            </button>
+            {info.stems !== 'none' && (
+              <button type="button" disabled={busy} onClick={() => void save({ noStems: true })} className="ml-auto text-[13px] text-[var(--text-muted)] hover:text-[var(--text-primary)]">
+                It has no stems
               </button>
             )}
           </div>
-          {editing === 'stems' ? (
-            <>
-              <input
-                value={stems}
-                onChange={(e) => setStems(e.target.value.slice(0, 500))}
-                placeholder="https:// Google Drive, Dropbox, or WeTransfer folder"
-                autoFocus
-                className={`${inputClass} mt-1.5 w-full`}
-              />
-              <p className="mt-1.5 text-[12px] text-[var(--text-dim)]">Make sure anyone with the link can open it.</p>
-              <div className="flex flex-wrap items-center gap-x-4">
-                {actions(() => void save({ stemsUrl: stems, noStems: false }), /^https?:\/\/\S+$/.test(stems.trim()))}
-                <button type="button" disabled={busy} onClick={() => void save({ noStems: true })} className="mt-2 text-[13px] text-[var(--text-muted)] hover:text-[var(--text-primary)]">
-                  It has no stems
-                </button>
-              </div>
-            </>
-          ) : sub.stems === 'link' && sub.stemsUrl ? (
-            <a href={sub.stemsUrl} target="_blank" rel="noopener noreferrer" className="mt-0.5 block text-[14px] truncate hover:underline underline-offset-4">
-              {sub.stemsUrl.replace(/^https?:\/\//, '')}
-            </a>
-          ) : sub.stems === 'none' ? (
-            <p className="mt-0.5 text-[14px] text-[var(--text-muted)]">No stems. The full mix is all there is.</p>
-          ) : (
-            <p className="mt-0.5 text-[14px] text-[var(--text-muted)]">
-              {sub.status === 'accepted' ? 'The house needs these to use the track.' : 'Houses ask for stems when they accept a track.'}
-            </p>
-          )}
         </div>
       )}
-      {error && <p className="px-4 py-2.5 text-[13px] text-[var(--signal)]">{error}</p>}
+      {error && <p className="mt-2 text-[13px] text-[var(--signal)]">{error}</p>}
     </div>
   );
 }
 
-function SubmissionSheet({ sub, onClose }: { sub: SubmissionItem; onClose: () => void }) {
-  const status = composerStatus(sub);
-  const steps = stepsFor(sub);
+function Chips({ items }: { items: string[] }) {
+  return (
+    <span className="flex flex-wrap gap-1.5">
+      {items.map((t) => (
+        <span key={t} className="inline-flex items-center h-6 px-2.5 rounded-full text-[12px] bg-[var(--accent-soft)] text-[var(--text-secondary)]">
+          {t}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+/** The track as one record: its sound and the facts a house asks for, editable in one go. */
+function AboutTrack({ info }: { info: TrackInfo }) {
+  const router = useRouter();
+  const [editing, setEditing] = useState(false);
+  const [title, setTitle] = useState(info.title);
+  const [tags, setTags] = useState({ genres: info.genres, moods: info.moods });
+  const [vocals, setVocals] = useState<'Instrumental' | 'Vocals' | null>(info.vocals);
+  const [bpm, setBpm] = useState(info.bpm ? String(info.bpm) : '');
+  const [musicKey, setMusicKey] = useState(info.key);
+  const [notes, setNotes] = useState(info.notes);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function save() {
+    setBusy(true);
+    setError(null);
+    try {
+      const body: Record<string, unknown> = { genres: tags.genres, moods: tags.moods, bpm, key: musicKey, notes };
+      if (vocals) body.vocals = vocals;
+      if (title.trim() !== info.title) body.title = title;
+      await saveTrack(info.endpoint, body);
+      setEditing(false);
+      router.refresh();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not save that.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const unset = <span className="text-[var(--text-dimmer)]">Not set</span>;
+  const facts: { label: string; value: React.ReactNode }[] = [
+    { label: 'Genres', value: info.genres.length ? <Chips items={info.genres} /> : unset },
+    { label: 'Moods', value: info.moods.length ? <Chips items={info.moods} /> : unset },
+    { label: 'Vocals', value: info.vocals === 'Vocals' ? 'With vocals' : info.vocals === 'Instrumental' ? 'Instrumental' : unset },
+    { label: 'BPM', value: info.bpm ?? unset },
+    { label: 'Key', value: info.key || unset },
+    ...(info.notes ? [{ label: 'Notes', value: <span className="whitespace-pre-wrap">{info.notes}</span> }] : []),
+    ...(info.rights.length ? [{ label: 'Confirmed', value: info.rights.join(' · ') }] : []),
+    ...(info.fileName ? [{ label: 'File', value: <span className="break-all">{info.fileName}</span> }] : []),
+    { label: 'Added', value: shortDate(info.addedAt) },
+  ];
+  const missingCount = [info.genres.length + info.moods.length > 0, !!info.vocals, !!info.bpm, !!info.key].filter((x) => !x).length;
+
+  return (
+    <section className="mt-8">
+      <div className="flex items-baseline justify-between gap-3 mb-3">
+        <h3 className="text-[15px] font-semibold tracking-[-0.01em]">
+          About this track
+          {!editing && missingCount > 0 && <span className="ml-2 text-[12px] font-normal text-[var(--text-dim)]">{missingCount} to fill in</span>}
+        </h3>
+        {!editing && (
+          <button type="button" onClick={() => setEditing(true)} className="text-[13px] text-[var(--text-muted)] hover:text-[var(--text-primary)]">
+            Edit
+          </button>
+        )}
+      </div>
+
+      {editing ? (
+        <div className="space-y-4 rounded-2xl border border-[var(--border-card)] bg-[var(--bg-card)] p-4">
+          <label className="block">
+            <span className="block text-[12px] text-[var(--text-dim)] mb-1.5">Title</span>
+            <input value={title} onChange={(e) => setTitle(e.target.value.slice(0, 120))} className={`${inputClass} w-full`} />
+            {!info.pageHref && <span className="block mt-1 text-[12px] text-[var(--text-dim)]">The file name the house sees and downloads.</span>}
+          </label>
+          <div>
+            <span className="block text-[12px] text-[var(--text-dim)] mb-1.5">Genres and moods</span>
+            <TagPicker genreOptions={GENRE_OPTIONS} moodOptions={MOOD_OPTIONS} value={tags} onChange={setTags} strike={false} />
+          </div>
+          <div>
+            <span className="block text-[12px] text-[var(--text-dim)] mb-1.5">Vocals</span>
+            <div className="flex gap-2">
+              {(['Instrumental', 'Vocals'] as const).map((v) => (
+                <button
+                  key={v}
+                  type="button"
+                  aria-pressed={vocals === v}
+                  onClick={() => setVocals(v)}
+                  className={`h-8 px-3 rounded-full text-[13px] border transition-colors ${
+                    vocals === v ? 'bg-[var(--accent)] border-[var(--accent)] text-[#0A0A0A] font-medium' : 'border-[var(--border-card)] text-[var(--text-secondary)] hover:border-[var(--border-hover)]'
+                  }`}
+                >
+                  {v === 'Vocals' ? 'With vocals' : 'Instrumental'}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <label className="block">
+              <span className="block text-[12px] text-[var(--text-dim)] mb-1.5">BPM</span>
+              <input value={bpm} onChange={(e) => setBpm(e.target.value.replace(/[^\d.]/g, '').slice(0, 5))} inputMode="decimal" placeholder="92" className={`${inputClass} w-full`} />
+            </label>
+            <label className="block">
+              <span className="block text-[12px] text-[var(--text-dim)] mb-1.5">Key</span>
+              <input value={musicKey} onChange={(e) => setMusicKey(e.target.value.slice(0, 24))} placeholder="A minor" className={`${inputClass} w-full`} />
+            </label>
+          </div>
+          <label className="block">
+            <span className="block text-[12px] text-[var(--text-dim)] mb-1.5">Notes</span>
+            <textarea value={notes} onChange={(e) => setNotes(e.target.value.slice(0, 600))} rows={3} placeholder="What it would suit, anything a house should know." className={textareaClass} />
+          </label>
+          {error && <p className="text-[13px] text-[var(--signal)]">{error}</p>}
+          <div className="flex gap-2">
+            <button type="button" disabled={busy || !title.trim()} onClick={() => void save()} className={btn('primary', 'sm')}>
+              {busy ? 'Saving…' : 'Save'}
+            </button>
+            <button type="button" disabled={busy} onClick={() => setEditing(false)} className={btn('ghost', 'sm')}>
+              Cancel
+            </button>
+          </div>
+        </div>
+      ) : (
+        <dl className="rounded-2xl border border-[var(--border-card)] bg-[var(--bg-card)] divide-y divide-[var(--border-base)]">
+          {facts.map((f) => (
+            <div key={f.label} className="grid grid-cols-[84px_minmax(0,1fr)] gap-3 px-4 py-2.5 text-[14px]">
+              <dt className="text-[13px] text-[var(--text-dim)] pt-0.5">{f.label}</dt>
+              <dd className="min-w-0 text-[var(--text-secondary)]">{f.value}</dd>
+            </div>
+          ))}
+          {info.taggedBy && (
+            <p className="px-4 py-2.5 text-[12px] text-[var(--text-dim)]">Genres and moods were tagged by {info.taggedBy}. Edit them to make them yours.</p>
+          )}
+        </dl>
+      )}
+    </section>
+  );
+}
+
+function Timeline({ steps }: { steps: Step[] }) {
+  return (
+    <ol className="relative">
+      {steps.map((step, i) => {
+        const last = i === steps.length - 1;
+        return (
+          <li key={step.label} className="relative flex gap-4 pb-6 last:pb-0">
+            {!last && (
+              <span
+                className={`absolute left-[11px] top-6 bottom-0 w-px ${step.state === 'done' ? 'bg-[var(--border-hover)]' : 'bg-[var(--border-card)]'}`}
+                aria-hidden="true"
+              />
+            )}
+            <span
+              className={`relative z-10 w-[23px] h-[23px] rounded-full flex items-center justify-center shrink-0 ${
+                step.state === 'done'
+                  ? 'bg-[var(--accent)] text-[#0A0A0A]'
+                  : step.state === 'current'
+                    ? 'bg-[var(--signal-soft)] border border-[var(--signal-line)]'
+                    : step.state === 'stopped'
+                      ? 'bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-muted)]'
+                      : 'bg-[var(--bg-base)] border border-[var(--border-card)]'
+              }`}
+            >
+              {step.state === 'done' && <IconCheck size={12} strokeWidth={2} />}
+              {step.state === 'current' && <span className="w-2 h-2 rounded-full bg-[var(--signal)]" />}
+              {step.state === 'stopped' && <IconClose size={10} strokeWidth={2} />}
+            </span>
+            <div className="pt-0.5 min-w-0">
+              <p className={`text-[14px] font-medium ${step.state === 'upcoming' ? 'text-[var(--text-dim)]' : 'text-[var(--text-primary)]'}`}>{step.label}</p>
+              {step.detail && <p className="mt-0.5 text-[13px] text-[var(--text-muted)] leading-relaxed">{step.detail}</p>}
+              {step.href && (
+                <a href={step.href} target="_blank" rel="noopener noreferrer" className="mt-1.5 inline-flex items-center gap-1 text-[13px] text-[var(--signal)] hover:underline">
+                  Hear it in the catalog <IconArrowUpRight size={12} />
+                </a>
+              )}
+            </div>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+/**
+ * One track, start to finish: what it is, whether its stems are in, and where
+ * it went. Works for a track in My music (with all its sends) and for a track
+ * sent straight to a request.
+ */
+function TrackSheet({
+  track,
+  sub,
+  sends,
+  onPick,
+  onClose,
+}: {
+  track: LibraryRow | null;
+  sub: SubmissionItem | null;
+  sends: SubmissionItem[];
+  onPick: (subId: string | null) => void;
+  onClose: () => void;
+}) {
+  const info = track?.info ?? sub?.info ?? null;
+  const status = sub ? composerStatus(sub) : track ? libraryStatus(track) : null;
+  const title = info?.title ?? (sub ? trackTitle(sub) : 'Track');
+  const showStems = !!info && (track ? true : !!sub && wantsStems(sub));
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -622,23 +837,33 @@ function SubmissionSheet({ sub, onClose }: { sub: SubmissionItem; onClose: () =>
     };
   }, [onClose]);
 
-  function goToOffer() {
-    window.dispatchEvent(new CustomEvent('tc:open-offer', { detail: sub.id }));
+  function goToOffer(id: string) {
+    window.dispatchEvent(new CustomEvent('tc:open-offer', { detail: id }));
     onClose();
     window.setTimeout(() => {
-      const target = document.getElementById(`offer-${sub.id}`) ?? document.getElementById('offers');
+      const target = document.getElementById(`offer-${id}`) ?? document.getElementById('offers');
       target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }, 60);
   }
 
+  const play = track
+    ? { query: `track=${encodeURIComponent(track.id)}`, name: title, briefId: sub?.briefId ?? '', briefName: sub?.briefCodename ?? 'My music' }
+    : sub && sub.delivery !== 'disco'
+      ? { query: `submission=${encodeURIComponent(sub.id)}`, name: title, briefId: sub.briefId, briefName: sub.briefCodename }
+      : null;
+
   return createPortal(
-    <div className="fixed inset-0 z-[60]" role="dialog" aria-modal="true" aria-label={trackTitle(sub)}>
+    <div className="fixed inset-0 z-[60]" role="dialog" aria-modal="true" aria-label={title}>
       <button type="button" aria-label="Close" onClick={onClose} className="absolute inset-0 bg-black/70 animate-fade" />
-      <div className="absolute inset-y-0 right-0 w-full sm:w-[460px] bg-[var(--bg-sidebar)] border-l border-[var(--border-card)] flex flex-col animate-sheet">
+      <div className="absolute inset-y-0 right-0 w-full sm:w-[480px] bg-[var(--bg-sidebar)] border-l border-[var(--border-card)] flex flex-col animate-sheet">
         <div className="flex items-center justify-between px-6 h-16 border-b border-[var(--border-base)] shrink-0">
-          <StatusPill tone={status.tone} pulse={status.pulse}>
-            {status.label}
-          </StatusPill>
+          {status ? (
+            <StatusPill tone={status.tone} pulse={status.pulse}>
+              {status.label}
+            </StatusPill>
+          ) : (
+            <span />
+          )}
           <button
             type="button"
             onClick={onClose}
@@ -652,80 +877,74 @@ function SubmissionSheet({ sub, onClose }: { sub: SubmissionItem; onClose: () =>
         <div className="flex-1 overflow-y-auto app-scroll px-6 py-7">
           <div className="flex items-start gap-4">
             <span className="relative shrink-0">
-              <Artwork seed={sub.briefId} text={sub.briefArtText} size={56} />
-              {sub.delivery !== 'disco' && (
-                <PlayButton play={{ query: `submission=${encodeURIComponent(sub.id)}`, name: trackTitle(sub), briefId: sub.briefId, briefName: sub.briefCodename }} size={56} />
-              )}
+              <Artwork seed={sub?.briefId ?? track?.id ?? 'track'} text={sub?.briefArtText} size={56} />
+              {play && <PlayButton play={play} size={56} />}
             </span>
             <div className="min-w-0">
-              <h2 className="text-[20px] font-semibold tracking-[-0.02em] leading-snug break-words">{trackTitle(sub)}</h2>
-              <Link
-                href={`/briefs/${sub.briefId}`}
-                className="mt-1 inline-flex items-center gap-1.5 text-[14px] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
-              >
-                <IconBriefs size={13} />
-                {sub.briefCodename}
-              </Link>
-              <p className="mt-0.5 text-[12px] text-[var(--text-dim)]">{kindLabel(sub)}</p>
+              <h2 className="text-[20px] font-semibold tracking-[-0.02em] leading-snug break-words">{title}</h2>
+              {sub ? (
+                <>
+                  <Link
+                    href={`/briefs/${sub.briefId}`}
+                    className="mt-1 inline-flex items-center gap-1.5 text-[14px] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
+                  >
+                    <IconBriefs size={13} />
+                    {sub.briefCodename}
+                  </Link>
+                  <p className="mt-0.5 text-[12px] text-[var(--text-dim)]">
+                    {kindLabel(sub)} · Sent {shortDate(sub.createdAt)}
+                  </p>
+                </>
+              ) : (
+                <p className="mt-1 text-[13px] text-[var(--text-muted)]">In My music</p>
+              )}
             </div>
           </div>
 
-          {sub.delivery !== 'disco' && <TrackDetails sub={sub} />}
+          {info && showStems && <StemsStrip info={info} />}
+          {info && <AboutTrack info={info} />}
 
-          <ol className="mt-9 relative">
-            {steps.map((step, i) => {
-              const last = i === steps.length - 1;
-              return (
-                <li key={step.label} className="relative flex gap-4 pb-6 last:pb-0">
-                  {!last && (
-                    <span
-                      className={`absolute left-[11px] top-6 bottom-0 w-px ${
-                        step.state === 'done' ? 'bg-[var(--border-hover)]' : 'bg-[var(--border-card)]'
-                      }`}
-                      aria-hidden="true"
-                    />
-                  )}
-                  <span
-                    className={`relative z-10 w-[23px] h-[23px] rounded-full flex items-center justify-center shrink-0 ${
-                      step.state === 'done'
-                        ? 'bg-[var(--accent)] text-[#0A0A0A]'
-                        : step.state === 'current'
-                          ? 'bg-[var(--signal-soft)] border border-[var(--signal-line)]'
-                          : step.state === 'stopped'
-                            ? 'bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-muted)]'
-                            : 'bg-[var(--bg-base)] border border-[var(--border-card)]'
-                    }`}
-                  >
-                    {step.state === 'done' && <IconCheck size={12} strokeWidth={2} />}
-                    {step.state === 'current' && <span className="w-2 h-2 rounded-full bg-[var(--signal)]" />}
-                    {step.state === 'stopped' && <IconClose size={10} strokeWidth={2} />}
-                  </span>
-                  <div className="pt-0.5 min-w-0">
-                    <p
-                      className={`text-[14px] font-medium ${
-                        step.state === 'upcoming' ? 'text-[var(--text-dim)]' : 'text-[var(--text-primary)]'
-                      }`}
-                    >
-                      {step.label}
-                    </p>
-                    {step.detail && <p className="mt-0.5 text-[13px] text-[var(--text-muted)] leading-relaxed">{step.detail}</p>}
-                    {step.href && (
-                      <a
-                        href={step.href}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="mt-1.5 inline-flex items-center gap-1 text-[13px] text-[var(--signal)] hover:underline"
-                      >
-                        Hear it in the catalog <IconArrowUpRight size={12} />
-                      </a>
-                    )}
-                  </div>
-                </li>
-              );
-            })}
-          </ol>
+          <section className="mt-9">
+            {track && sends.length > 1 && sub && (
+              <button type="button" onClick={() => onPick(null)} className="mb-3 inline-flex items-center gap-1 text-[13px] text-[var(--text-muted)] hover:text-[var(--text-primary)]">
+                <IconChevronLeft size={13} /> Everywhere it went
+              </button>
+            )}
+            <h3 className="text-[15px] font-semibold tracking-[-0.01em] mb-4">
+              {sub ? (track && sends.length > 1 ? sub.briefCodename : 'Progress') : 'Where it went'}
+            </h3>
+            {sub ? (
+              <Timeline steps={stepsFor(sub)} />
+            ) : sends.length > 0 ? (
+              <ul className="rounded-2xl border border-[var(--border-card)] bg-[var(--bg-card)] divide-y divide-[var(--border-base)] overflow-hidden">
+                {sends.map((s) => {
+                  const st = composerStatus(s);
+                  return (
+                    <li key={s.id}>
+                      <button type="button" onClick={() => onPick(s.id)} className="row-hover w-full text-left flex items-center justify-between gap-3 px-4 py-3">
+                        <span className="min-w-0">
+                          <span className="block text-[14px] font-medium truncate">{s.briefCodename}</span>
+                          <span className="block text-[12px] text-[var(--text-dim)] truncate">
+                            {s.houseName ?? 'Sonant'} · {shortDate(s.createdAt)}
+                          </span>
+                        </span>
+                        <StatusPill tone={st.tone} pulse={st.pulse}>
+                          {st.label}
+                        </StatusPill>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <p className="text-[14px] text-[var(--text-muted)] leading-relaxed">
+                Not sent anywhere yet.
+                {track && track.fits > 0 ? ` It fits ${track.fits} open ${track.fits === 1 ? 'request' : 'requests'}.` : ''}
+              </p>
+            )}
+          </section>
 
-          {sub.feedback && (
+          {sub?.feedback && (
             <div className="mt-9">
               <p className="text-[13px] text-[var(--text-muted)] mb-2.5 flex items-center gap-1.5">
                 <IconMessage size={13} /> Notes on your track
@@ -736,7 +955,7 @@ function SubmissionSheet({ sub, onClose }: { sub: SubmissionItem; onClose: () =>
             </div>
           )}
 
-          {isProject(sub) && sub.status === 'not_accepted' && (
+          {sub && isProject(sub) && sub.status === 'not_accepted' && (
             <div className="mt-9 rounded-2xl border border-[var(--border-card)] bg-[var(--bg-card)] p-5">
               <p className="text-[14px] font-medium">Give it another life</p>
               <p className="mt-1 text-[13px] text-[var(--text-muted)] leading-relaxed">
@@ -749,24 +968,33 @@ function SubmissionSheet({ sub, onClose }: { sub: SubmissionItem; onClose: () =>
           )}
         </div>
 
-        <div className="px-6 py-4 border-t border-[var(--border-base)] flex gap-2 shrink-0">
-          {sub.needsSignature ? (
-            <button type="button" onClick={goToOffer} className={btn('accent', 'md', 'flex-1')}>
+        <div className="px-6 py-4 border-t border-[var(--border-base)] flex flex-wrap gap-2 shrink-0">
+          {sub?.needsSignature ? (
+            <button type="button" onClick={() => goToOffer(sub.id)} className={btn('accent', 'md', 'flex-1')}>
               Sign on to finish
             </button>
-          ) : isProject(sub) ? (
+          ) : sub && isProject(sub) ? (
             <Link href={`/projects/${sub.briefId}`} className={btn('primary', 'md', 'flex-1')}>
               Open project
             </Link>
-          ) : sub.catalogLink ? (
+          ) : sub?.catalogLink ? (
             <a href={sub.catalogLink} target="_blank" rel="noopener noreferrer" className={btn('primary', 'md', 'flex-1')}>
               Hear it in the catalog <IconArrowUpRight size={13} />
             </a>
+          ) : track && !track.lockedTo && !sub ? (
+            <Link href={track.info.pageHref ?? `/tracks/${track.id}`} className={btn('primary', 'md', 'flex-1')}>
+              Send to a request
+            </Link>
           ) : null}
-          {sub.delivery !== 'disco' && <DownloadButton query={`submission=${encodeURIComponent(sub.id)}`} name={trackTitle(sub)} variant="button" />}
-          {!isProject(sub) && (
+          {play && <DownloadButton query={play.query} name={title} variant="button" />}
+          {sub && !isProject(sub) && (
             <Link href={`/briefs/${sub.briefId}`} className={btn('secondary', 'md')}>
               Open brief
+            </Link>
+          )}
+          {track && sub && (
+            <Link href={track.info.pageHref ?? `/tracks/${track.id}`} className={btn('ghost', 'md')}>
+              Track page
             </Link>
           )}
         </div>

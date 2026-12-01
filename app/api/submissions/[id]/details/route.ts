@@ -4,11 +4,11 @@ import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { SUBMISSION_BUCKET, toStorageStem } from '@/lib/audio-upload';
 import { readHandoffs, validateStemsUrl } from '@/lib/handoff';
-import { writeSubmissionStems } from '@/lib/submission-stems';
+import { cleanSoundFields, readSubmissionDetails, writeSubmissionDetails } from '@/lib/submission-details';
 
 /**
  * A composer edits a track they sent straight to a request: its title (the
- * file name everyone sees and downloads) and its stems.
+ * file name everyone sees and downloads), its sound, and its stems.
  */
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -22,7 +22,9 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   const { data: sub } = await admin.from('submissions').select('id, user_id').eq('id', id).maybeSingle();
   if (!sub || sub.user_id !== user.id) return NextResponse.json({ error: 'Track not found.' }, { status: 404 });
 
-  const body = (await req.json().catch(() => ({}))) as { title?: unknown; stemsUrl?: unknown; noStems?: unknown };
+  const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
+  const saved = (await readSubmissionDetails(admin, id)) ?? {};
+  const nextDetails = { ...saved, ...cleanSoundFields(body) };
 
   if ('title' in body) {
     const raw = typeof body.title === 'string' ? body.title.replace(/\s+/g, ' ').trim() : '';
@@ -55,8 +57,15 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       });
       if (error) return NextResponse.json({ error: 'Could not save. Try again.' }, { status: 500 });
     } else {
-      await writeSubmissionStems(admin, id, { stemsUrl: stemsUrl || undefined, noStems });
+      nextDetails.stemsUrl = stemsUrl || undefined;
+      nextDetails.noStems = noStems;
     }
+  }
+
+  try {
+    await writeSubmissionDetails(admin, id, nextDetails);
+  } catch {
+    return NextResponse.json({ error: 'Could not save. Try again.' }, { status: 500 });
   }
 
   revalidatePath('/dashboard');

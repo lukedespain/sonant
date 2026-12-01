@@ -69,11 +69,11 @@ export default function AddStemsDialog({
         </p>
         {!none && (
           <label className="block">
-            <span className="block text-[13px] text-[var(--text-dim)] mb-1.5">Link to a folder of WAV stems</span>
+            <span className="block text-[13px] text-[var(--text-dim)] mb-1.5">Link to the stems</span>
             <input
               value={url}
               onChange={(e) => setUrl(e.target.value.slice(0, 500))}
-              placeholder="https:// Google Drive, Dropbox, or WeTransfer"
+              placeholder="https:// DISCO, Google Drive, Dropbox, or WeTransfer"
               autoFocus
               className={`${inputClass} w-full`}
             />

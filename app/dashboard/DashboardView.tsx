@@ -13,6 +13,7 @@ import SoundPicker from '@/components/SoundPicker';
 import type { Sound } from '@/lib/sound';
 import OfferCard, { type Offer } from './OfferCard';
 import type { AppNotification } from '@/lib/notifications';
+import type { TrackInfo } from '@/lib/track-info';
 import { AppHeader, AppPage, StatusPill, btn, card, fieldLabel, inputClass } from '@/components/ui';
 
 type Panel = 'name' | 'email' | 'password' | 'delete' | null;
@@ -29,8 +30,8 @@ export type LibraryRow = {
   createdAt: string;
   /** Versions this track was sent as, so they show once, under the track. */
   submissionIds: string[];
-  /** A stems link, marked as having none, or still missing. */
-  stems: 'link' | 'none' | 'missing';
+  /** Everything about the track, for the side panel. */
+  info: TrackInfo;
 };
 type Tab = 'submissions' | 'profile';
 

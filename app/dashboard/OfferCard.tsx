@@ -199,7 +199,7 @@ export default function OfferCard({
 
         <Step n={3} title="Your stems" done={stemsDone}>
           <label htmlFor={`stems-${offer.submissionId}`} className="block text-[14px] text-[var(--text-muted)] leading-relaxed mb-3">
-            A Dropbox, Google Drive, or WeTransfer link to a folder of WAV stems. Make sure anyone with the link can open it.
+            A DISCO, Google Drive, Dropbox, or WeTransfer link to the WAV stems. Make sure anyone with the link can open it.
           </label>
           {!noStems && (
             <input

@@ -35,6 +35,8 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   if ('moods' in body) next.moods = clean.moods;
   if ('vocals' in body) next.vocals = clean.vocals;
   if ('notes' in body) next.notes = clean.notes;
+  if ('bpm' in body) next.bpm = clean.bpm;
+  if ('key' in body) next.key = clean.key;
   if ('scout' in body) next.scout = clean.scout;
   if ('rights' in body) next.rights = clean.rights;
   if ('stemsUrl' in body) {
