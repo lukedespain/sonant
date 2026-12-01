@@ -14,7 +14,6 @@ import { readProjectNda, type ProjectNda } from '@/lib/nda';
  * the notification lists.
  */
 
-const BUCKET = 'community-tracks';
 
 export type ProjectInvite = { composerId: string; invitedAt: string };
 
@@ -116,12 +115,15 @@ export async function loadProjects(admin: SupabaseClient, forComposer?: string):
 
 /* ---------------- Threads ---------------- */
 
+/** Client conversations sit under the project NDA, so they live in a private bucket. */
+const THREAD_BUCKET = 'private';
+
 function threadKey(projectId: string, composerId: string) {
-  return `_meta/projects/${projectId}/${composerId}.json`;
+  return `projects/${projectId}/${composerId}.json`;
 }
 
 export async function readThread(admin: SupabaseClient, projectId: string, composerId: string): Promise<ProjectThread> {
-  const { data, error } = await admin.storage.from(BUCKET).download(threadKey(projectId, composerId));
+  const { data, error } = await admin.storage.from(THREAD_BUCKET).download(threadKey(projectId, composerId));
   if (error || !data) return { messages: [], readAt: {} };
   try {
     const parsed = JSON.parse(await data.text()) as Partial<ProjectThread>;
@@ -136,7 +138,7 @@ export async function readThread(admin: SupabaseClient, projectId: string, compo
 
 async function writeThread(admin: SupabaseClient, projectId: string, composerId: string, thread: ProjectThread) {
   const { error } = await admin.storage
-    .from(BUCKET)
+    .from(THREAD_BUCKET)
     .upload(threadKey(projectId, composerId), JSON.stringify(thread), {
       upsert: true,
       contentType: 'application/json',

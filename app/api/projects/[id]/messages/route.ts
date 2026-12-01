@@ -40,7 +40,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       await addNotification(ctx.admin, composerId, {
         type: 'project_message',
         title: `New note on ${ctx.name}`,
-        body: text.length > 120 ? `${text.slice(0, 117)}…` : text,
+        // Notifications sit in a public bucket, so the note itself stays in the private thread.
+        body: 'Open the project to read it.',
         href: `/projects/${id}`,
       }).catch(() => undefined);
       if (composer.email) {
