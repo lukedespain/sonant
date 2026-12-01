@@ -509,10 +509,19 @@ function stepsFor(sub: SubmissionItem): Step[] {
 
 const LINK = /^https?:\/\/\S+$/;
 
-/** The host of a link, for showing it short: "disco.ac", "drive.google.com". */
+const LINK_HOSTS: [RegExp, string][] = [
+  [/(^|\.)disco\.ac$/, 'DISCO'],
+  [/(^|\.)google\.com$/, 'Google Drive'],
+  [/(^|\.)dropbox\.com$/, 'Dropbox'],
+  [/(^|\.)(wetransfer\.com|we\.tl)$/, 'WeTransfer'],
+  [/(^|\.)box\.com$/, 'Box'],
+];
+
+/** Where a stems link points, in words: "DISCO", "Google Drive", or the site. */
 function hostOf(url: string) {
   try {
-    return new URL(url).hostname.replace(/^www\./, '');
+    const host = new URL(url).hostname.replace(/^www\./, '');
+    return LINK_HOSTS.find(([re]) => re.test(host))?.[1] ?? host;
   } catch {
     return url.replace(/^https?:\/\//, '');
   }
@@ -574,7 +583,7 @@ function StemsStrip({ info }: { info: TrackInfo }) {
             <span className="block text-[12px] text-[var(--text-muted)] truncate">
               {info.stems === 'link' && info.stemsUrl ? (
                 <a href={info.stemsUrl} target="_blank" rel="noopener noreferrer" className="hover:text-[var(--text-primary)] hover:underline underline-offset-2">
-                  {hostOf(info.stemsUrl)} ↗
+                  On {hostOf(info.stemsUrl)} ↗
                 </a>
               ) : info.stems === 'none' ? (
                 'The full mix is all there is.'
