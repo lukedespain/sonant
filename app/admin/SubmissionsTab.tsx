@@ -13,6 +13,7 @@ import { readSubmissionDetailsMany } from '@/lib/submission-details';
 import type { ComposerTrackInfo } from '@/components/AdminSubmissionCard';
 import type { AdminHandoff } from '@/components/AdminSubmissionCard';
 import ManualSubmissionForm, { type ComposerOption } from './ManualSubmissionForm';
+import { readSplitsMany, summarizeSplits } from '@/lib/splits';
 
 type Queue = 'catalog' | 'client';
 
@@ -180,6 +181,10 @@ export default async function SubmissionsTab({
     admin,
     rows.filter((r) => r.status !== 'not_accepted' && !fromLibrary.has(r.id)).map((r) => r.id),
   );
+  const splitsBySubmission = await readSplitsMany(
+    admin,
+    rows.filter((r) => r.status === 'accepted' && handoffFor(r)?.agreedAt).map((r) => r.id),
+  );
   function composerInfoFor(sub: SubmissionRow, handoff: AdminHandoff | null): ComposerTrackInfo | null {
     const t = fromLibrary.get(sub.id);
     const d = submissionDetails[sub.id];
@@ -230,6 +235,7 @@ export default async function SubmissionsTab({
       briefMoods: brief.moods,
       savedTags: readTrackTags(authUsers[sub.user_id]?.app_metadata)[sub.id] ?? null,
       catalogLink: catalogLinks[sub.id]?.url ?? null,
+      splits: summarizeSplits(splitsBySubmission.get(sub.id)),
     };
   });
 
@@ -293,6 +299,7 @@ export default async function SubmissionsTab({
       savedTags={row.savedTags}
       catalogLink={row.catalogLink}
       composerInfo={row.composerInfo}
+      splits={row.splits}
     />
   );
 

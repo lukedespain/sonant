@@ -13,7 +13,8 @@ export type NotificationType =
   | 'project_message'
   | 'project_update'
   | 'request_match'
-  | 'catalog_link';
+  | 'catalog_link'
+  | 'split_answer';
 
 export type AppNotification = {
   id: string;

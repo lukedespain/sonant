@@ -8,6 +8,7 @@ import PlayPauseIcon from '@/components/PlayPauseIcon';
 import { StatusPill, btn, inputClass, textareaClass, type Tone } from '@/components/ui';
 import { IconArrowUpRight, IconChevronRight, IconDownload } from '@/components/shell/icons';
 import { catalogPartnerById } from '@/lib/partners';
+import { STATUS_LABEL as SPLIT_STATUS, formatIsrc, type SplitsSummary } from '@/lib/splits';
 import TagPicker from '@/components/TagPicker';
 import Link from 'next/link';
 import Modal from '@/components/Modal';
@@ -100,6 +101,8 @@ type AdminSubmissionCardProps = {
   /** The public link to this track in the house catalog, once added. */
   catalogLink?: string | null;
   composerInfo?: ComposerTrackInfo | null;
+  /** Writers, shares, and codes the composer gave at sign-on. */
+  splits?: SplitsSummary | null;
 };
 
 /** The last step after a track is accepted: where it lives in the house catalog. */
@@ -185,6 +188,7 @@ export default function AdminSubmissionCard({
   savedTags = null,
   catalogLink = null,
   composerInfo = null,
+  splits = null,
   briefType = 'catalog',
 }: AdminSubmissionCardProps) {
   const router = useRouter();
@@ -349,7 +353,7 @@ export default function AdminSubmissionCard({
             ) : (
               <>
                 {composerInfo && <TrackFacts info={composerInfo} />}
-                {handoff && <HandoffPanel handoff={handoff} catalogName={catalogName} />}
+                {handoff && <HandoffPanel handoff={handoff} catalogName={catalogName} splits={splits ?? null} />}
                 {status === 'accepted' && briefType !== 'client' && (!handoff || handoff.agreedAt) && (
                   <CatalogLinkField submissionId={submissionId} catalogName={catalogName} initial={catalogLink} />
                 )}
@@ -516,7 +520,40 @@ function status_(
   return { label: 'To review', tone: 'warning' };
 }
 
-function HandoffPanel({ handoff, catalogName }: { handoff: AdminHandoff; catalogName: string }) {
+/** Who wrote it, each writer's share and IDs, and whether co-writers confirmed. */
+function SplitsTable({ splits }: { splits: SplitsSummary }) {
+  const tone = (s: SplitsSummary['writers'][number]['status']): Tone =>
+    s === 'confirmed' || s === 'self' ? 'positive' : s === 'disputed' ? 'warning' : 'muted';
+  return (
+    <div className="mt-4 pt-4 border-t border-[var(--border-base)]">
+      <p className="text-[12px] text-[var(--text-dim)] mb-2">Writers</p>
+      <ul className="flex flex-col gap-2">
+        {splits.writers.map((w) => (
+          <li key={`${w.name}-${w.share}`} className="flex items-start justify-between gap-3">
+            <span className="min-w-0">
+              <span className="block text-[13px] font-medium">{w.name}</span>
+              <span className="block text-[12px] text-[var(--text-dim)]">
+                {[w.pro, w.ipi ? `IPI ${w.ipi}` : null, w.publisherName ? `${w.publisherName}${w.publisherIpi ? ` (IPI ${w.publisherIpi})` : ''}` : null]
+                  .filter(Boolean)
+                  .join(' · ') || 'No PRO or IPI yet'}
+              </span>
+              {w.status === 'disputed' && w.note && <span className="block mt-1 text-[12px] text-[var(--warning)]">“{w.note}”</span>}
+            </span>
+            <span className="flex items-center gap-2 shrink-0">
+              {!w.you && <StatusPill tone={tone(w.status)}>{SPLIT_STATUS[w.status]}</StatusPill>}
+              <span className="text-[14px] font-semibold tabular-nums">{w.share}%</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-3 text-[12px] text-[var(--text-dim)]">
+        ISRC {splits.isrc ? formatIsrc(splits.isrc) : 'not given'} · ISWC {splits.iswc || 'not given'}
+      </p>
+    </div>
+  );
+}
+
+function HandoffPanel({ handoff, catalogName, splits }: { handoff: AdminHandoff; catalogName: string; splits: SplitsSummary | null }) {
   if (!handoff.agreedAt) {
     return (
       <div className="rounded-xl border border-[var(--signal-line)] bg-[var(--signal-soft)] px-4 py-3 text-[13px] text-[var(--signal)]">
@@ -557,6 +594,7 @@ function HandoffPanel({ handoff, catalogName }: { handoff: AdminHandoff; catalog
           Open stems <IconArrowUpRight size={12} />
         </a>
       )}
+      {splits && <SplitsTable splits={splits} />}
     </div>
   );
 }

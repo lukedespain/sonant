@@ -128,9 +128,15 @@ export async function sendHandoffEmail(params: {
     publisherName: string;
     publisherIpi: string;
   };
+  splits?: {
+    isrc: string;
+    iswc: string;
+    writers: { name: string; share: number; pro: string; ipi: string; you: boolean; email: string | null }[];
+  };
 }) {
   const e = escapeHtml;
   const r = params.rights;
+  const sp = params.splits;
   const rows: [string, string][] = [
     ['Composer', `${params.composerName || '(no name)'} · ${params.composerEmail}`],
     ['Brief', params.projectName],
@@ -143,6 +149,18 @@ export async function sendHandoffEmail(params: {
     ['Publisher IPI', r.publisherIpi || '(none)'],
     ['Human-made', params.humanMade ? 'Confirmed by composer' : 'Not confirmed'],
     ['Stems', params.stemsUrl ? 'Linked below' : 'None. Full mix only (single-instrument track)'],
+    ...(sp
+      ? ([
+          ...sp.writers.map(
+            (w): [string, string] => [
+              w.you ? 'Writer (signed on)' : 'Co-writer (confirming)',
+              [`${w.name} · ${w.share}%`, w.pro, w.ipi ? `IPI ${w.ipi}` : '', !w.you && w.email ? w.email : ''].filter(Boolean).join(' · '),
+            ],
+          ),
+          ['ISRC', sp.isrc || '(none yet)'],
+          ['ISWC', sp.iswc || '(none yet)'],
+        ] as [string, string][])
+      : []),
   ];
   return sendResend({
     from: FROM,
@@ -160,6 +178,77 @@ export async function sendHandoffEmail(params: {
       </div>
     `,
   });
+}
+
+// A composer listed this person as a co-writer when signing a track to a house.
+export async function sendSplitConfirmEmail(params: {
+  to: string;
+  cowriterName: string;
+  composerName: string;
+  trackTitle: string;
+  houseName: string;
+  share: number;
+  url: string;
+}) {
+  const e = escapeHtml;
+  try {
+    return await sendResend({
+      from: FROM,
+      to: params.to,
+      replyTo: LUKE,
+      subject: `Confirm your ${params.share}% on ${params.trackTitle}`,
+      html: `
+        <div style="font-family: Inter, Helvetica, Arial, sans-serif; color: #0A0A0A; line-height: 1.6; max-width: 520px;">
+          <h2 style="font-weight: 600; font-size: 22px; letter-spacing: -0.02em; margin: 0 0 12px;">Is your split right?</h2>
+          <p style="margin: 0 0 16px;">Hi ${e(params.cowriterName.split(' ')[0])}. ${e(params.composerName)} signed <strong>${e(params.trackTitle)}</strong> to ${e(params.houseName)} and listed you as a co-writer with <strong>${params.share}%</strong> of the writer share.</p>
+          <p style="margin: 0 0 16px;">Take a look and confirm it, or tell us if something is off. It takes a minute, and you can add your PRO and IPI while you are there so you get paid.</p>
+          <p style="margin: 24px 0;"><a href="${e(params.url)}" style="display: inline-block; background: #0A0A0A; color: #FFFFFF; text-decoration: none; padding: 12px 20px; border-radius: 999px; font-weight: 500;">Check my split</a></p>
+          <p style="color: #6E6E6E; font-size: 13px;">Sonant is where composers write to briefs from music houses. You do not need an account to confirm.</p>
+        </div>
+      `,
+    });
+  } catch (error) {
+    console.error('sendSplitConfirmEmail failed:', error);
+    return { error: 'Email failed to send.' };
+  }
+}
+
+// A co-writer answered: confirmed their share, or said it is wrong.
+export async function sendSplitAnswerEmail(params: {
+  to: string;
+  cowriterName: string;
+  trackTitle: string;
+  confirmed: boolean;
+  note?: string;
+  url: string;
+}) {
+  const e = escapeHtml;
+  try {
+    return await sendResend({
+      from: FROM,
+      to: params.to,
+      cc: params.confirmed ? undefined : LUKE,
+      replyTo: LUKE,
+      subject: params.confirmed
+        ? `${params.cowriterName} confirmed their split on ${params.trackTitle}`
+        : `${params.cowriterName} says the split on ${params.trackTitle} is wrong`,
+      html: `
+        <div style="font-family: Inter, Helvetica, Arial, sans-serif; color: #0A0A0A; line-height: 1.6; max-width: 520px;">
+          <h2 style="font-weight: 600; font-size: 22px; letter-spacing: -0.02em; margin: 0 0 12px;">${
+            params.confirmed ? 'Split confirmed' : 'A co-writer flagged the split'
+          }</h2>
+          <p style="margin: 0 0 16px;">${e(params.cowriterName)} ${
+            params.confirmed ? 'confirmed their share' : 'says their share'
+          } on <strong>${e(params.trackTitle)}</strong>${params.confirmed ? '.' : ' is not right. Sort it out together, then reply to this email with the right split and we will fix it.'}</p>
+          ${params.note ? `<div style="border-left: 2px solid #F4632A; padding-left: 16px; margin: 20px 0;">${e(params.note).replace(/\n/g, '<br>')}</div>` : ''}
+          <p style="margin: 24px 0;"><a href="${e(params.url)}" style="display: inline-block; background: #0A0A0A; color: #FFFFFF; text-decoration: none; padding: 12px 20px; border-radius: 999px; font-weight: 500;">Open My music</a></p>
+        </div>
+      `,
+    });
+  } catch (error) {
+    console.error('sendSplitAnswerEmail failed:', error);
+    return { error: 'Email failed to send.' };
+  }
 }
 
 function escapeHtml(value: string) {

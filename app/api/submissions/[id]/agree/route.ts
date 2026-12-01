@@ -1,9 +1,11 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, after } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { catalogPartnerById } from '@/lib/partners';
-import { sendHandoffEmail } from '@/lib/email';
+import { sendHandoffEmail, sendSplitConfirmEmail } from '@/lib/email';
+import { siteUrl } from '@/lib/site-url';
+import { buildSplits, cleanSplitsInput, mergeCollaborators, writeSplits } from '@/lib/splits';
 import { submissionFileName } from '@/lib/submission-files';
 import { readLibrary, writeLibrary } from '@/lib/tracks';
 import {
@@ -20,7 +22,14 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: 'Sign in first.' }, { status: 401 });
 
-  const body = (await req.json().catch(() => null)) as { stemsUrl?: string; noStems?: boolean; rights?: unknown; agreed?: boolean; humanMade?: boolean } | null;
+  const body = (await req.json().catch(() => null)) as {
+    stemsUrl?: string;
+    noStems?: boolean;
+    rights?: unknown;
+    splits?: unknown;
+    agreed?: boolean;
+    humanMade?: boolean;
+  } | null;
   if (!body?.agreed) return NextResponse.json({ error: 'Agree to the terms to continue.' }, { status: 400 });
 
   const noStems = body.noStems === true;
@@ -31,6 +40,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const rights = normalizeRights(readRights({ rights: body.rights }));
   const rightsProblem = validateRights(rights);
   if (rightsProblem) return NextResponse.json({ error: rightsProblem }, { status: 400 });
+
+  const splitsInput = cleanSplitsInput(body.splits, user.email);
+  if ('error' in splitsInput) return NextResponse.json({ error: splitsInput.error }, { status: 400 });
 
   const admin = createAdminClient();
   const { data: submission } = await admin
@@ -56,11 +68,32 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     return NextResponse.json({ error: `${partner.name} only accepts human-made tracks. Confirm the track is not AI-generated.` }, { status: 400 });
   }
 
+  // Splits are saved before the handoff, so a signed track always has them.
+  const trackName = await submissionFileName(admin, id);
+  const splits = buildSplits({
+    submissionId: id,
+    composerId: user.id,
+    composerEmail: user.email ?? null,
+    trackTitle: trackName?.replace(/\.[^/.]+$/, '') || 'Untitled',
+    houseName: partner?.name ?? 'Sonant',
+    rights,
+    ...splitsInput,
+  });
+  try {
+    await writeSplits(admin, splits);
+  } catch {
+    return NextResponse.json({ error: 'Could not save the splits. Try again.' }, { status: 500 });
+  }
+
   const agreedAt = new Date().toISOString();
   handoffs[id] = { ...offer, agreedAt, stemsUrl: stemsUrl || undefined, noStems, humanMade: body.humanMade === true };
 
   const { error } = await admin.auth.admin.updateUserById(user.id, {
-    user_metadata: { ...fresh?.user?.user_metadata, rights },
+    user_metadata: {
+      ...fresh?.user?.user_metadata,
+      rights,
+      collaborators: mergeCollaborators(fresh?.user?.user_metadata?.collaborators, splitsInput.cowriters),
+    },
     app_metadata: { ...fresh?.user?.app_metadata, handoffs },
   });
   if (error) return NextResponse.json({ error: 'Could not save. Try again.' }, { status: 500 });
@@ -75,11 +108,29 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     composerName: (profile as { full_name?: string } | null)?.full_name ?? '',
     composerEmail: user.email ?? '',
     projectName: content?.projectTitle || content?.codename || 'Untitled',
-    trackName: await submissionFileName(admin, id),
+    trackName,
     catalogName: partner?.name ?? 'Sonant',
     humanMade: body.humanMade === true,
     stemsUrl: stemsUrl || null,
     rights,
+    splits,
+  });
+
+  // Each co-writer confirms their share from a link, no account needed.
+  const composerName = (profile as { full_name?: string } | null)?.full_name?.trim() || rights.legalName;
+  after(async () => {
+    for (const w of splits.writers) {
+      if (w.you || !w.email || !w.token) continue;
+      await sendSplitConfirmEmail({
+        to: w.email,
+        cowriterName: w.name,
+        composerName,
+        trackTitle: splits.trackTitle,
+        houseName: splits.houseName,
+        share: w.share,
+        url: `${siteUrl()}/splits/${id}?t=${w.token}`,
+      });
+    }
   });
 
   // The track in My music it came from gets the same stems, so it stops asking for them.

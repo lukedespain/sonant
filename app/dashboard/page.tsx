@@ -26,6 +26,7 @@ import { readCatalogLinks } from '@/lib/catalog-links';
 import DashboardView from './DashboardView';
 import { GENRE_OPTIONS, MOOD_OPTIONS, mergeOptions, readSound } from '@/lib/sound';
 import type { Offer } from './OfferCard';
+import { readCollaborators } from '@/lib/splits';
 import { briefArtText } from '@/lib/brief-art';
 
 export default async function DashboardPage({
@@ -137,6 +138,7 @@ export default async function DashboardPage({
   );
   const noStemsBySubmission = new Set(library.flatMap((t) => (t.noStems ? t.sent.map((x) => x.submissionId) : [])));
 
+  const collaborators = readCollaborators(user.user_metadata);
   const offers: Offer[] = submissions
     .filter((s) => s.status === 'accepted' && handoffs[s.id] && !handoffs[s.id].agreedAt)
     .map((s) => {
@@ -151,6 +153,7 @@ export default async function DashboardPage({
         humanMadeOnly: partner.humanMadeOnly,
         stemsUrl: stemsBySubmission.get(s.id) ?? savedDetails[s.id]?.stemsUrl,
         noStems: noStemsBySubmission.has(s.id) || savedDetails[s.id]?.noStems === true,
+        collaborators,
       };
     });
 
