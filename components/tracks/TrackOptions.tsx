@@ -21,12 +21,14 @@ export default function TrackOptions({
   scout: initialScout,
   writtenTo,
   stemsUrl,
+  noStems = false,
   locked,
 }: {
   trackId: string;
   scout: boolean;
   writtenTo: { id: string; title: string } | null;
   stemsUrl: string;
+  noStems?: boolean;
   locked: boolean;
 }) {
   const router = useRouter();
@@ -101,7 +103,9 @@ export default function TrackOptions({
 
       <div className="px-4 md:px-5 py-4 flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
         <div className="min-w-0">
-          <p className="text-[13px] text-[var(--text-dim)]">Stems</p>
+          <p className="text-[13px] text-[var(--text-dim)]">
+            Stems{!stemsUrl && !noStems && !editingStems && <span className="ml-2 text-[var(--signal)]">Missing</span>}
+          </p>
           {editingStems ? (
             <input
               value={stems}
@@ -114,6 +118,8 @@ export default function TrackOptions({
             <a href={stemsUrl} target="_blank" rel="noopener noreferrer" className="block text-[14px] font-medium truncate max-w-[18rem] hover:underline underline-offset-4">
               {stemsUrl.replace(/^https?:\/\//, '')}
             </a>
+          ) : noStems ? (
+            <p className="text-[14px] text-[var(--text-muted)]">No stems. The full mix is all there is.</p>
           ) : (
             <p className="text-[14px] text-[var(--text-muted)]">No link yet. A house asks for stems when it accepts a track.</p>
           )}
@@ -129,9 +135,21 @@ export default function TrackOptions({
               </button>
             </>
           ) : (
-            <button type="button" onClick={() => setEditingStems(true)} className={btn('secondary', 'sm')}>
-              {stemsUrl ? 'Change' : 'Add a link'}
-            </button>
+            <>
+              <button type="button" onClick={() => setEditingStems(true)} className={btn('secondary', 'sm')}>
+                {stemsUrl ? 'Change' : 'Add a link'}
+              </button>
+              {!stemsUrl && !noStems && (
+                <button type="button" disabled={busy} onClick={() => run({ noStems: true })} className={btn('ghost', 'sm')}>
+                  No stems
+                </button>
+              )}
+              {noStems && (
+                <button type="button" disabled={busy} onClick={() => run({ noStems: false })} className={btn('ghost', 'sm')}>
+                  Undo
+                </button>
+              )}
+            </>
           )}
         </div>
       </div>

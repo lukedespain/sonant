@@ -5,6 +5,7 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { catalogPartnerById } from '@/lib/partners';
 import { sendHandoffEmail } from '@/lib/email';
 import { submissionFileName } from '@/lib/submission-files';
+import { readLibrary, writeLibrary } from '@/lib/tracks';
 import {
   normalizeRights,
   readHandoffs,
@@ -80,6 +81,14 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     stemsUrl: stemsUrl || null,
     rights,
   });
+
+  // The track in My music it came from gets the same stems, so it stops asking for them.
+  const library = await readLibrary(admin, user.id);
+  const source = library.find((t) => t.sent.some((s) => s.submissionId === id));
+  if (source && !source.stemsUrl && !source.noStems) {
+    const updated = { ...source, stemsUrl: stemsUrl || '', noStems: noStems || undefined };
+    await writeLibrary(admin, user.id, library.map((t) => (t.id === source.id ? updated : t))).catch(() => {});
+  }
 
   revalidatePath('/dashboard');
   revalidatePath('/admin');

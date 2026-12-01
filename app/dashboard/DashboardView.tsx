@@ -29,6 +29,8 @@ export type LibraryRow = {
   createdAt: string;
   /** Versions this track was sent as, so they show once, under the track. */
   submissionIds: string[];
+  /** A stems link, marked as having none, or still missing. */
+  stems: 'link' | 'none' | 'missing';
 };
 type Tab = 'submissions' | 'profile';
 

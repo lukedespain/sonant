@@ -1,0 +1,80 @@
+'use client';
+
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import Modal from '@/components/Modal';
+import { btn, inputClass } from '@/components/ui';
+
+const LINK = /^https?:\/\/\S+$/;
+
+/** Add a stems link to a track in My music, or say it has none. */
+export default function AddStemsDialog({ trackId, trackTitle, onClose }: { trackId: string; trackTitle: string; onClose: () => void }) {
+  const router = useRouter();
+  const [url, setUrl] = useState('');
+  const [none, setNone] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const ok = none || LINK.test(url.trim());
+
+  async function save() {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/tracks/${trackId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(none ? { noStems: true } : { stemsUrl: url.trim() }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) throw new Error(data.error ?? 'Could not save that.');
+      router.refresh();
+      onClose();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not save that.');
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Modal
+      title="Add stems"
+      subtitle={trackTitle}
+      onClose={onClose}
+      locked={busy}
+      footer={
+        <>
+          <button type="button" onClick={() => void save()} disabled={!ok || busy} className={btn('primary', 'md')}>
+            {busy ? 'Saving…' : 'Save'}
+          </button>
+          <button type="button" onClick={onClose} disabled={busy} className={btn('ghost', 'md')}>
+            Cancel
+          </button>
+        </>
+      }
+    >
+      <div className="px-6 py-5 space-y-4">
+        <p className="text-[14px] text-[var(--text-muted)] leading-relaxed">
+          Houses ask for stems when they accept a track. Add them now and signing on takes one click.
+        </p>
+        {!none && (
+          <label className="block">
+            <span className="block text-[13px] text-[var(--text-dim)] mb-1.5">Link to a folder of WAV stems</span>
+            <input
+              value={url}
+              onChange={(e) => setUrl(e.target.value.slice(0, 500))}
+              placeholder="https:// Google Drive, Dropbox, or WeTransfer"
+              autoFocus
+              className={`${inputClass} w-full`}
+            />
+            <span className="block mt-1.5 text-[12px] text-[var(--text-dim)]">Make sure anyone with the link can open it.</span>
+          </label>
+        )}
+        <label className="flex items-start gap-3 cursor-pointer text-[14px]">
+          <input type="checkbox" checked={none} onChange={(e) => setNone(e.target.checked)} className="mt-1 accent-[var(--signal)]" />
+          <span>This track has no stems, like a solo piano piece. The full mix is all there is.</span>
+        </label>
+        {error && <p className="text-[13px] text-[var(--signal)]">{error}</p>}
+      </div>
+    </Modal>
+  );
+}

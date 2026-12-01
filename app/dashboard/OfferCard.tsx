@@ -17,6 +17,8 @@ export type Offer = {
   humanMadeOnly: boolean;
   /** From the track in My music, when it has one. */
   stemsUrl?: string;
+  /** The track in My music is marked as having no stems. */
+  noStems?: boolean;
 };
 
 function Step({ n, title, done, children }: { n: number; title: string; done: boolean; children: React.ReactNode }) {
@@ -52,7 +54,7 @@ export default function OfferCard({
   const [rights, setRights] = useState(savedRights);
   const [editingInfo, setEditingInfo] = useState(validateRights(savedRights) !== null);
   const [stemsUrl, setStemsUrl] = useState(offer.stemsUrl ?? '');
-  const [noStems, setNoStems] = useState(false);
+  const [noStems, setNoStems] = useState(offer.noStems === true);
   const [agreed, setAgreed] = useState(false);
   const [humanMade, setHumanMade] = useState(!offer.humanMadeOnly);
   const ready = agreed && humanMade;

@@ -42,6 +42,7 @@ import { composerStatus, isProject } from '@/lib/submission-status';
 import { useAudioPlayer } from '@/contexts/AudioPlayerContext';
 import PlayPauseIcon from '@/components/PlayPauseIcon';
 import type { LibraryRow } from '@/app/dashboard/DashboardView';
+import AddStemsDialog from '@/components/tracks/AddStemsDialog';
 
 export { composerStatus, isProject };
 
@@ -86,6 +87,8 @@ type Row = {
   feedback: boolean;
   play: { query: string; name: string; briefId: string; briefName: string } | null;
   open: { kind: 'track'; href: string } | { kind: 'sheet'; id: string };
+  /** A track in My music with no stems link yet. */
+  needsStems: { trackId: string } | null;
 };
 
 function bucketFor(status: string): Row['bucket'] {
@@ -205,6 +208,7 @@ function DownloadButton({ query, name, variant = 'icon' }: { query: string; name
 export default function SubmissionHistory({ items, tracks = [] }: { items: SubmissionItem[]; tracks?: LibraryRow[] }) {
   const [filter, setFilter] = useState<Filter>('all');
   const [openId, setOpenId] = useState<string | null>(null);
+  const [stemsFor, setStemsFor] = useState<{ trackId: string; title: string } | null>(null);
 
   // One row per track: tracks in My music carry the versions they were sent as.
   const rows = useMemo<Row[]>(() => {
@@ -231,6 +235,7 @@ export default function SubmissionHistory({ items, tracks = [] }: { items: Submi
         feedback: false,
         play: { query: `track=${encodeURIComponent(t.id)}`, name: t.title, briefId: latest?.briefId ?? '', briefName: latest?.briefTitle ?? 'My music' },
         open: { kind: 'track', href: `/tracks/${t.id}` },
+        needsStems: t.stems === 'missing' ? { trackId: t.id } : null,
       };
     });
     const sent: Row[] = items
@@ -247,6 +252,7 @@ export default function SubmissionHistory({ items, tracks = [] }: { items: Submi
         feedback: !!sub.feedback,
         play: sub.delivery === 'disco' ? null : { query: `submission=${encodeURIComponent(sub.id)}`, name: trackTitle(sub), briefId: sub.briefId, briefName: sub.briefCodename },
         open: { kind: 'sheet', id: sub.id },
+        needsStems: null,
       }));
     return [...library, ...sent].sort((a, b) => b.date.localeCompare(a.date));
   }, [items, tracks]);
@@ -351,6 +357,19 @@ export default function SubmissionHistory({ items, tracks = [] }: { items: Submi
                         {row.where ? `${row.where.title} · ` : ''}
                         {shortDate(row.date)}
                       </span>
+                      {row.needsStems && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            setStemsFor({ trackId: row.needsStems!.trackId, title: row.title });
+                          }}
+                          className="mt-0.5 inline-flex items-center gap-1 h-5 px-2 rounded-full border border-dashed border-[var(--border-card)] text-[11px] text-[var(--text-muted)] hover:text-[var(--signal)] hover:border-[var(--signal)] transition-colors"
+                        >
+                          + Add stems
+                        </button>
+                      )}
                       {row.feedback && (
                         <span className="hidden md:inline-flex items-center gap-1 text-[12px] text-[var(--text-dim)]">
                           <IconMessage size={12} /> Notes
@@ -403,6 +422,7 @@ export default function SubmissionHistory({ items, tracks = [] }: { items: Submi
       </div>
 
       {open && <SubmissionSheet sub={open} onClose={() => setOpenId(null)} />}
+      {stemsFor && <AddStemsDialog trackId={stemsFor.trackId} trackTitle={stemsFor.title} onClose={() => setStemsFor(null)} />}
     </div>
   );
 }

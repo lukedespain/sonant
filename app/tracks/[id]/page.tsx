@@ -160,6 +160,7 @@ export default async function TrackPage({
         scout={!!track.scout}
         writtenTo={track.writtenTo && track.writtenToTitle ? { id: track.writtenTo, title: track.writtenToTitle } : null}
         stemsUrl={track.stemsUrl ?? ''}
+        noStems={!!track.noStems}
         locked={!!track.lockedTo}
       />
 

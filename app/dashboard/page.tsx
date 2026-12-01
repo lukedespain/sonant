@@ -102,6 +102,7 @@ export default async function DashboardPage({
   const stemsBySubmission = new Map(
     library.flatMap((t) => (t.stemsUrl ? t.sent.map((x) => [x.submissionId, t.stemsUrl!] as const) : [])),
   );
+  const noStemsBySubmission = new Set(library.flatMap((t) => (t.noStems ? t.sent.map((x) => x.submissionId) : [])));
 
   const offers: Offer[] = submissions
     .filter((s) => s.status === 'accepted' && handoffs[s.id] && !handoffs[s.id].agreedAt)
@@ -116,6 +117,7 @@ export default async function DashboardPage({
         terms: partner.terms,
         humanMadeOnly: partner.humanMadeOnly,
         stemsUrl: stemsBySubmission.get(s.id),
+        noStems: noStemsBySubmission.has(s.id),
       };
     });
 
@@ -138,6 +140,7 @@ export default async function DashboardPage({
       latest: latest ? { house: latest.houseName, status: latest.status, briefId: latest.briefId, briefTitle: latest.briefTitle, at: latest.at } : null,
       createdAt: t.createdAt,
       submissionIds: t.sent.map((s) => s.submissionId),
+      stems: t.stemsUrl ? ('link' as const) : t.noStems ? ('none' as const) : ('missing' as const),
     };
   });
 

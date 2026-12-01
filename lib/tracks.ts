@@ -51,6 +51,8 @@ export type LibraryTrack = {
   scout?: boolean;
   /** A Dropbox, Drive, or WeTransfer link to the stems. */
   stemsUrl?: string;
+  /** The composer says there are no stems, like a solo piano piece. */
+  noStems?: boolean;
   /** What the composer confirmed about the track at upload. */
   rights?: TrackRights;
   createdAt: string;
@@ -114,6 +116,7 @@ export function cleanTrackDetails(input: {
   writtenTo?: unknown;
   scout?: unknown;
   stemsUrl?: unknown;
+  noStems?: unknown;
   rights?: unknown;
 }) {
   const title = typeof input.title === 'string' ? input.title.replace(/\s+/g, ' ').trim().slice(0, TITLE_MAX) : '';
@@ -127,6 +130,7 @@ export function cleanTrackDetails(input: {
     writtenTo: briefIdFrom(input.writtenTo),
     scout: input.scout === true,
     rights: cleanRights(input.rights),
+    noStems: input.noStems === true,
     stemsUrl: typeof input.stemsUrl === 'string' && /^https?:\/\/\S+$/.test(input.stemsUrl.trim()) ? input.stemsUrl.trim().slice(0, 500) : '',
   };
 }

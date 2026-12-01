@@ -42,6 +42,11 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       return NextResponse.json({ error: 'Paste a full link, starting with https://' }, { status: 400 });
     }
     next.stemsUrl = clean.stemsUrl;
+    if (clean.stemsUrl) next.noStems = false;
+  }
+  if ('noStems' in body) {
+    next.noStems = clean.noStems;
+    if (clean.noStems) next.stemsUrl = '';
   }
   if ('writtenTo' in body) {
     next.writtenTo = await checkWrittenTo(admin, clean.writtenTo);
