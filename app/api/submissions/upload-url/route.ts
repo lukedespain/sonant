@@ -4,6 +4,7 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { isSiteAdmin } from '@/lib/admin';
 import { isClientBriefRecord } from '@/lib/disco';
 import { isInvited } from '@/lib/projects';
+import { ndaBlocks } from '@/lib/nda';
 import { readRights, validateRights } from '@/lib/handoff';
 import {
   MAX_AUDIO_BYTES,
@@ -66,6 +67,9 @@ export async function POST(req: Request) {
   const isProject = isClientBriefRecord(brief);
   if (isProject && !isSiteAdmin(user) && !isInvited(brief.generated_content, user.id)) {
     return NextResponse.json({ error: 'This project is not open to you.' }, { status: 403 });
+  }
+  if (isProject && !isSiteAdmin(user) && (await ndaBlocks(admin, user.id, briefId, brief.generated_content))) {
+    return NextResponse.json({ error: 'Sign the NDA on the project page first.' }, { status: 403 });
   }
   // Catalogue submissions need rights details on file, so an accepted track can be registered.
   if (!isProject && !isSiteAdmin(user) && validateRights(readRights(user.user_metadata)) !== null) {

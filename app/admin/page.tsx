@@ -17,7 +17,9 @@ import { loadRoster, type RosterComposer } from '@/lib/roster';
 import { AppHeader, AppPage, SectionHeader, StatusPill } from '@/components/ui';
 import Link from 'next/link';
 import { loadProjects } from '@/lib/projects';
-import { BLURB_MAX, type House } from '@/lib/houses';
+import { BLURB_MAX, HOUSES, PLANS, type House } from '@/lib/houses';
+import { ndaFileUrl, readHouseNda, standardNda } from '@/lib/nda';
+import HouseNdaCard from '@/components/houses/HouseNdaCard';
 import { readHouseProfile, applyProfile } from '@/lib/house-profile';
 import { loadCatalogueBriefs } from '@/lib/tc-briefs';
 import HouseProfileForm from './HouseProfileForm';
@@ -91,6 +93,28 @@ async function HouseRequests({ house }: { house: House }) {
       )}
     </section>
   );
+}
+
+/** The NDA each house asks composers to sign before its client projects open. */
+async function HouseNdaSection({ houses }: { houses: House[] }) {
+  const admin = createAdminClient();
+  const cards = await Promise.all(
+    houses.map(async (house) => {
+      const setting = await readHouseNda(admin, house.slug);
+      const file = setting.mode === 'custom' && setting.path ? { fileName: setting.fileName ?? 'NDA.pdf', url: await ndaFileUrl(admin, setting.path) } : null;
+      return (
+        <HouseNdaCard
+          key={house.slug}
+          slug={house.slug}
+          houseName={house.name}
+          mode={setting.mode}
+          file={file}
+          standard={{ kind: 'standard', ...standardNda(house.name) }}
+        />
+      );
+    }),
+  );
+  return <>{cards}</>;
 }
 
 async function HouseProfileTab({ house }: { house: House }) {
@@ -181,6 +205,7 @@ export default async function AdminPage({
         <>
           <BriefsTab kind="client" lockedHouse={partnerId} />
           <RecentProjects houseSlug={staffHouse?.slug ?? null} />
+          <HouseNdaSection houses={staffHouse ? [staffHouse] : HOUSES.filter((h) => h.join !== 'everyone' && PLANS[h.plan].paidBriefs)} />
         </>
       ) : active === 'houses' ? (
         <>

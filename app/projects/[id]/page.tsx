@@ -27,8 +27,37 @@ import InvitePanel from '@/components/projects/InvitePanel';
 import Segmented from '@/components/Segmented';
 import { AppPage, SectionHeader, StatusPill, btn, card } from '@/components/ui';
 import { IconChevronLeft, IconLock } from '@/components/shell/icons';
+import NdaGate from '@/components/projects/NdaGate';
+import NdaDocument, { type NdaView } from '@/components/projects/NdaDocument';
+import ProjectNdaSetting from '@/components/projects/ProjectNdaSetting';
+import { houseForBrief } from '@/lib/houses';
+import {
+  ndaFileUrl,
+  readHouseNda,
+  readProjectNda,
+  readSignatures,
+  requiredNda,
+  signatureFor,
+  standardNda,
+  type NdaDoc,
+  type NdaSignature,
+} from '@/lib/nda';
 
-type View = 'workspace' | 'brief' | 'invite';
+type View = 'workspace' | 'brief' | 'invite' | 'nda';
+
+async function ndaView(admin: ReturnType<typeof createAdminClient>, doc: NdaDoc): Promise<NdaView> {
+  if (doc.kind === 'standard') return { kind: 'standard', ...standardNda(doc.houseName) };
+  return {
+    kind: 'file',
+    title: doc.scope === 'project' ? 'The client’s NDA for this project' : `${doc.houseName}’s NDA`,
+    fileName: doc.fileName ?? 'NDA.pdf',
+    url: doc.path ? await ndaFileUrl(admin, doc.path) : null,
+  };
+}
+
+function signedDate(iso: string) {
+  return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+}
 
 function Fact({ label, value }: { label: string; value: string | null }) {
   if (!value) return null;
@@ -89,8 +118,37 @@ export default async function ProjectPage({
     );
   }
 
+  // Invited composers sign the house's (or the client's) NDA before anything about the job shows.
+  const nda = await requiredNda(admin, id, row.generated_content);
+  const mySignature: NdaSignature | null = !isAdmin && nda ? signatureFor(await readSignatures(admin, user.id), nda) : null;
+  if (!isAdmin && nda && !mySignature) {
+    const { data: me } = await admin.from('profiles').select('full_name').eq('id', user.id).maybeSingle();
+    return (
+      <AppPage>
+        <div className="no-print mb-6">
+          <Link
+            href="/projects"
+            className="inline-flex items-center gap-1.5 h-8 pl-2 pr-3 -ml-2 rounded-full text-[13px] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--accent-soft)] transition-colors"
+          >
+            <IconChevronLeft size={14} /> All projects
+          </Link>
+        </div>
+        <NdaGate
+          projectId={id}
+          title={project.title}
+          houseName={nda.houseName}
+          facts={[project.deadline ? `Due ${project.deadline}` : null, project.demoFee ? `Demo fee ${project.demoFee}` : null].filter((x): x is string => !!x)}
+          nda={await ndaView(admin, nda)}
+          perProject={nda.scope === 'project'}
+          defaultName={(me as { full_name?: string | null } | null)?.full_name?.trim() ?? ''}
+        />
+      </AppPage>
+    );
+  }
+
   const brief = row.generated_content as Brief;
-  const view: View = rawView === 'brief' ? 'brief' : rawView === 'invite' && isAdmin ? 'invite' : 'workspace';
+  const view: View =
+    rawView === 'brief' ? 'brief' : rawView === 'invite' && isAdmin ? 'invite' : rawView === 'nda' && mySignature ? 'nda' : 'workspace';
   const baseHref = `/projects/${id}`;
 
   // Admins look at one composer's workspace at a time.
@@ -109,6 +167,21 @@ export default async function ProjectPage({
   const threads = isAdmin
     ? new Map(await Promise.all(composerIds.map(async (cid) => [cid, await readThread(admin, id, cid)] as const)))
     : null;
+  // The house sees who has signed, so it knows why someone has not opened the brief yet.
+  const signedBy = isAdmin && nda
+    ? new Map(await Promise.all(composerIds.map(async (cid) => [cid, signatureFor(await readSignatures(admin, cid), nda)] as const)))
+    : null;
+  let ndaSetting: { houseLabel: string | null; own: { fileName: string; url: string | null } | null } | null = null;
+  if (isAdmin && view === 'invite') {
+    const house = houseForBrief(row.generated_content, 'client');
+    const houseNda = await readHouseNda(admin, house.slug);
+    const own = readProjectNda(row.generated_content);
+    ndaSetting = {
+      houseLabel:
+        houseNda.mode === 'off' ? null : houseNda.mode === 'custom' ? `${house.name}’s NDA` : `${house.name}’s standard NDA`,
+      own: own ? { fileName: own.fileName, url: await ndaFileUrl(admin, own.path) } : null,
+    };
+  }
 
   const activeComposer = isAdmin
     ? (rawComposer && composerIds.includes(rawComposer) ? rawComposer : null) ??
@@ -191,6 +264,15 @@ export default async function ProjectPage({
         ]}
       />
 
+      {view === 'nda' && nda && mySignature && (
+        <div className="max-w-[720px] flex flex-col gap-4">
+          <NdaDocument nda={await ndaView(admin, nda)} />
+          <p className="text-[13px] text-[var(--text-muted)]">
+            Signed by {mySignature.name} on {signedDate(mySignature.signedAt)}.
+          </p>
+        </div>
+      )}
+
       {view === 'brief' && (
         <div className="max-w-[920px]">
           <BriefDocument brief={brief} artSeed={id} />
@@ -204,6 +286,7 @@ export default async function ProjectPage({
             {project.genres.length + project.moods.length > 0 ? ` (${[...project.genres, ...project.moods].join(', ')})` : ''}, then by
             placements. Invited composers get an email and see the project in their Projects tab.
           </p>
+          {ndaSetting && <ProjectNdaSetting projectId={id} houseLabel={ndaSetting.houseLabel} own={ndaSetting.own} />}
           <InvitePanel projectId={id} matches={matches} invited={composerIds} />
         </div>
       )}
@@ -239,6 +322,7 @@ export default async function ProjectPage({
                       <span className="block text-[13px] font-medium truncate">{names.get(cid) ?? 'Composer'}</span>
                       <span className="block text-[11px] text-[var(--text-dim)]">
                         {count} {count === 1 ? 'version' : 'versions'}
+                        {signedBy && !signedBy.get(cid) ? ' · NDA not signed' : ''}
                       </span>
                     </span>
                     {unread > 0 && (
@@ -322,6 +406,14 @@ export default async function ProjectPage({
               <Link href={`${baseHref}?view=brief`} className={btn('secondary', 'md', 'w-full mt-5')}>
                 Read the full brief
               </Link>
+              {mySignature && (
+                <p className="mt-4 text-[12px] text-[var(--text-dim)] leading-relaxed">
+                  NDA signed {signedDate(mySignature.signedAt)} as {mySignature.name}.{' '}
+                  <Link href={`${baseHref}?view=nda`} className="underline underline-offset-2 hover:text-[var(--text-primary)]">
+                    Read it
+                  </Link>
+                </p>
+              )}
             </div>
             <div className={`${card} p-5`}>
               <p className="text-[14px] font-medium">How projects work</p>

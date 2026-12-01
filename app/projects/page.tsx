@@ -6,13 +6,14 @@ import { isAdminView } from '@/lib/admin-view';
 import { isSiteAdmin } from '@/lib/admin';
 import { staffHouseFor } from '@/lib/house-staff';
 import { composerHasClientAccess } from '@/lib/verification';
+import { hideUnsignedClients } from '@/lib/nda';
 import { loadProjects, readThread, unreadFor, type ProjectSummary } from '@/lib/projects';
 import { composerStatus } from '@/lib/submission-status';
 import { AppHeader, AppPage, StatusPill, btn, type Tone } from '@/components/ui';
 import BriefArt from '@/components/BriefArt';
 import { IconLock, IconMessage, IconPlus, IconStar, IconWaveform } from '@/components/shell/icons';
 
-type Activity = { versions: number; latest: { label: string; tone: Tone } | null; unread: number };
+type Activity = { versions: number; latest: { label: string; tone: Tone } | null; unread: number; needsNda: boolean };
 
 function ProjectRow({ project, activity, admin }: { project: ProjectSummary; activity: Activity; admin: boolean }) {
   return (
@@ -57,6 +58,8 @@ function ProjectState({ project, activity, admin }: { project: ProjectSummary; a
       </span>
       {project.closed ? (
         <StatusPill tone="muted">Closed</StatusPill>
+      ) : activity.needsNda ? (
+        <StatusPill tone="warning">Sign the NDA</StatusPill>
       ) : activity.latest ? (
         <StatusPill tone={activity.latest.tone}>{activity.latest.label}</StatusPill>
       ) : (
@@ -93,8 +96,11 @@ export default async function ProjectsPage() {
   );
 
   const activity = new Map<string, Activity>();
+  // Until the composer signs, the client stays unnamed here too.
+  const unsigned = isAdmin ? new Set<string>() : await hideUnsignedClients(admin, user.id, projects);
   await Promise.all(
     projects.map(async (p) => {
+      const needsNda = unsigned.has(p.id);
       const mine = rows.filter((r) => r.brief_id === p.id && (isAdmin || r.user_id === user.id));
       let unread = 0;
       if (!isAdmin) {
@@ -107,6 +113,7 @@ export default async function ProjectsPage() {
         versions: mine.length,
         latest: !isAdmin && mine[0] ? composerStatus({ status: mine[0].status, briefType: 'client' }) : null,
         unread,
+        needsNda,
       });
     }),
   );

@@ -13,6 +13,7 @@ import HouseMark from '@/components/HouseMark';
 import HouseJoinButton from '@/components/houses/HouseJoinButton';
 import BriefGrid, { type BriefCard } from '@/components/BriefGrid';
 import { loadProjects } from '@/lib/projects';
+import { hideUnsignedClients } from '@/lib/nda';
 import { readHandoffs } from '@/lib/handoff';
 import { composerStatus } from '@/lib/submission-status';
 import { AppPage, StatusPill, btn } from '@/components/ui';
@@ -62,7 +63,11 @@ export default async function HousePage({ params }: Props) {
               .in('brief_id', all.map((b) => b.id))
               .order('created_at', { ascending: false })
           : Promise.resolve({ data: [] }),
-        loadProjects(admin, user.id).then((list) => list.filter((p) => p.houseSlug === house.slug)),
+        loadProjects(admin, user.id).then(async (list) => {
+          const mine = list.filter((p) => p.houseSlug === house.slug);
+          await hideUnsignedClients(admin, user.id, mine);
+          return mine;
+        }),
       ])
     : [{ data: [] }, []];
   const sent = (mineRes.data ?? []) as { id: string; brief_id: string; status: string; created_at: string }[];

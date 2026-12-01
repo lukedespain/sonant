@@ -5,6 +5,7 @@ import { SUBMISSION_BUCKET } from '@/lib/audio-upload';
 import { houseForBrief } from '@/lib/houses';
 import { catalogPartnerFromBrief } from '@/lib/partners';
 import { briefArtText } from '@/lib/brief-art';
+import { readProjectNda, type ProjectNda } from '@/lib/nda';
 
 /**
  * Client projects are client briefs (brief_type 'client') that admins send to
@@ -50,6 +51,8 @@ export type ProjectSummary = {
   invites: ProjectInvite[];
   /** The house the project is for. */
   houseSlug: string;
+  /** The client's own NDA for this project, if any. */
+  nda: ProjectNda | null;
 };
 
 type BriefRow = {
@@ -94,6 +97,7 @@ export function toProjectSummary(row: BriefRow): ProjectSummary {
     createdAt: row.created_at,
     invites: readInvites(c),
     houseSlug: houseForBrief(c, 'client').slug,
+    nda: readProjectNda(c),
   };
 }
 

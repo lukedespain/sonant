@@ -3,6 +3,7 @@ import { revalidatePath } from 'next/cache';
 import { addNotification } from '@/lib/notifications';
 import { ADMIN_INBOX, sendProjectMessageEmail } from '@/lib/email';
 import { appendMessage } from '@/lib/projects';
+import { ndaBlocks } from '@/lib/nda';
 import { displayName, loadProjectContext } from '../_shared';
 
 /** Post to a composer's thread on a project. Admins pick the composer; composers post to their own. */
@@ -20,6 +21,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const composerId = asAdmin ? (body.composerId as string) : ctx.user.id;
   if (!asAdmin && !ctx.invited && !ctx.isAdmin) {
     return NextResponse.json({ error: 'This project is not open to you.' }, { status: 403 });
+  }
+  if (!ctx.isAdmin && (await ndaBlocks(ctx.admin, ctx.user.id, id, ctx.content))) {
+    return NextResponse.json({ error: 'Sign the NDA on the project page first.' }, { status: 403 });
   }
 
   const me = await displayName(ctx.admin, ctx.user.id, asAdmin ? 'Thought Collective' : 'Composer');
