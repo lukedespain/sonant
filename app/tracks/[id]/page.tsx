@@ -11,13 +11,14 @@ import { soundMatches } from '@/lib/sound';
 import { HOUSES } from '@/lib/houses';
 import { CATALOG_PARTNERS } from '@/lib/partners';
 import { composerStatus } from '@/lib/submission-status';
+import { readCatalogLinks } from '@/lib/catalog-links';
 import BriefArt from '@/components/BriefArt';
 import SendTrackButton from '@/components/tracks/SendTrackButton';
 import DeleteTrackButton from '@/components/tracks/DeleteTrackButton';
 import TrackOptions from '@/components/tracks/TrackOptions';
 import { AppPage, StatusPill, btn, card } from '@/components/ui';
 import { SUBMISSION_BUCKET } from '@/lib/audio-upload';
-import { IconChevronLeft, IconDownload, IconLock } from '@/components/shell/icons';
+import { IconArrowUpRight, IconChevronLeft, IconDownload, IconLock } from '@/components/shell/icons';
 import type { BriefCard } from '@/components/BriefGrid';
 
 export const metadata: Metadata = { title: 'Track · Sonant' };
@@ -69,6 +70,10 @@ export default async function TrackPage({
   const audioUrl = await trackAudioUrl(admin, track);
   const fileName = track.storagePath.split('/').pop() || 'track';
   const { data: dl } = await admin.storage.from(SUBMISSION_BUCKET).createSignedUrl(track.storagePath, 60 * 60 * 6, { download: fileName });
+  const catalogLinks = await readCatalogLinks(
+    admin,
+    track.sentTo.filter((s) => s.status === 'accepted').map((s) => s.submissionId),
+  );
 
   const profileReady = isSiteAdmin(user) || validateRights(readRights(user.user_metadata)) === null;
   const sentBriefs = new Set(track.sent.map((s) => s.briefId));
@@ -186,9 +191,23 @@ export default async function TrackPage({
                       {s.houseName} · {new Date(s.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}
                     </span>
                   </span>
-                  <StatusPill tone={st.tone} pulse={st.pulse}>
-                    {st.label}
-                  </StatusPill>
+                  <span className="flex items-center gap-3 shrink-0">
+                    {catalogLinks[s.submissionId] && (
+                      <a
+                        href={catalogLinks[s.submissionId].url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-[13px] text-[var(--signal)] hover:underline underline-offset-4"
+                      >
+                        <span className="hidden sm:inline">Hear it in the catalog</span>
+                        <span className="sm:hidden">Catalog</span>
+                        <IconArrowUpRight size={12} />
+                      </a>
+                    )}
+                    <StatusPill tone={st.tone} pulse={st.pulse}>
+                      {st.label}
+                    </StatusPill>
+                  </span>
                 </li>
               );
             })}
