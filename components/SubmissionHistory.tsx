@@ -860,7 +860,8 @@ function TrackSheet({
   onClose: () => void;
 }) {
   const info = track?.info ?? sub?.info ?? null;
-  const status = sub ? composerStatus(sub) : track ? libraryStatus(track) : null;
+  const flagged = (sub ? [sub] : sends).some((s) => splitsState(s.splits) === 'flagged');
+  const status = flagged ? SPLIT_FLAGGED : sub ? composerStatus(sub) : track ? libraryStatus(track) : null;
   const title = info?.title ?? (sub ? trackTitle(sub) : 'Track');
   const showStems = !!info && (track ? true : !!sub && wantsStems(sub));
 
