@@ -9,6 +9,8 @@ import TagPicker from '@/components/TagPicker';
 import { GENRE_OPTIONS, MOOD_OPTIONS } from '@/lib/sound';
 import type { TrackInfo } from '@/lib/track-info';
 import BriefArt from '@/components/BriefArt';
+import type { SplitsSummary } from '@/lib/splits';
+import SplitsTable, { codesLine, splitsState } from '@/components/SplitsTable';
 import {
   IconBriefs,
   IconCheck,
@@ -41,6 +43,8 @@ export type SubmissionItem = {
   catalogLink?: string | null;
   /** The track's own record, for a track sent straight to a request. */
   info?: TrackInfo;
+  /** Who wrote it and whether co-writers confirmed, once signed on. */
+  splits?: SplitsSummary | null;
 };
 
 type Filter = 'all' | 'unsent' | 'review' | 'accepted' | 'closed';
@@ -226,6 +230,9 @@ function DownloadButton({ query, name, variant = 'icon' }: { query: string; name
   );
 }
 
+/** A co-writer said the split is wrong: the composer has to sort it out. */
+const SPLIT_FLAGGED: Status = { label: 'Split flagged', tone: 'warning' };
+
 function libraryStatus(t: LibraryRow): Status {
   if (t.lockedTo) return { label: `Exclusive to ${t.lockedTo}`, tone: 'positive' };
   if (t.latest) return composerStatus({ status: t.latest.status, briefType: 'catalog' });
@@ -241,6 +248,7 @@ export default function SubmissionHistory({ items, tracks = [] }: { items: Submi
   // One row per track: tracks in My music carry the versions they were sent as.
   const rows = useMemo<Row[]>(() => {
     const underTrack = new Set(tracks.flatMap((t) => t.submissionIds));
+    const flagged = new Set(items.filter((s) => splitsState(s.splits) === 'flagged').map((s) => s.id));
     const library: Row[] = tracks.map((t) => {
       const latest = t.latest;
       return {
@@ -250,7 +258,7 @@ export default function SubmissionHistory({ items, tracks = [] }: { items: Submi
         house: latest?.house ?? null,
         brief: latest ? { title: latest.briefTitle, more: Math.max(0, t.sentCount - 1) } : null,
         date: latest?.at ?? t.createdAt,
-        status: libraryStatus(t),
+        status: t.submissionIds.some((id) => flagged.has(id)) ? SPLIT_FLAGGED : libraryStatus(t),
         bucket: latest ? bucketFor(latest.status) : 'unsent',
         fits: t.fits,
         play: { query: `track=${encodeURIComponent(t.id)}`, name: t.title, briefId: latest?.briefId ?? '', briefName: latest?.briefTitle ?? 'My music' },
@@ -268,7 +276,7 @@ export default function SubmissionHistory({ items, tracks = [] }: { items: Submi
         house: isProject(sub) ? `${sub.houseName && sub.houseName !== 'Sonant' ? sub.houseName : 'Sonant'}` : sub.briefType === 'community' ? 'Practice' : sub.houseName ?? null,
         brief: { title: sub.briefCodename, more: 0 },
         date: sub.createdAt,
-        status: composerStatus(sub),
+        status: flagged.has(sub.id) ? SPLIT_FLAGGED : composerStatus(sub),
         bucket: bucketFor(sub.status),
         fits: 0,
         play: sub.delivery === 'disco' ? null : { query: `submission=${encodeURIComponent(sub.id)}`, name: trackTitle(sub), briefId: sub.briefId, briefName: sub.briefCodename },
@@ -815,6 +823,29 @@ function Timeline({ steps }: { steps: Step[] }) {
  * it went. Works for a track in My music (with all its sends) and for a track
  * sent straight to a request.
  */
+const SPLITS_NOTE = {
+  waiting: 'We emailed each co-writer a link to confirm their share. They do not need an account.',
+  flagged: 'A co-writer says the split is wrong. Agree it between you, then write to luke@sonant.ac and we will update it with the house.',
+  confirmed: 'Every co-writer confirmed their share.',
+} as const;
+
+/** Who wrote a signed track, and whether each co-writer confirmed their share. */
+function WritersSection({ splits }: { splits: SplitsSummary }) {
+  const state = splitsState(splits);
+  return (
+    <section className="mt-9">
+      <h3 className="text-[15px] font-semibold tracking-[-0.01em] mb-4">Writers</h3>
+      <div className="rounded-2xl border border-[var(--border-card)] bg-[var(--bg-card)] p-4">
+        <SplitsTable splits={splits} viewer="composer" />
+        <p className="mt-3 pt-3 border-t border-[var(--border-base)] text-[12px] text-[var(--text-dim)]">{codesLine(splits)}</p>
+      </div>
+      {state && (
+        <p className={`mt-2.5 text-[13px] leading-relaxed ${state === 'flagged' ? 'text-[var(--warning)]' : 'text-[var(--text-muted)]'}`}>{SPLITS_NOTE[state]}</p>
+      )}
+    </section>
+  );
+}
+
 function TrackSheet({
   track,
   sub,
@@ -949,6 +980,8 @@ function TrackSheet({
               </p>
             )}
           </section>
+
+          {sub?.splits && <WritersSection splits={sub.splits} />}
 
           {sub?.feedback && (
             <div className="mt-9">

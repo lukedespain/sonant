@@ -26,7 +26,7 @@ import { readCatalogLinks } from '@/lib/catalog-links';
 import DashboardView from './DashboardView';
 import { GENRE_OPTIONS, MOOD_OPTIONS, mergeOptions, readSound } from '@/lib/sound';
 import type { Offer } from './OfferCard';
-import { readCollaborators } from '@/lib/splits';
+import { readCollaborators, readSplitsMany, summarizeSplits } from '@/lib/splits';
 import { briefArtText } from '@/lib/brief-art';
 
 export default async function DashboardPage({
@@ -83,9 +83,12 @@ export default async function DashboardPage({
   );
 
   const handoffs = readHandoffs(user.app_metadata);
-  const [catalogLinks, savedDetails] = await Promise.all([
+  // Splits exist only once a composer signs an accepted track on.
+  const signedIds = rows.filter((s) => s.status === 'accepted' && handoffs[s.id as string]?.agreedAt).map((s) => s.id as string);
+  const [catalogLinks, savedDetails, splitsBySubmission] = await Promise.all([
     readCatalogLinks(admin, rows.filter((s) => s.status === 'accepted').map((s) => s.id as string)),
     readSubmissionDetailsMany(admin, rows.map((s) => s.id as string)),
+    readSplitsMany(admin, signedIds),
   ]);
   const houseTags = readTrackTags(user.app_metadata);
   // The record for a track sent straight to a request. Tags fall back to the
@@ -129,6 +132,7 @@ export default async function DashboardPage({
     createdAt: s.created_at as string,
     catalogLink: catalogLinks[s.id as string]?.url ?? null,
     info: directInfo(s.id as string, fileNames[s.id as string] ?? null, briefMap[s.brief_id as string]?.house, s.created_at as string),
+    splits: summarizeSplits(splitsBySubmission.get(s.id as string)),
   }));
 
   // Tracks in My music. Loaded first so an offer can reuse a track's stems link.
