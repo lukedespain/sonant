@@ -18,8 +18,7 @@ import { NavSection } from '@/components/shell/nav-section';
 import CommunityTracksSection from '@/components/CommunityTracksSection';
 import { loadLibrary } from '@/lib/tracks';
 import { soundMatches } from '@/lib/sound';
-import BriefPanel, { BriefPrimaryAction, type BriefPanelProps } from '@/components/BriefPanel';
-import { composerStatus } from '@/lib/submission-status';
+import BriefPanel, { BriefPrimaryAction, summarizeMySends, type BriefPanelProps } from '@/components/BriefPanel';
 import { readHandoffs, readRights, validateRights } from '@/lib/handoff';
 import AnnounceBriefButton from '@/components/AnnounceBriefButton';
 import CloseBriefButton from '@/components/CloseBriefButton';
@@ -153,19 +152,12 @@ export default async function BrowseBriefPage({ params }: PageProps) {
   const closed = isClientBrief && isBriefClosed(brief);
   const title = brief.projectTitle || brief.codename;
 
+  // Everything this composer sent here. A request takes many tracks, so the panel counts them.
   let submissionState: BriefPanelProps['submission'] = null;
-  if (submission) {
-    const latest = await admin
-      .from('submissions')
-      .select('id')
-      .eq('brief_id', briefRow.id)
-      .eq('user_id', user!.id)
-      .order('created_at', { ascending: false })
-      .limit(1)
-      .maybeSingle();
-    const handoff = latest.data ? readHandoffs(user!.app_metadata)[latest.data.id as string] : undefined;
-    const s = composerStatus({ status: submission.status, needsSignature: submission.status === 'accepted' && !!handoff && !handoff.agreedAt });
-    submissionState = { label: s.label === 'In review' ? 'Submitted · in review' : s.label, tone: s.tone, pulse: s.pulse };
+  if (submission && user) {
+    const { data: mine } = await admin.from('submissions').select('id, status').eq('brief_id', briefRow.id).eq('user_id', user.id);
+    const handoffs = readHandoffs(user.app_metadata);
+    submissionState = summarizeMySends((mine ?? []) as { id: string; status: string }[], (id) => !!handoffs[id] && !handoffs[id].agreedAt);
   }
 
   // Tracks already in My music that could go to this request.
@@ -297,12 +289,12 @@ export default async function BrowseBriefPage({ params }: PageProps) {
       </div>
 
       {!(isClientBrief && closed) && (
-        <div className="no-print xl:hidden fixed bottom-0 inset-x-0 z-30 px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] bg-[var(--bg-base)]/90 backdrop-blur-md border-t border-[var(--border-base)]">
+        <div className="no-print xl:hidden fixed bottom-0 inset-x-0 lg:left-[248px] z-30 px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] bg-[var(--bg-base)]/90 backdrop-blur-md border-t border-[var(--border-base)]">
           <div className="max-w-xl mx-auto flex items-center gap-3">
             <div className="min-w-0 flex-1">
               <p className="text-[14px] font-medium truncate">{title}</p>
               <p className="text-[12px] text-[var(--text-dim)] truncate">
-                {submissionState ? submissionState.label : isClientBrief ? 'Client project' : isFeatured ? 'Catalog request' : 'Practice brief'}
+                {submissionState ? submissionState.line : isClientBrief ? 'Client project' : isFeatured ? 'Catalog request' : 'Practice brief'}
               </p>
             </div>
             <div className="shrink-0">

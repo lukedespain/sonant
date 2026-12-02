@@ -4,7 +4,47 @@ import ClientBriefSubmitModal from '@/components/ClientBriefSubmitModal';
 import { DownloadBriefButton } from '@/components/BriefActions';
 import UploadTrackButton from '@/components/tracks/UploadTrackButton';
 import SendExistingTrack, { type ExistingTrack } from '@/components/tracks/SendExistingTrack';
-import { StatusPill, btn, card, type Tone } from '@/components/ui';
+import { StatusPill, btn, card } from '@/components/ui';
+
+/** Counts of one composer's tracks on one brief. A brief takes many tracks, so it is never one status. */
+export type MySends = {
+  sent: number;
+  inReview: number;
+  accepted: number;
+  notPicked: number;
+  withdrawn: number;
+  /** Accepted, waiting on the composer to sign on. */
+  toSign: number;
+  /** One line for the phone bar, like "1 track accepted" or "3 tracks sent · 1 accepted · 2 in review". */
+  line: string;
+};
+
+const plural = (n: number) => `${n} ${n === 1 ? 'track' : 'tracks'}`;
+
+export function summarizeMySends(rows: { id: string; status: string }[], unsigned: (id: string) => boolean): MySends {
+  const c = { sent: rows.length, inReview: 0, accepted: 0, notPicked: 0, withdrawn: 0, toSign: 0 };
+  for (const r of rows) {
+    if (r.status === 'accepted') {
+      c.accepted += 1;
+      if (unsigned(r.id)) c.toSign += 1;
+    } else if (r.status === 'not_accepted') c.notPicked += 1;
+    else if (r.status === 'withdrawn') c.withdrawn += 1;
+    else c.inReview += 1;
+  }
+  const states = ([
+    [c.accepted, 'accepted'],
+    [c.inReview, 'in review'],
+    [c.notPicked, 'not picked'],
+    [c.withdrawn, 'withdrawn'],
+  ] as const).filter(([n]) => n > 0);
+  const line =
+    c.toSign > 0
+      ? `${plural(c.toSign)} accepted · sign on to finish`
+      : states.length === 1
+        ? `${plural(c.sent)} ${states[0][1]}`
+        : [`${plural(c.sent)} sent`, ...states.map(([n, label]) => `${n} ${label}`)].join(' · ');
+  return { ...c, line };
+}
 
 export type BriefPanelProps = {
   briefId: string;
@@ -12,7 +52,8 @@ export type BriefPanelProps = {
   variant: 'client' | 'catalog' | 'practice';
   signedIn: boolean;
   isAdmin: boolean;
-  submission: { label: string; tone: Tone; pulse?: boolean } | null;
+  /** What this composer has sent to this brief, or null if nothing yet. */
+  submission: MySends | null;
   deadline?: string;
   catalog?: { name: string; exclusive: boolean; split: string; humanMadeOnly: boolean } | null;
   catalogTerms?: string[];
@@ -99,33 +140,43 @@ export default function BriefPanel(props: BriefPanelProps) {
           <p className="text-[13px] text-[var(--text-muted)]">
             {variant === 'client' ? 'Client project' : variant === 'catalog' ? 'Catalog request' : 'Practice brief'}
           </p>
-          {submission ? (
-            <StatusPill tone={submission.tone} pulse={submission.pulse}>
-              {submission.label}
-            </StatusPill>
-          ) : closed ? (
+          {closed ? (
             <StatusPill tone="muted">Closed</StatusPill>
           ) : (
             <StatusPill tone="signal">Open</StatusPill>
           )}
         </div>
 
-        <dl className="mt-3 divide-y divide-[var(--border-base)] border-y border-[var(--border-base)]">
-          {catalog && (
-            <>
-              <Fact label="Rights" value={catalog.exclusive ? 'Exclusive' : 'Non-exclusive'} />
-              <Fact label="Sync fees" value={`${catalog.split} split`} />
-            </>
-          )}
-          {client && (
-            <>
-              <Fact label="Demo fee" value={client.demoFee} />
-              <Fact label="If it wins" value={client.winFee ?? '70/30 your way'} />
-            </>
-          )}
-          <Fact label="Due" value={deadline} />
-          <Fact label="Joins the roster" value={variant === 'catalog' ? 'When accepted' : undefined} />
-        </dl>
+        {/* The terms of a catalog request are at the top of the brief, so this card is about the composer's tracks. */}
+        {(client || deadline) && (
+          <dl className="mt-3 divide-y divide-[var(--border-base)] border-y border-[var(--border-base)]">
+            {client && (
+              <>
+                <Fact label="Demo fee" value={client.demoFee} />
+                <Fact label="If it wins" value={client.winFee ?? '70/30 your way'} />
+              </>
+            )}
+            <Fact label="Due" value={deadline} />
+          </dl>
+        )}
+
+        {submission && (
+          <div className="mt-4">
+            <p className="text-[12px] text-[var(--text-dim)]">Your tracks</p>
+            <dl className="mt-1 divide-y divide-[var(--border-base)] border-y border-[var(--border-base)]">
+              <Fact label="Sent" value={submission.sent} />
+              <Fact label="In review" value={submission.inReview} />
+              <Fact label="Accepted" value={submission.accepted} />
+              <Fact label="Not picked" value={submission.notPicked} />
+              <Fact label="Withdrawn" value={submission.withdrawn} />
+            </dl>
+            {submission.toSign > 0 && (
+              <Link href="/dashboard#offers" className={btn('accent', 'md', 'w-full mt-4')}>
+                Sign on to finish
+              </Link>
+            )}
+          </div>
+        )}
 
         <div className="mt-5 flex flex-col gap-2">
           <BriefPrimaryAction {...props} />
@@ -157,7 +208,7 @@ export default function BriefPanel(props: BriefPanelProps) {
             href="/dashboard"
             className="mt-3 block text-center text-[13px] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
           >
-            Follow it in My music →
+            {submission.sent === 1 ? 'See it in My music →' : 'See them in My music →'}
           </Link>
         )}
       </div>
