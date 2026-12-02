@@ -6,6 +6,7 @@ import { houseForBrief } from '@/lib/houses';
 import { normalizeSound } from '@/lib/sound';
 import { joinHouseForBrief } from '@/lib/house-membership';
 import { cleanBpm, cleanKey } from '@/lib/submission-details';
+import { freshDownload } from '@/lib/storage-fresh';
 
 type AdminClient = ReturnType<typeof createAdminClient>;
 
@@ -72,7 +73,7 @@ export const TITLE_MAX = 120;
 export const NOTES_MAX = 600;
 
 export async function readLibrary(admin: AdminClient, userId: string): Promise<LibraryTrack[]> {
-  const { data, error } = await admin.storage.from(INDEX_BUCKET).download(indexKey(userId));
+  const { data, error } = await freshDownload(INDEX_BUCKET, indexKey(userId));
   if (error || !data) return [];
   try {
     const parsed = JSON.parse(await data.text()) as unknown;

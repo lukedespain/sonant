@@ -1,4 +1,5 @@
 import type { createAdminClient } from '@/lib/supabase/admin';
+import { freshDownload } from '@/lib/storage-fresh';
 
 type AdminClient = ReturnType<typeof createAdminClient>;
 
@@ -12,7 +13,7 @@ const BUCKET = 'community-tracks';
 const key = (submissionId: string) => `_meta/catalog-links/${submissionId}.json`;
 
 export async function readCatalogLink(admin: AdminClient, submissionId: string): Promise<CatalogLink | null> {
-  const { data, error } = await admin.storage.from(BUCKET).download(key(submissionId));
+  const { data, error } = await freshDownload(BUCKET, key(submissionId));
   if (error || !data) return null;
   try {
     const parsed = JSON.parse(await data.text()) as CatalogLink;

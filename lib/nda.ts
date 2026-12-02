@@ -1,5 +1,6 @@
 import type { createAdminClient } from '@/lib/supabase/admin';
 import { houseBySlug, houseForBrief, type House } from '@/lib/houses';
+import { freshDownload } from '@/lib/storage-fresh';
 
 type AdminClient = ReturnType<typeof createAdminClient>;
 
@@ -56,7 +57,7 @@ const houseKey = (slug: string) => `houses/${slug}/setting.json`;
 const signaturesKey = (userId: string) => `signatures/${userId}.json`;
 
 async function readJson<T>(admin: AdminClient, path: string): Promise<T | null> {
-  const { data, error } = await admin.storage.from(AGREEMENTS_BUCKET).download(path);
+  const { data, error } = await freshDownload(AGREEMENTS_BUCKET, path);
   if (error || !data) return null;
   try {
     return JSON.parse(await data.text()) as T;

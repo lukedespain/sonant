@@ -1,5 +1,6 @@
 import type { createAdminClient } from '@/lib/supabase/admin';
 import { BLURB_MAX, type House } from '@/lib/houses';
+import { freshDownload } from '@/lib/storage-fresh';
 
 type AdminClient = ReturnType<typeof createAdminClient>;
 
@@ -21,7 +22,7 @@ const BUCKET = 'community-tracks';
 const key = (slug: string) => `_meta/house-profiles/${slug}.json`;
 
 export async function readHouseProfile(admin: AdminClient, slug: string): Promise<HouseProfile | null> {
-  const { data, error } = await admin.storage.from(BUCKET).download(key(slug));
+  const { data, error } = await freshDownload(BUCKET, key(slug));
   if (error || !data) return null;
   try {
     const parsed = JSON.parse(await data.text()) as HouseProfile;

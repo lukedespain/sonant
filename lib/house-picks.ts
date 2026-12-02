@@ -1,4 +1,5 @@
 import type { createAdminClient } from '@/lib/supabase/admin';
+import { freshDownload } from '@/lib/storage-fresh';
 
 type AdminClient = ReturnType<typeof createAdminClient>;
 
@@ -12,7 +13,7 @@ const BUCKET = 'community-tracks';
 const key = (partnerId: string) => `_meta/house-picks/${partnerId}.json`;
 
 export async function readPicks(admin: AdminClient, partnerId: string): Promise<Pick[]> {
-  const { data, error } = await admin.storage.from(BUCKET).download(key(partnerId));
+  const { data, error } = await freshDownload(BUCKET, key(partnerId));
   if (error || !data) return [];
   try {
     const parsed = JSON.parse(await data.text()) as unknown;

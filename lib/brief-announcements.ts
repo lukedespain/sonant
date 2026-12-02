@@ -6,6 +6,7 @@ import {
 } from '@/lib/email';
 import { isVerifiedComposer, type VerifiedOverride } from '@/lib/verification';
 import { siteUrl } from '@/lib/site-url';
+import { freshDownload } from '@/lib/storage-fresh';
 
 const BUCKET = 'community-tracks';
 const KEY = '_meta/brief-announcements.json';
@@ -31,8 +32,8 @@ function skipEmail(email: string) {
   return (ADMIN_EMAILS as readonly string[]).includes(lower);
 }
 
-async function readAnnounced(admin: SupabaseClient): Promise<Record<string, string>> {
-  const { data, error } = await admin.storage.from(BUCKET).download(KEY);
+async function readAnnounced(): Promise<Record<string, string>> {
+  const { data, error } = await freshDownload(BUCKET, KEY);
   if (error || !data) return {};
   try {
     const parsed = JSON.parse(await data.text()) as unknown;
@@ -172,7 +173,7 @@ export async function announceNewBrief(params: {
   catalogName?: string;
   force?: boolean;
 }): Promise<{ sent: number; skipped?: boolean; error?: string }> {
-  const announced = await readAnnounced(params.admin);
+  const announced = await readAnnounced();
   if (!params.force && announced[params.briefId]) {
     return { sent: 0, skipped: true };
   }

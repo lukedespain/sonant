@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { freshDownload } from '@/lib/storage-fresh';
 
 const BUCKET = 'community-tracks';
 const MAX_ITEMS = 50;
@@ -31,7 +32,7 @@ function keyFor(userId: string) {
 }
 
 async function readList(admin: SupabaseClient, userId: string): Promise<AppNotification[]> {
-  const { data, error } = await admin.storage.from(BUCKET).download(keyFor(userId));
+  const { data, error } = await freshDownload(BUCKET, keyFor(userId));
   if (error || !data) return [];
   try {
     const parsed = JSON.parse(await data.text()) as unknown;

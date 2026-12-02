@@ -1,5 +1,6 @@
 import type { createAdminClient } from '@/lib/supabase/admin';
 import type { RightsInfo } from '@/lib/handoff';
+import { freshDownload } from '@/lib/storage-fresh';
 
 type AdminClient = ReturnType<typeof createAdminClient>;
 
@@ -54,7 +55,7 @@ export type CowriterInput = { name: string; email: string; share: number; pro: s
 export type SavedCollaborator = { name: string; email: string; pro: string; ipi: string };
 
 export async function readSplits(admin: AdminClient, submissionId: string): Promise<Splits | null> {
-  const { data, error } = await admin.storage.from(BUCKET).download(key(submissionId));
+  const { data, error } = await freshDownload(BUCKET, key(submissionId));
   if (error || !data) return null;
   try {
     const parsed = JSON.parse(await data.text()) as Splits;

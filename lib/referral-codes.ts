@@ -1,5 +1,6 @@
 import { randomBytes } from 'crypto';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { freshDownload } from '@/lib/storage-fresh';
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -16,8 +17,8 @@ function makeCode() {
   return `${raw.slice(0, 4)}-${raw.slice(4)}`;
 }
 
-async function readMap(admin: SupabaseClient): Promise<Record<string, string>> {
-  const { data, error } = await admin.storage.from(BUCKET).download(KEY);
+async function readMap(): Promise<Record<string, string>> {
+  const { data, error } = await freshDownload(BUCKET, KEY);
   if (error || !data) return {};
   try {
     const parsed = JSON.parse(await data.text()) as unknown;
@@ -46,7 +47,7 @@ export async function getOrCreateReferralCode(
   userId: string,
   existingMetaCode?: unknown
 ): Promise<string> {
-  const map = await readMap(admin);
+  const map = await readMap();
   const stored = Object.entries(map).find(([, id]) => id === userId)?.[0];
   if (stored) return stored;
 
@@ -73,6 +74,6 @@ export async function resolveReferrerId(
   if (typeof ref !== 'string') return null;
   const code = ref.trim().toUpperCase();
   if (!CODE_RE.test(code)) return null;
-  const map = await readMap(admin);
+  const map = await readMap();
   return map[code] ?? null;
 }

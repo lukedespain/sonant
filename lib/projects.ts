@@ -6,6 +6,7 @@ import { houseForBrief } from '@/lib/houses';
 import { catalogPartnerFromBrief } from '@/lib/partners';
 import { briefArtText } from '@/lib/brief-art';
 import { readProjectNda, type ProjectNda } from '@/lib/nda';
+import { freshDownload } from '@/lib/storage-fresh';
 
 /**
  * Client projects are client briefs (brief_type 'client') that admins send to
@@ -123,7 +124,7 @@ function threadKey(projectId: string, composerId: string) {
 }
 
 export async function readThread(admin: SupabaseClient, projectId: string, composerId: string): Promise<ProjectThread> {
-  const { data, error } = await admin.storage.from(THREAD_BUCKET).download(threadKey(projectId, composerId));
+  const { data, error } = await freshDownload(THREAD_BUCKET, threadKey(projectId, composerId));
   if (error || !data) return { messages: [], readAt: {} };
   try {
     const parsed = JSON.parse(await data.text()) as Partial<ProjectThread>;

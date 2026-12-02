@@ -1,6 +1,7 @@
 import type { createAdminClient } from '@/lib/supabase/admin';
 import type { Handoff } from '@/lib/handoff';
 import { normalizeSound } from '@/lib/sound';
+import { freshDownload } from '@/lib/storage-fresh';
 
 type AdminClient = ReturnType<typeof createAdminClient>;
 
@@ -26,7 +27,7 @@ const BUCKET = 'community-tracks';
 const path = (submissionId: string) => `_meta/submission-details/${submissionId}.json`;
 
 export async function readSubmissionDetails(admin: AdminClient, submissionId: string): Promise<SubmissionDetails | null> {
-  const { data, error } = await admin.storage.from(BUCKET).download(path(submissionId));
+  const { data, error } = await freshDownload(BUCKET, path(submissionId));
   if (error || !data) return null;
   try {
     return JSON.parse(await data.text()) as SubmissionDetails;
