@@ -224,7 +224,7 @@ export default async function TrackPage({
               {fits.length ? `Fits ${fits.length} open ${fits.length === 1 ? 'request' : 'requests'}` : 'No close matches yet'}
             </h2>
             <p className="mt-1 mb-3 text-[13px] text-[var(--text-muted)]">
-              {fits.length ? 'Requests that share its genres or moods.' : 'None of the open requests share its tags. You can still send it below.'}
+              {fits.length ? 'Requests that match its genre, mood, and tempo.' : 'No open request matches its genre, mood, and tempo right now. You can still send it below.'}
             </p>
             {fits.length > 0 && (
               <ul className={`${card} divide-y divide-[var(--border-base)] overflow-hidden`}>
