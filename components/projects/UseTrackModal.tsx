@@ -129,7 +129,7 @@ export default function UseTrackModal({
                 {!linkOk && <span className="text-[12px] text-[var(--signal)]">The link needs to start with https://</span>}
               </label>
               <p className="text-[13px] text-[var(--text-muted)] leading-relaxed">
-                The version keeps {picked.title}’s sound, stems{picked.signedTo ? `, and the codes and writers from ${picked.signedTo}` : ''}.
+                {picked.signedTo ? `The version keeps ${picked.title}’s sound, stems, and the codes and writers from ${picked.signedTo}.` : `The version keeps ${picked.title}’s sound and stems.`}
               </p>
               {error && <p className="text-[13px] text-[var(--signal)]">{error}</p>}
             </div>
