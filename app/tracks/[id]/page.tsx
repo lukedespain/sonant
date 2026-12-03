@@ -100,6 +100,11 @@ export default async function TrackPage({
     />
   );
 
+  // Open client projects this track is a version on, so the composer sees it is being worked on.
+  const inProjects = [
+    ...new Map(track.sentTo.filter((s) => s.project && s.status !== 'not_accepted').map((s) => [s.briefId, s])).values(),
+  ];
+
   return (
     <AppPage width="narrow">
       <Link
@@ -177,20 +182,38 @@ export default async function TrackPage({
         </div>
       )}
 
+      {inProjects.length > 0 && (
+        <p className="mt-8 rounded-2xl border border-[var(--border-card)] bg-[var(--bg-card)] px-5 py-4 text-[14px]">
+          <span className="font-medium">In project:</span>{' '}
+          {inProjects.map((s, i) => (
+            <span key={s.submissionId}>
+              {i > 0 && ', '}
+              <Link href={`/projects/${s.briefId}`} className="underline underline-offset-4 hover:text-[var(--signal)]">
+                {s.briefTitle}
+              </Link>
+            </span>
+          ))}
+          <span className="text-[var(--text-muted)]"> for {inProjects[0].houseName}.</span>
+        </p>
+      )}
+
       {track.sentTo.length > 0 && (
         <section className="mt-10">
           <h2 className="text-[17px] font-semibold tracking-[-0.02em] mb-3">Where it went</h2>
           <ul className={`${card} divide-y divide-[var(--border-base)] overflow-hidden`}>
             {track.sentTo.map((s) => {
-              const st = composerStatus({ status: s.status });
+              const st = composerStatus({ status: s.status, briefType: s.project ? 'client' : 'catalog' });
               return (
                 <li key={s.submissionId} className="flex items-center justify-between gap-4 px-4 py-3">
                   <span className="min-w-0">
-                    <Link href={`/dashboard#submission-${s.submissionId}`} className="block text-[14px] font-medium truncate hover:underline underline-offset-4">
+                    <Link
+                      href={s.project ? `/projects/${s.briefId}` : `/dashboard#submission-${s.submissionId}`}
+                      className="block text-[14px] font-medium truncate hover:underline underline-offset-4"
+                    >
                       {s.briefTitle}
                     </Link>
                     <span className="block text-[12px] text-[var(--text-dim)]">
-                      {s.houseName} · {new Date(s.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}
+                      {s.houseName}{s.project ? ' · Client project' : ''} · {new Date(s.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}
                     </span>
                   </span>
                   <span className="flex items-center gap-3 shrink-0">

@@ -5,8 +5,9 @@ import { catalogPartnerFromBrief } from '@/lib/partners';
 import { houseForBrief } from '@/lib/houses';
 import { normalizeSound } from '@/lib/sound';
 import { joinHouseForBrief } from '@/lib/house-membership';
-import { cleanBpm, cleanKey } from '@/lib/submission-details';
+import { cleanBpm, cleanKey, writeSubmissionDetails } from '@/lib/submission-details';
 import { freshDownload } from '@/lib/storage-fresh';
+import { writeVersionSource } from '@/lib/version-source';
 
 type AdminClient = ReturnType<typeof createAdminClient>;
 
@@ -62,8 +63,8 @@ export type LibraryTrack = {
   /** What the composer confirmed about the track at upload. */
   rights?: TrackRights;
   createdAt: string;
-  /** Every time this track went to a request. */
-  sent: { submissionId: string; briefId: string; at: string }[];
+  /** Every time this track went to a request, or was used as a version on a client project. */
+  sent: { submissionId: string; briefId: string; at: string; project?: boolean }[];
 };
 
 const INDEX_BUCKET = 'community-tracks';
@@ -158,9 +159,12 @@ export type SentStatus = {
   briefId: string;
   briefTitle: string;
   houseName: string;
+  houseSlug: string;
   status: string;
   at: string;
   exclusive: boolean;
+  /** A version on a client project, not a send to a catalog request. */
+  project: boolean;
 };
 
 export type TrackView = LibraryTrack & {
@@ -168,6 +172,8 @@ export type TrackView = LibraryTrack & {
   sentTo: SentStatus[];
   /** Accepted on exclusive terms, so it cannot go anywhere else. */
   lockedTo: string | null;
+  /** The slug of the house it is exclusive to. */
+  lockedSlug: string | null;
 };
 
 /** Each track with where it went and how that is going. */
@@ -188,12 +194,16 @@ export async function loadLibrary(admin: AdminClient, userId: string): Promise<T
     ((briefs ?? []) as { id: string; user_id: string | null; brief_type: string | null; generated_content: unknown }[]).map((b) => {
       const c = (b.generated_content ?? {}) as { projectTitle?: string; codename?: string };
       const kind = classifyBrief(b);
+      const house = houseForBrief(b.generated_content, kind);
       return [
         b.id,
         {
           title: c.projectTitle || c.codename || 'Untitled',
-          house: houseForBrief(b.generated_content, kind).name,
-          exclusive: !!catalogPartnerFromBrief(b.generated_content)?.exclusive,
+          house: house.name,
+          slug: house.slug,
+          project: kind === 'client',
+          // A client picking a version is not a catalog signing, so it never locks the track.
+          exclusive: kind === 'catalog' && !!catalogPartnerFromBrief(b.generated_content)?.exclusive,
         },
       ];
     }),
@@ -209,7 +219,9 @@ export async function loadLibrary(admin: AdminClient, userId: string): Promise<T
             ...s,
             briefTitle: b?.title ?? 'A brief',
             houseName: b?.house ?? 'Sonant',
+            houseSlug: b?.slug ?? 'sonant',
             exclusive: !!b?.exclusive,
+            project: !!b?.project || !!s.project,
             status: statusById.get(s.submissionId) ?? 'received',
           };
         });
@@ -219,6 +231,7 @@ export async function loadLibrary(admin: AdminClient, userId: string): Promise<T
         writtenToTitle: t.writtenTo ? briefById.get(t.writtenTo)?.title ?? null : null,
         sentTo,
         lockedTo: lock ? lock.houseName : null,
+        lockedSlug: lock ? lock.houseSlug : null,
       };
     })
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
@@ -290,12 +303,16 @@ const OPEN_STATUSES = ['received', 'pending', 'in_review', 'sent_to_catalog', 'f
 
 export type OtherSend = { submissionId: string; briefTitle: string; houseName: string };
 
-/** The track a submission was sent from, and its other sends still waiting on a house. */
+/**
+ * The track a submission was sent from, and its other sends still waiting on
+ * another house. Sends to the same house stay: the track is going there anyway.
+ */
 export function openSendsBesides(views: TrackView[], submissionId: string): OtherSend[] {
   const track = views.find((t) => t.sent.some((s) => s.submissionId === submissionId));
   if (!track) return [];
+  const signedTo = track.sentTo.find((s) => s.submissionId === submissionId)?.houseSlug;
   return track.sentTo
-    .filter((s) => s.submissionId !== submissionId && OPEN_STATUSES.includes(s.status))
+    .filter((s) => s.submissionId !== submissionId && s.houseSlug !== signedTo && OPEN_STATUSES.includes(s.status))
     .map((s) => ({ submissionId: s.submissionId, briefTitle: s.briefTitle, houseName: s.houseName }));
 }
 
@@ -319,6 +336,106 @@ export async function withdrawOtherSends(admin: AdminClient, userId: string, sub
   }
   const done = new Set(((data ?? []) as { id: string }[]).map((r) => r.id));
   return others.filter((o) => done.has(o.submissionId));
+}
+
+/** A track can be a version on a house's client project if it is not exclusive to another house. */
+export function usableForHouse(track: Pick<TrackView, 'lockedSlug'>, houseSlug: string) {
+  return !track.lockedSlug || track.lockedSlug === houseSlug;
+}
+
+const LINK = /^https?:\/\/\S+$/;
+
+/**
+ * Use a track from My music as a version on a client project: the cut the
+ * composer uploaded (already in storage under the submission id), or the
+ * track as it is. The version keeps the track's sound, stems, and a pointer to
+ * its signed send so the house sees its ISRC, ISWC, and writers.
+ */
+export async function addProjectVersionFromTrack(
+  admin: AdminClient,
+  params: { userId: string; trackId: string; projectId: string; houseSlug: string; laybackUrl: string; cut?: { submissionId: string; storagePath: string } },
+): Promise<{ error: string } | { submissionId: string; fileName: string; track: TrackView }> {
+  const views = await loadLibrary(admin, params.userId);
+  const track = views.find((t) => t.id === params.trackId);
+  if (!track) return { error: 'That track is not in My music.' };
+  if (!usableForHouse(track, params.houseSlug)) {
+    return { error: `This track is exclusive to ${track.lockedTo}, so it cannot go on another house's project.` };
+  }
+  const layback = params.laybackUrl.trim();
+  if (layback && !LINK.test(layback)) return { error: 'The picture link needs to start with https://' };
+
+  let submissionId: string;
+  let storagePath: string;
+  if (params.cut) {
+    submissionId = params.cut.submissionId;
+    storagePath = params.cut.storagePath;
+    if (!UUID.test(submissionId) || !storagePath.startsWith(`${submissionId}/`) || storagePath.includes('..')) {
+      return { error: 'Unexpected upload location.' };
+    }
+    const { data: listed } = await admin.storage.from(SUBMISSION_BUCKET).list(submissionId, { limit: 100 });
+    if (!listed?.some((o) => o.name === storagePath.slice(submissionId.length + 1))) {
+      return { error: 'We never received the cut. Please try the upload again.' };
+    }
+  } else {
+    submissionId = crypto.randomUUID();
+    storagePath = `${submissionId}/${track.storagePath.split('/').pop() ?? 'track.mp3'}`;
+    const { error } = await admin.storage.from(SUBMISSION_BUCKET).copy(track.storagePath, storagePath);
+    if (error) {
+      console.error('Copying library track to a project failed', error);
+      return { error: 'Could not add the track. Try again.' };
+    }
+  }
+
+  const { error: dbError } = await admin
+    .from('submissions')
+    .insert({ id: submissionId, user_id: params.userId, brief_id: params.projectId, status: 'received' });
+  if (dbError) {
+    if (dbError.code === '23505') return { error: 'That version is already on the project.' };
+    if (!params.cut) await admin.storage.from(SUBMISSION_BUCKET).remove([storagePath]);
+    return { error: 'Could not record the version. Try again.' };
+  }
+
+  const signed = track.sentTo.find((s) => s.status === 'accepted' && !s.project);
+  try {
+    await writeSubmissionDetails(admin, submissionId, {
+      genres: track.genres,
+      moods: track.moods,
+      vocals: track.vocals ?? undefined,
+      bpm: track.bpm ?? null,
+      key: track.key ?? '',
+      notes: track.notes,
+      stemsUrl: track.stemsUrl,
+      noStems: track.noStems,
+    });
+  } catch (error) {
+    console.error('Saving project version details failed', error);
+  }
+  try {
+    await writeVersionSource(admin, submissionId, {
+      trackId: track.id,
+      trackTitle: track.title,
+      signedSubmissionId: signed?.submissionId ?? null,
+      laybackUrl: layback || null,
+    });
+  } catch (error) {
+    console.error('Saving where the project version came from failed', error);
+  }
+
+  const library = await readLibrary(admin, params.userId);
+  try {
+    await writeLibrary(
+      admin,
+      params.userId,
+      library.map((t) =>
+        t.id === params.trackId
+          ? { ...t, sent: [...t.sent, { submissionId, briefId: params.projectId, at: new Date().toISOString(), project: true }] }
+          : t,
+      ),
+    );
+  } catch (error) {
+    console.error('Recording project version on the track failed', error);
+  }
+  return { submissionId, fileName: storagePath.slice(submissionId.length + 1), track };
 }
 
 export type ScoutTrack = TrackView & { userId: string; composerName: string; composerEmail: string };

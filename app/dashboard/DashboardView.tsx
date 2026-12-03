@@ -26,7 +26,7 @@ export type LibraryRow = {
   fits: number;
   sentCount: number;
   lockedTo: string | null;
-  latest: { house: string; status: string; briefId: string; briefTitle: string; at: string } | null;
+  latest: { house: string; status: string; briefId: string; briefTitle: string; at: string; project?: boolean } | null;
   createdAt: string;
   /** Versions this track was sent as, so they show once, under the track. */
   submissionIds: string[];

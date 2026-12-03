@@ -178,7 +178,7 @@ export default async function DashboardPage({
       fits,
       sentCount: t.sentTo.length,
       lockedTo: t.lockedTo,
-      latest: latest ? { house: latest.houseName, status: latest.status, briefId: latest.briefId, briefTitle: latest.briefTitle, at: latest.at } : null,
+      latest: latest ? { house: latest.houseName, status: latest.status, briefId: latest.briefId, briefTitle: latest.briefTitle, at: latest.at, project: latest.project } : null,
       createdAt: t.createdAt,
       submissionIds: t.sent.map((s) => s.submissionId),
       info: {

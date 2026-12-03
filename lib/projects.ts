@@ -7,6 +7,8 @@ import { catalogPartnerFromBrief } from '@/lib/partners';
 import { briefArtText } from '@/lib/brief-art';
 import { readProjectNda, type ProjectNda } from '@/lib/nda';
 import { freshDownload } from '@/lib/storage-fresh';
+import { readVersionSource } from '@/lib/version-source';
+import { formatIsrc, readSplits } from '@/lib/splits';
 
 /**
  * Client projects are client briefs (brief_type 'client') that admins send to
@@ -292,6 +294,12 @@ export type ProjectVersion = {
   createdAt: string;
   audioUrl: string | null;
   downloadHref: string | null;
+  /** The My music track this version was made from. */
+  fromTrack: { id: string; title: string } | null;
+  /** The cut laid back to picture. */
+  laybackUrl: string | null;
+  /** The source track's ISRC and ISWC, once it is signed to a house. */
+  codes: string | null;
 };
 
 export async function loadVersions(
@@ -318,9 +326,17 @@ export async function loadVersions(
         const { data: signed } = await admin.storage.from(SUBMISSION_BUCKET).createSignedUrl(`${r.id}/${file.name}`, 60 * 60 * 6);
         audioUrl = signed?.signedUrl ?? null;
       }
+      const source = await readVersionSource(admin, r.id);
+      const splits = source?.signedSubmissionId ? await readSplits(admin, source.signedSubmissionId) : null;
+      const codes = splits && (splits.isrc || splits.iswc)
+        ? [splits.isrc ? `ISRC ${formatIsrc(splits.isrc)}` : null, splits.iswc ? `ISWC ${splits.iswc}` : null].filter(Boolean).join(' · ')
+        : null;
       return {
         id: r.id,
         composerId: r.user_id,
+        fromTrack: source ? { id: source.trackId, title: source.trackTitle } : null,
+        laybackUrl: source?.laybackUrl ?? null,
+        codes,
         trackName: file?.name ? file.name.replace(/\.[^/.]+$/, '') : 'Untitled version',
         status: r.status,
         createdAt: r.created_at,

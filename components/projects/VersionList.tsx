@@ -94,7 +94,18 @@ export default function VersionList({
               </p>
               <p className="text-[12px] text-[var(--text-dim)] tabular-nums" suppressHydrationWarning>
                 {when(v.createdAt)}
+                {v.fromTrack && <> · From My music: {v.fromTrack.title}</>}
               </p>
+              {(v.laybackUrl || (admin && v.codes)) && (
+                <p className="mt-0.5 text-[12px] text-[var(--text-dim)] flex flex-wrap gap-x-3">
+                  {v.laybackUrl && (
+                    <a href={v.laybackUrl} target="_blank" rel="noopener noreferrer" className="text-[var(--signal)] hover:underline underline-offset-2">
+                      Watch it to picture
+                    </a>
+                  )}
+                  {admin && v.codes && <span className="tabular-nums">{v.codes}</span>}
+                </p>
+              )}
             </div>
             <StatusPill tone={s.tone}>{s.label}</StatusPill>
             {admin && (

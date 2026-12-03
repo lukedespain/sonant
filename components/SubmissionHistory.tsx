@@ -235,6 +235,11 @@ const SPLIT_FLAGGED: Status = { label: 'Split flagged', tone: 'warning' };
 
 function libraryStatus(t: LibraryRow): Status {
   if (t.lockedTo) return { label: `Exclusive to ${t.lockedTo}`, tone: 'positive' };
+  if (t.latest?.project) {
+    // Being worked on for a client: say so until the client decides.
+    const s = composerStatus({ status: t.latest.status, briefType: 'client' });
+    return t.latest.status === 'accepted' || t.latest.status === 'not_accepted' ? s : { label: 'In a project', tone: 'info' };
+  }
   if (t.latest) return composerStatus({ status: t.latest.status, briefType: 'catalog' });
   if (t.fits > 0) return { label: `Fits ${t.fits} ${t.fits === 1 ? 'request' : 'requests'}`, tone: 'signal' };
   return { label: 'Not sent yet', tone: 'muted' };
@@ -963,7 +968,7 @@ function TrackSheet({
                         <span className="min-w-0">
                           <span className="block text-[14px] font-medium truncate">{s.briefCodename}</span>
                           <span className="block text-[12px] text-[var(--text-dim)] truncate">
-                            {s.houseName ?? 'Sonant'} · {shortDate(s.createdAt)}
+                            {s.houseName ?? 'Sonant'}{isProject(s) ? ' · Client project' : ''} · {shortDate(s.createdAt)}
                           </span>
                         </span>
                         <StatusPill tone={st.tone} pulse={st.pulse}>

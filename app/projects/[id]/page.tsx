@@ -22,6 +22,8 @@ import CloseBriefButton from '@/components/CloseBriefButton';
 import BriefArt from '@/components/BriefArt';
 import DeleteBriefButton from '@/components/DeleteBriefButton';
 import VersionList from '@/components/projects/VersionList';
+import UseTrackModal from '@/components/projects/UseTrackModal';
+import { loadLibrary, usableForHouse } from '@/lib/tracks';
 import ProjectThread from '@/components/projects/ProjectThread';
 import InvitePanel from '@/components/projects/InvitePanel';
 import Segmented from '@/components/Segmented';
@@ -203,6 +205,24 @@ export default async function ProjectPage({
   const versionNames = Object.fromEntries(versions.map((v) => [v.id, v.trackName]));
   const matches = view === 'invite' ? await matchComposers(admin, { genres: project.genres, moods: project.moods }, isSiteAdmin(user) ? null : staffHouse?.partnerId) : [];
 
+  // Tracks in My music that can go on this house's project: not exclusive to another house.
+  const projectHouse = houseForBrief(row.generated_content, 'client');
+  const sourceTracks =
+    !isAdmin && !project.closed
+      ? (await loadLibrary(admin, user.id))
+          .filter((t) => usableForHouse(t, projectHouse.slug))
+          .map((t) => ({
+            id: t.id,
+            title: t.title,
+            tags: [...t.genres, ...t.moods].slice(0, 3),
+            signedTo: t.sentTo.find((s) => s.status === 'accepted' && !s.project)?.houseName ?? null,
+          }))
+      : [];
+  const fromMyMusic =
+    !isAdmin && !project.closed && sourceTracks.length > 0 ? (
+      <UseTrackModal projectId={id} projectName={project.title} tracks={sourceTracks} />
+    ) : null;
+
   const uploadButton =
     !isAdmin && !project.closed ? (
       <SubmitTrackModal
@@ -250,8 +270,9 @@ export default async function ProjectPage({
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           <DownloadBriefButton briefId={id} variant="secondary" size="md" />
+          {fromMyMusic}
           {uploadButton}
         </div>
       </header>
@@ -366,7 +387,11 @@ export default async function ProjectPage({
         <div className="grid xl:grid-cols-[minmax(0,1fr)_320px] gap-8 items-start">
           <div className="flex flex-col gap-8 min-w-0">
             <section>
-              <SectionHeader title="Your versions" count={versions.length} actions={versions.length > 0 ? uploadButton : undefined} />
+              <SectionHeader
+                title="Your versions"
+                count={versions.length}
+                actions={versions.length > 0 ? <div className="flex flex-wrap gap-2">{fromMyMusic}{uploadButton}</div> : undefined}
+              />
               <VersionList
                 projectId={id}
                 projectName={project.title}
