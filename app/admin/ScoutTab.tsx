@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { loadScoutTracks, trackAudioUrl } from '@/lib/tracks';
 import { loadCatalogueBriefs } from '@/lib/tc-briefs';
-import { soundMatches } from '@/lib/sound';
+import { trackFit } from '@/lib/fit';
 import { composerStatus } from '@/lib/submission-status';
 import { EmptyState, StatusPill, card } from '@/components/ui';
 import { IconWaveform } from '@/components/shell/icons';
@@ -35,7 +35,7 @@ export default async function ScoutTab() {
         const sent = new Set(t.sent.map((s) => s.briefId));
         const options = open
           .filter((b) => !sent.has(b.id))
-          .map((b) => ({ b, fit: soundMatches({ genres: t.genres, moods: t.moods }, b) }))
+          .map((b) => ({ b, fit: trackFit(t, b) }))
           .sort((a, b) => b.fit.length - a.fit.length)
           .map(({ b, fit }) => ({
             id: b.id,

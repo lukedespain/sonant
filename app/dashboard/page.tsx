@@ -16,7 +16,7 @@ import { catalogPartnerById } from '@/lib/partners';
 import { houseForBrief } from '@/lib/houses';
 import { loadLibrary, openSendsBesides } from '@/lib/tracks';
 import { loadCatalogueBriefs } from '@/lib/tc-briefs';
-import { soundMatches } from '@/lib/sound';
+import { trackFit } from '@/lib/fit';
 import type { LibraryRow } from './DashboardView';
 import { submissionFileName } from '@/lib/submission-files';
 import { readSubmissionDetailsMany, stemsFor, stemsState } from '@/lib/submission-details';
@@ -169,7 +169,7 @@ export default async function DashboardPage({
     const sent = new Set(t.sent.map((s) => s.briefId));
     const fits = t.lockedTo
       ? 0
-      : requests.filter((b) => !b.closed && !sent.has(b.id) && soundMatches({ genres: t.genres, moods: t.moods }, b).length > 0).length;
+      : requests.filter((b) => !b.closed && !sent.has(b.id) && trackFit(t, b).length > 0).length;
     const latest = t.sentTo[t.sentTo.length - 1];
     return {
       id: t.id,

@@ -24,6 +24,8 @@ export type BriefCard = {
   closed?: boolean;
   featured?: boolean;
   vocals?: 'Instrumental' | 'Vocals' | 'Either' | null;
+  /** The brief's tempo as written, like "120-160 BPM". */
+  tempo?: string | null;
   /** Reference tracks ("Artist, Title"), for search. */
   references?: string[];
   /** Tags that match the viewer's sound. */

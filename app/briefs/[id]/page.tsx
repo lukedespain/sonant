@@ -17,7 +17,8 @@ import HidePracticeButton from '@/components/HidePracticeButton';
 import { NavSection } from '@/components/shell/nav-section';
 import CommunityTracksSection from '@/components/CommunityTracksSection';
 import { loadLibrary } from '@/lib/tracks';
-import { soundMatches } from '@/lib/sound';
+import { trackFit } from '@/lib/fit';
+import { vocalKind } from '@/lib/tc-briefs';
 import BriefPanel, { BriefPrimaryAction, summarizeMySends, type BriefPanelProps } from '@/components/BriefPanel';
 import { readHandoffs, readRights, validateRights } from '@/lib/handoff';
 import AnnounceBriefButton from '@/components/AnnounceBriefButton';
@@ -169,7 +170,12 @@ export default async function BrowseBriefPage({ params }: PageProps) {
             id: t.id,
             title: t.title,
             tags: [...t.genres, ...t.moods].slice(0, 4),
-            fit: soundMatches({ genres: t.genres, moods: t.moods }, { genres: (briefRow.genres as string[] | null) ?? [], moods: (briefRow.moods as string[] | null) ?? [] }),
+            fit: trackFit(t, {
+              genres: (briefRow.genres as string[] | null) ?? [],
+              moods: (briefRow.moods as string[] | null) ?? [],
+              tempo: brief.tempo,
+              vocals: vocalKind(brief.vocals),
+            }),
           }))
           .sort((a, b) => b.fit.length - a.fit.length)
       : [];

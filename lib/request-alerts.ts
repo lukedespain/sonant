@@ -4,7 +4,8 @@ import { houseForBrief, readHiddenHouses } from '@/lib/houses';
 import { addNotification } from '@/lib/notifications';
 import { sendRequestMatchEmail } from '@/lib/email';
 import { siteUrl } from '@/lib/site-url';
-import { soundMatches } from '@/lib/sound';
+import { trackFit } from '@/lib/fit';
+import { vocalKind } from '@/lib/tc-briefs';
 import { listLibraryOwners, loadLibrary, readLibrary } from '@/lib/tracks';
 
 type AdminClient = ReturnType<typeof createAdminClient>;
@@ -16,8 +17,13 @@ type AdminClient = ReturnType<typeof createAdminClient>;
 export async function alertMatchingTracks(admin: AdminClient, briefId: string): Promise<number> {
   const { data: brief } = await admin.from('briefs').select('id, genres, moods, generated_content').eq('id', briefId).maybeSingle();
   if (!brief) return 0;
-  const tags = { genres: (brief.genres as string[] | null) ?? [], moods: (brief.moods as string[] | null) ?? [] };
-  const c = (brief.generated_content ?? {}) as { projectTitle?: string; codename?: string };
+  const c = (brief.generated_content ?? {}) as { projectTitle?: string; codename?: string; tempo?: string; vocals?: string };
+  const request = {
+    genres: (brief.genres as string[] | null) ?? [],
+    moods: (brief.moods as string[] | null) ?? [],
+    tempo: c.tempo ?? null,
+    vocals: vocalKind(c.vocals),
+  };
   const title = c.projectTitle || c.codename || 'A new request';
   const houseRecord = houseForBrief(brief.generated_content);
   const house = houseRecord.name;
@@ -26,9 +32,9 @@ export async function alertMatchingTracks(admin: AdminClient, briefId: string): 
   let alerted = 0;
   for (const userId of await listLibraryOwners(admin)) {
     const raw = await readLibrary(admin, userId);
-    if (!raw.some((t) => soundMatches({ genres: t.genres, moods: t.moods }, tags).length > 0)) continue;
+    if (!raw.some((t) => trackFit(t, request).length > 0)) continue;
     const fits = (await loadLibrary(admin, userId)).filter(
-      (t) => !t.lockedTo && !t.sent.some((s) => s.briefId === briefId) && soundMatches({ genres: t.genres, moods: t.moods }, tags).length > 0,
+      (t) => !t.lockedTo && !t.sent.some((s) => s.briefId === briefId) && trackFit(t, request).length > 0,
     );
     if (fits.length === 0) continue;
     const { data: u } = await admin.auth.admin.getUserById(userId);

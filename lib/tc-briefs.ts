@@ -21,6 +21,7 @@ type Row = {
     imageUrl?: string;
     homeFeatured?: boolean;
     vocals?: string;
+    tempo?: string;
     references?: { track?: string }[];
   } | null;
 };
@@ -28,7 +29,7 @@ type Row = {
 const FIELDS = 'id, mode, genres, moods, created_at, generated_content';
 
 /** Briefs describe vocals in free text; boil it down for the filter. */
-function vocalKind(raw: string | undefined): 'Instrumental' | 'Vocals' | 'Either' | null {
+export function vocalKind(raw: string | undefined): 'Instrumental' | 'Vocals' | 'Either' | null {
   if (!raw) return null;
   const t = raw.toLowerCase();
   if (/instrumental or vocal|either|optional/.test(t)) return 'Either';
@@ -52,6 +53,7 @@ function toCard(row: Row, closed = false): BriefCard {
     closed,
     featured: !!c.homeFeatured,
     vocals: vocalKind(c.vocals),
+    tempo: c.tempo ?? null,
     references: (c.references ?? []).map((r) => r.track ?? '').filter(Boolean),
   };
 }

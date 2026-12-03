@@ -7,7 +7,7 @@ import { isSiteAdmin } from '@/lib/admin';
 import { readRights, validateRights } from '@/lib/handoff';
 import { RIGHTS_LABELS, loadLibrary, trackAudioUrl, type TrackRights } from '@/lib/tracks';
 import { loadCatalogueBriefs } from '@/lib/tc-briefs';
-import { soundMatches } from '@/lib/sound';
+import { trackFit } from '@/lib/fit';
 import { HOUSES } from '@/lib/houses';
 import { CATALOG_PARTNERS } from '@/lib/partners';
 import { composerStatus } from '@/lib/submission-status';
@@ -79,7 +79,7 @@ export default async function TrackPage({
   const sentBriefs = new Set(track.sent.map((s) => s.briefId));
   const open = requests
     .filter((b) => !b.closed && !sentBriefs.has(b.id))
-    .map((b) => ({ ...b, fit: soundMatches({ genres: track.genres, moods: track.moods }, b) }))
+    .map((b) => ({ ...b, fit: trackFit(track, b) }))
     .sort((a, b) => b.fit.length - a.fit.length);
   const fits = open.filter((b) => b.fit.length > 0);
   const others = open.filter((b) => b.fit.length === 0);
