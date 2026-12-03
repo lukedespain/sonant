@@ -323,7 +323,7 @@ export default function SubmissionHistory({ items, tracks = [] }: { items: Submi
       <EmptyState
         icon={<IconWaveform size={18} />}
         title="No music here yet"
-        body="Find a catalog request, write to it, and submit. Every track you send shows up here with where it went and how it is doing."
+        body="Upload a finished track to see which requests it fits, or find a catalog request and write to it. Every track shows up here with where it went and how it is doing."
         action={
           <Link href="/briefs" className={btn('primary', 'md')}>
             See catalog requests

@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { signOut } from '@/app/auth/actions';
 import AlertsPanel from '@/app/profile/[id]/AlertsPanel';
 import SubmissionHistory, { type SubmissionItem } from '@/components/SubmissionHistory';
+import UploadTrackButton from '@/components/tracks/UploadTrackButton';
 import type { RightsInfo } from '@/lib/handoff';
 import MyInfoPanel from './MyInfoPanel';
 import SoundPicker from '@/components/SoundPicker';
@@ -322,11 +323,14 @@ export default function DashboardView({
       <AppHeader
         eyebrow={firstName ? `Hi ${firstName}` : undefined}
         title="My music"
-        description="Every track you have sent, where it went, and where it stands."
+        description="Every track you have uploaded or sent, where it went, and where it stands."
         actions={
-          <Link href="/briefs" className={btn('primary', 'md')}>
-            Find a request
-          </Link>
+          <>
+            <Link href="/briefs" className={btn('secondary', 'md')}>
+              Find a request
+            </Link>
+            <UploadTrackButton />
+          </>
         }
       />
 

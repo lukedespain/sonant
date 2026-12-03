@@ -263,13 +263,13 @@ export default function UploadTrackButton({
     }
     setProgress(null);
     setOpen(false);
-    // Land in My music with the track open, or on its page if it did not send.
+    // Sent: land in My music with the track open. Not sent: its page, which lists the requests it fits.
     router.push(
       sendError
         ? `/tracks/${trackId}?sendError=${encodeURIComponent(sendError)}`
         : submissionId
           ? `/dashboard#submission-${submissionId}`
-          : `/dashboard#track-${trackId}`,
+          : `/tracks/${trackId}`,
     );
     router.refresh();
   }
