@@ -236,10 +236,9 @@ function initials(name: string, email: string) {
   return ((parts[0]?.[0] ?? '') + (parts[1]?.[0] ?? '')).toUpperCase() || 'S';
 }
 
-function ViewSwitch({ asComposer, compact = false, row = false }: { asComposer: boolean; compact?: boolean; row?: boolean }) {
+function ViewSwitch({ asComposer, row = false }: { asComposer: boolean; row?: boolean }) {
   const router = useRouter();
   const [pending, start] = useTransition();
-  const label = asComposer ? 'Switch to admin view' : 'View as a composer';
   function toggle() {
     start(async () => {
       await setSiteView(asComposer ? 'admin' : 'composer');
@@ -258,24 +257,6 @@ function ViewSwitch({ asComposer, compact = false, row = false }: { asComposer: 
           <IconEye size={16} />
         </span>
         <span className="flex-1 truncate text-left">{pending ? 'Switching…' : 'View as a composer'}</span>
-      </button>
-    );
-  }
-  if (compact) {
-    return (
-      <button
-        type="button"
-        onClick={toggle}
-        disabled={pending}
-        title={label}
-        aria-label={label}
-        className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors disabled:opacity-50 ${
-          asComposer
-            ? 'bg-[var(--signal-soft)] text-[var(--signal)]'
-            : 'text-[var(--text-dim)] hover:text-[var(--text-primary)] hover:bg-[var(--accent-soft)]'
-        }`}
-      >
-        <IconEye size={15} />
       </button>
     );
   }
@@ -393,7 +374,6 @@ function SidebarContent({ data, onNavigate }: { data: ShellData; onNavigate?: ()
                 <p className="text-[13px] font-medium truncate">{data.name || 'Composer'}</p>
                 <p className="text-[12px] text-[var(--text-dim)] truncate">{data.email}</p>
               </div>
-              {data.canSwitchView && <ViewSwitch asComposer={!data.isAdmin} compact />}
               <form action={signOut}>
                 <button
                   type="submit"
