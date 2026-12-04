@@ -9,6 +9,7 @@ import { readProjectNda, type ProjectNda } from '@/lib/nda';
 import { freshDownload } from '@/lib/storage-fresh';
 import { readVersionSource } from '@/lib/version-source';
 import { formatIsrc, readSplits } from '@/lib/splits';
+import { loadLibrary, type TrackView } from '@/lib/tracks';
 
 /**
  * Client projects are client briefs (brief_type 'client') that admins send to
@@ -317,6 +318,7 @@ export async function loadVersions(
   const rows = ((data ?? []) as { id: string; user_id: string; status: string; created_at: string; delivery?: string | null }[]).filter(
     (r) => r.delivery !== 'disco',
   );
+  const libraries = new Map<string, Promise<TrackView[]>>();
   return Promise.all(
     rows.map(async (r) => {
       const { data: objects } = await admin.storage.from(SUBMISSION_BUCKET).list(r.id, { limit: 10 });
@@ -327,7 +329,14 @@ export async function loadVersions(
         audioUrl = signed?.signedUrl ?? null;
       }
       const source = await readVersionSource(admin, r.id);
-      const splits = source?.signedSubmissionId ? await readSplits(admin, source.signedSubmissionId) : null;
+      // The track's signed send as it stands now, so codes show even if it was signed after this version.
+      let signedId = source?.signedSubmissionId ?? null;
+      if (source) {
+        const library = await (libraries.get(r.user_id) ?? libraries.set(r.user_id, loadLibrary(admin, r.user_id)).get(r.user_id)!);
+        const track = library.find((t) => t.id === source.trackId);
+        signedId = track?.sentTo.find((x) => x.status === 'accepted' && !x.project)?.submissionId ?? signedId;
+      }
+      const splits = signedId ? await readSplits(admin, signedId) : null;
       const codes = splits && (splits.isrc || splits.iswc)
         ? [splits.isrc ? `ISRC ${formatIsrc(splits.isrc)}` : null, splits.iswc ? `ISWC ${splits.iswc}` : null].filter(Boolean).join(' · ')
         : null;
