@@ -6,7 +6,7 @@ const link = 'underline underline-offset-4 hover:opacity-70';
 const QUESTIONS: { q: string; a: ReactNode }[] = [
   {
     q: 'What is Sonant?',
-    a: 'A direct line to real sync work for composers: catalog requests from music libraries, and custom briefs from music supervisors for ads, film, and TV. Practice briefs get you ready first.',
+    a: 'A way for composers to practice writing to spec, and a direct line to real sync work: catalog requests from music libraries, and custom briefs from music supervisors for ads, film, and TV.',
   },
   {
     q: 'What is a house?',

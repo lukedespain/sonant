@@ -99,8 +99,8 @@ export default async function HomePage() {
           A direct line to real sync work.
         </h1>
         <p className="mt-5 text-[17px] md:text-[18px] text-[var(--text-muted)] leading-relaxed">
-          Sonant connects composers with catalog requests from music libraries, and custom briefs from music supervisors for ads, film,
-          and TV.
+          Practice writing to spec, then answer catalog requests from music libraries and custom briefs from music supervisors for ads,
+          film, and TV.
         </p>
         <div className="mt-8 flex flex-wrap gap-2">
           {user ? (
