@@ -99,8 +99,8 @@ export default async function HomePage() {
           A direct line to real sync work.
         </h1>
         <p className="mt-5 text-[17px] md:text-[18px] text-[var(--text-muted)] leading-relaxed">
-          Sonant gives composers a direct line to real sync work: catalog requests from music libraries, and custom briefs from music
-          supervisors for ads, film, and TV.
+          Sonant connects composers with catalog requests from music libraries, and custom briefs from music supervisors for ads, film,
+          and TV.
         </p>
         <div className="mt-8 flex flex-wrap gap-2">
           {user ? (
@@ -118,22 +118,6 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {!user && (
-        <section className="mt-10 flex flex-col sm:flex-row sm:items-center gap-4 rounded-2xl border border-[var(--border-card)] bg-[var(--bg-card)] px-5 py-4">
-          <div className="flex-1">
-            <p className="text-[15px] font-medium">Run a music house or library?</p>
-            <p className="mt-0.5 text-[14px] text-[var(--text-muted)]">Post your briefs and hear from composers who already write to spec.</p>
-          </div>
-          <div className="flex flex-wrap gap-2 shrink-0">
-            <Link href="/login?as=house" prefetch={false} className={btn('secondary', 'md')}>
-              House sign in
-            </Link>
-            <Link href="/for-houses" className={btn('ghost', 'md')}>
-              For music houses
-            </Link>
-          </div>
-        </section>
-      )}
 
       {user && !profileReady && (
         <section className="mt-10 flex flex-col sm:flex-row sm:items-center gap-4 rounded-2xl border border-[var(--signal-line)] bg-[var(--signal-soft)] px-5 py-4">
@@ -167,6 +151,23 @@ export default async function HomePage() {
           get you ready first. They are free, and the tracks stay yours.
         </p>
       </section>
+
+      {!user && (
+        <section className="mt-6 flex flex-col sm:flex-row sm:items-center gap-4 rounded-2xl border border-[var(--border-card)] bg-[var(--bg-card)] px-5 py-4">
+          <div className="flex-1">
+            <p className="text-[15px] font-medium">Run a music house or library?</p>
+            <p className="mt-0.5 text-[14px] text-[var(--text-muted)]">Post your briefs and hear from composers who already write to spec.</p>
+          </div>
+          <div className="flex flex-wrap gap-2 shrink-0">
+            <Link href="/login?as=house" prefetch={false} className={btn('secondary', 'md')}>
+              House sign in
+            </Link>
+            <Link href="/for-houses" className={btn('ghost', 'md')}>
+              For music houses
+            </Link>
+          </div>
+        </section>
+      )}
 
       <section id="how" className="mt-14 scroll-mt-20">
         <div className="flex items-baseline justify-between gap-4 mb-5">

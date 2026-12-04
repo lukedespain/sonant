@@ -388,8 +388,8 @@ function SidebarContent({ data, onNavigate }: { data: ShellData; onNavigate?: ()
           </>
         ) : (
           <div className="rounded-2xl border border-[var(--border-card)] bg-[var(--bg-card)] p-4">
-            <p className="text-[14px] font-medium tracking-[-0.01em]">Write to spec</p>
-            <p className="mt-1 text-[12px] text-[var(--text-dim)] leading-snug">Free to join. Practice on briefs, then write for music houses.</p>
+            <p className="text-[14px] font-medium tracking-[-0.01em]">Real sync work</p>
+            <p className="mt-1 text-[12px] text-[var(--text-dim)] leading-snug">Free to join. Write to briefs from music libraries and supervisors.</p>
             <div className="mt-3.5 flex flex-col gap-2">
               <Link href="/signup" onClick={onNavigate} className={btn('primary', 'sm', 'w-full')}>
                 Create an account
