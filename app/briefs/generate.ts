@@ -1,5 +1,6 @@
 'use server';
 
+import { BRIEF_MODEL, NO_THINKING } from '@/lib/ai-model';
 import Anthropic from '@anthropic-ai/sdk';
 import { createAdminClient } from '@/lib/supabase/admin';
 import {
@@ -255,7 +256,8 @@ async function proposeReferenceCandidates(
 ): Promise<ReferenceCandidate[]> {
   const avoid = [...new Set([...OVERUSED_REFERENCE_ARTISTS, ...avoidArtists])].slice(0, 24).join('; ');
   const response = await client.messages.create({
-    model: 'claude-sonnet-4-5',
+    model: BRIEF_MODEL,
+    thinking: NO_THINKING,
     max_tokens: 700,
     messages: [
       {
@@ -767,7 +769,8 @@ export async function generateBrief(
           '\n\nIMPORTANT: Return ONLY the JSON object. Complete, valid, parseable JSON with every field present. No preamble, no markdown, no trailing text.';
 
     const response = await client.messages.create({
-      model: 'claude-sonnet-4-5',
+      model: BRIEF_MODEL,
+      thinking: NO_THINKING,
       max_tokens: 4000,
       system: systemPrompt,
       messages: [{ role: 'user', content: userPrompt }],

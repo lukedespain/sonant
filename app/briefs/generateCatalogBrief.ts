@@ -1,3 +1,4 @@
+import { BRIEF_MODEL, NO_THINKING } from '@/lib/ai-model';
 import Anthropic from '@anthropic-ai/sdk';
 import type { Brief, Reference } from '@/components/BriefDocument';
 import { DEFAULT_CATALOG_PARTNER_ID, catalogPartnerById } from '@/lib/partners';
@@ -171,7 +172,8 @@ ${sourceNotes ? `\n${sourceNotes}` : ''}`;
       ? [...content, { type: 'text' as const, text: extra }]
       : content;
     return anthropic.messages.create({
-      model: 'claude-sonnet-4-5',
+      model: BRIEF_MODEL,
+      thinking: NO_THINKING,
       max_tokens: 6000,
       system:
         `You are a music supervisor at Sonant rewriting a real catalog request from ${houseName} into the Sonant brief format. Keep their facts. Output valid JSON only. Do not include a links array. Do not use Spotify URLs.`,

@@ -1,3 +1,4 @@
+import { BRIEF_MODEL, NO_THINKING } from '@/lib/ai-model';
 import Anthropic from '@anthropic-ai/sdk';
 import type { Brief, BriefLink, Reference } from '@/components/BriefDocument';
 
@@ -242,7 +243,8 @@ ${sourceNotes ? `\n${sourceNotes}` : ''}`;
       ? [...content, { type: 'text' as const, text: extra }]
       : content;
     return anthropic.messages.create({
-      model: 'claude-sonnet-4-5',
+      model: BRIEF_MODEL,
+      thinking: NO_THINKING,
       max_tokens: 6000,
       system:
         'You are a music supervisor at Sonant rewriting a real client brief into the Sonant brief format. Keep the client\'s facts. Output valid JSON only. Always include every URL from the source in links.',
