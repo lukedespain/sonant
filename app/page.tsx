@@ -10,18 +10,38 @@ import BriefGrid from '@/components/BriefGrid';
 import AboutQuestions from '@/components/AboutQuestions';
 import FlowSteps from '@/components/FlowSteps';
 import HouseCard from '@/components/houses/HouseCard';
-import { AppPage, btn } from '@/components/ui';
+import { AppPage, btn, card } from '@/components/ui';
 import HouseHome from '@/components/houses/HouseHome';
 import { isSiteAdmin } from '@/lib/admin';
 import { staffHouseFor } from '@/lib/house-staff';
 import { withProfiles } from '@/lib/house-profile';
-import { IconSearch, IconSpark } from '@/components/shell/icons';
+import { IconBriefcase, IconBriefs, IconSearch } from '@/components/shell/icons';
 
 const STEPS = [
   { title: 'Set up your profile', body: 'Your PRO and IPI, so a house can register and pay you.', flow: 'profile', href: '/dashboard?tab=profile#rights' },
   { title: 'Practice on a brief', body: 'Generate one for any brand, film, or game scene and write to it.', flow: 'practice', href: '/practice' },
   { title: 'Answer a catalog request', body: 'Pick what a house wants more of, write to it, and send your track.', flow: 'briefs', href: '/briefs' },
   { title: 'Get accepted', body: 'Follow it in My music. Accepted tracks put you on the house roster for client projects.', flow: 'music', href: '/dashboard' },
+];
+
+// The two kinds of sync work Sonant opens up for composers.
+const LANES = [
+  {
+    icon: IconBriefs,
+    from: 'From music libraries',
+    title: 'Catalog requests',
+    body: 'A library posts what its catalog needs more of. Write to it and send your track. Accepted tracks go into the catalog and get pitched to brands, film, and TV.',
+    href: '/briefs',
+    cta: 'See open requests',
+  },
+  {
+    icon: IconBriefcase,
+    from: 'From music supervisors',
+    title: 'Custom briefs',
+    body: 'A real job for an ad, film, or show. Invited composers write to picture, get notes, and the strongest demo goes to the client. Each brief shows its demo fee and what a win pays.',
+    href: '/#faq',
+    cta: 'How invites work',
+  },
 ];
 
 export default async function HomePage() {
@@ -76,16 +96,16 @@ export default async function HomePage() {
       <section className="max-w-3xl pt-2 md:pt-6">
         <p className="text-[13px] font-medium text-[var(--signal)]">Sonant</p>
         <h1 className="mt-4 text-[40px] md:text-[60px] font-semibold tracking-[-0.04em] leading-[1.02] text-balance">
-          Write to spec. Get heard by music houses.
+          A direct line to real sync work.
         </h1>
         <p className="mt-5 text-[17px] md:text-[18px] text-[var(--text-muted)] leading-relaxed">
-          Practice on briefs for brands, film, and games. Then write to what music houses are asking for, get your best tracks into
-          their catalogs, and get invited to client projects.
+          Sonant gives composers a direct line to real sync work: catalog requests from music libraries, and custom briefs from music
+          supervisors for ads, film, and TV.
         </p>
         <div className="mt-8 flex flex-wrap gap-2">
           {user ? (
-            <Link href="/practice/new" className={btn('primary', 'lg')}>
-              <IconSpark size={15} /> Generate a practice brief
+            <Link href="/briefs" className={btn('primary', 'lg')}>
+              <IconBriefs size={15} /> Find a request
             </Link>
           ) : (
             <Link href="/signup" className={btn('primary', 'lg')}>
@@ -123,6 +143,30 @@ export default async function HomePage() {
           </Link>
         </section>
       )}
+
+      <section className="mt-14">
+        <h2 className="text-[20px] font-semibold tracking-[-0.02em] mb-5">Two ways in</h2>
+        <div className="grid md:grid-cols-2 gap-4">
+          {LANES.map((lane) => (
+            <Link key={lane.title} href={lane.href} className={`${card} group p-5 md:p-6 flex flex-col hover:border-[var(--border-hover)] transition-colors`}>
+              <span className="w-9 h-9 rounded-xl bg-[var(--signal-soft)] text-[var(--signal)] flex items-center justify-center">
+                <lane.icon size={17} />
+              </span>
+              <span className="mt-4 text-[13px] text-[var(--text-dim)]">{lane.from}</span>
+              <span className="mt-1 text-[18px] font-semibold tracking-[-0.02em]">{lane.title}</span>
+              <span className="mt-2 text-[14px] text-[var(--text-muted)] leading-relaxed flex-1">{lane.body}</span>
+              <span className="mt-4 text-[13px] text-[var(--text-secondary)] group-hover:text-[var(--text-primary)]">{lane.cta} →</span>
+            </Link>
+          ))}
+        </div>
+        <p className="mt-4 text-[14px] text-[var(--text-muted)] leading-relaxed">
+          New to writing to spec?{' '}
+          <Link href="/practice" className="text-[var(--text-primary)] underline underline-offset-4 hover:text-[var(--signal)]">
+            Practice briefs
+          </Link>{' '}
+          get you ready first. They are free, and the tracks stay yours.
+        </p>
+      </section>
 
       <section id="how" className="mt-14 scroll-mt-20">
         <div className="flex items-baseline justify-between gap-4 mb-5">
