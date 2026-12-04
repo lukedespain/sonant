@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { btn, card, inputClass } from '@/components/ui';
+import { IconEye } from '@/components/shell/icons';
 
 async function patch(trackId: string, body: Record<string, unknown>) {
   const res = await fetch(`/api/tracks/${trackId}`, {
@@ -199,9 +200,11 @@ export default function TrackOptions({
             className="mt-1 accent-[var(--signal)]"
           />
           <span>
-            <span className="block text-[14px] font-medium">Let the Sonant team pitch this track</span>
+            <span className="flex items-center gap-1.5 text-[14px] font-medium">
+              <IconEye size={14} /> Let Sonant scout this track
+            </span>
             <span className="block mt-0.5 text-[13px] text-[var(--text-muted)] leading-snug">
-              If we hear a house that wants it, we send it for you and email you. You still confirm the terms before anything is signed.
+              Sonant listens to every scouted track. If a house wants it, we send it there for you and email you. You confirm the terms before anything is signed.
             </span>
           </span>
         </label>

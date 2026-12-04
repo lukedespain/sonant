@@ -22,7 +22,7 @@ export default async function ScoutTab() {
       <EmptyState
         icon={<IconWaveform size={18} />}
         title="Nothing to scout yet"
-        body="When a composer uploads a track to My music and ticks Let the Sonant team pitch this track, it shows up here."
+        body="When a composer uploads a track to My music and turns on Let Sonant scout this track, it shows up here."
       />
     );
   }

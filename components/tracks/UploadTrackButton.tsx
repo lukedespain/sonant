@@ -9,7 +9,7 @@ import { postJson, putToSignedUrl } from '@/lib/upload-client';
 import { MAX_AUDIO_BYTES, MAX_AUDIO_LABEL } from '@/lib/audio-upload';
 import { GENRE_OPTIONS, MOOD_OPTIONS } from '@/lib/sound';
 import { btn, fieldLabel, inputClass, textareaClass } from '@/components/ui';
-import { IconCheck, IconClose, IconSearch, IconUpload } from '@/components/shell/icons';
+import { IconCheck, IconClose, IconEye, IconSearch, IconUpload } from '@/components/shell/icons';
 import type { BriefOption } from '@/app/api/briefs/options/route';
 import type { TrackRights } from '@/lib/tracks';
 
@@ -461,9 +461,11 @@ export default function UploadTrackButton({
                   <label className="flex items-start gap-3 cursor-pointer">
                     <input type="checkbox" checked={scout} onChange={(e) => setScout(e.target.checked)} className="mt-1 accent-[var(--signal)]" />
                     <span>
-                      <span className="block text-[14px] font-medium">Let the Sonant team pitch this track</span>
+                      <span className="flex items-center gap-1.5 text-[14px] font-medium">
+                        <IconEye size={14} /> Let Sonant scout this track
+                      </span>
                       <span className="block mt-0.5 text-[13px] text-[var(--text-muted)] leading-snug">
-                        If we hear a house that wants it, we send it for you and email you. You still confirm the terms before anything is signed.
+                        Sonant listens to every scouted track. If a house wants it, we send it there for you and email you. You confirm the terms before anything is signed.
                       </span>
                     </span>
                   </label>

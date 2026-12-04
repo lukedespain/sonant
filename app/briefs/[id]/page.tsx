@@ -170,6 +170,7 @@ export default async function BrowseBriefPage({ params }: PageProps) {
             id: t.id,
             title: t.title,
             tags: [...t.genres, ...t.moods].slice(0, 4),
+            scout: !!t.scout,
             fit: trackFit(t, {
               genres: (briefRow.genres as string[] | null) ?? [],
               moods: (briefRow.moods as string[] | null) ?? [],

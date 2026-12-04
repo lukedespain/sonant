@@ -186,6 +186,7 @@ export default function BriefPanel(props: BriefPanelProps) {
               briefTitle={props.title}
               houseName={catalog?.name ?? 'the house'}
               terms={props.catalogTerms ?? []}
+              exclusive={!!catalog?.exclusive}
               tracks={props.myTracks!}
               profileReady={!!props.profile?.ready || !!props.profile?.bypass}
             />

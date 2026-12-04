@@ -149,8 +149,6 @@ export default async function ProjectPage({
   }
 
   const brief = row.generated_content as Brief;
-  const view: View =
-    rawView === 'brief' ? 'brief' : rawView === 'invite' && isAdmin ? 'invite' : rawView === 'nda' && mySignature ? 'nda' : 'workspace';
   const baseHref = `/projects/${id}`;
 
   // Admins look at one composer's workspace at a time.
@@ -166,6 +164,19 @@ export default async function ProjectPage({
   );
 
   const allVersions = isAdmin ? await loadVersions(admin, id) : await loadVersions(admin, id, user.id);
+  // A composer who has not sent anything yet starts on the brief; after that, the workspace.
+  const view: View =
+    rawView === 'brief'
+      ? 'brief'
+      : rawView === 'workspace'
+        ? 'workspace'
+        : rawView === 'invite' && isAdmin
+          ? 'invite'
+          : rawView === 'nda' && mySignature
+            ? 'nda'
+            : !isAdmin && allVersions.length === 0
+              ? 'brief'
+              : 'workspace';
   const threads = isAdmin
     ? new Map(await Promise.all(composerIds.map(async (cid) => [cid, await readThread(admin, id, cid)] as const)))
     : null;
@@ -279,8 +290,12 @@ export default async function ProjectPage({
 
       <Segmented
         items={[
-          { href: baseHref + (activeComposer && isAdmin ? `?composer=${activeComposer}` : ''), label: 'Workspace', active: view === 'workspace' },
           { href: `${baseHref}?view=brief`, label: 'The brief', active: view === 'brief' },
+          {
+            href: `${baseHref}?view=workspace${activeComposer && isAdmin ? `&composer=${activeComposer}` : ''}`,
+            label: 'Workspace',
+            active: view === 'workspace',
+          },
           ...(isAdmin ? [{ href: `${baseHref}?view=invite`, label: 'Invite composers', active: view === 'invite', count: invites.length || undefined }] : []),
         ]}
       />

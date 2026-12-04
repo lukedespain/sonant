@@ -86,7 +86,10 @@ export default async function TrackPage({
 
   const termsFor = (houseName?: string) => {
     const partnerId = HOUSES.find((h) => h.name === houseName)?.partnerId;
-    return partnerId ? CATALOG_PARTNERS[partnerId]?.terms ?? [] : [];
+    const partner = partnerId ? CATALOG_PARTNERS[partnerId] : null;
+    if (!partner) return [];
+    // Exclusive means it lives in that catalog only, so Sonant stops pitching it elsewhere.
+    return track.scout && partner.exclusive ? [...partner.terms, 'Sonant stops scouting it for you.'] : partner.terms;
   };
   const sendButton = (b: BriefCard & { fit: string[] }) => (
     <SendTrackButton

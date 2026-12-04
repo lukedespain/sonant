@@ -460,7 +460,8 @@ export async function loadScoutTracks(admin: AdminClient): Promise<ScoutTrack[]>
     ]);
     const composerName = (profile as { full_name?: string | null } | null)?.full_name?.trim() || u.user?.email || 'A composer';
     for (const t of views) {
-      if (t.scout) out.push({ ...t, userId, composerName, composerEmail: u.user?.email ?? '' });
+      // Signed exclusively: it lives in that house's catalog now, so there is nothing left to scout.
+      if (t.scout && !t.lockedTo) out.push({ ...t, userId, composerName, composerEmail: u.user?.email ?? '' });
     }
   }
   return out.sort((a, b) => b.createdAt.localeCompare(a.createdAt));

@@ -8,14 +8,15 @@ import { postJson } from '@/lib/upload-client';
 import { btn } from '@/components/ui';
 import { AGREEMENTS } from '@/components/tracks/SendTrackButton';
 
-export type ExistingTrack = { id: string; title: string; tags: string[]; fit: string[] };
+export type ExistingTrack = { id: string; title: string; tags: string[]; fit: string[]; scout?: boolean };
 
 /** Send a track already in My music to this request: pick it, confirm the terms, send. */
 export default function SendExistingTrack({
   briefId,
   briefTitle,
   houseName,
-  terms,
+  terms: houseTerms,
+  exclusive = false,
   tracks,
   profileReady,
 }: {
@@ -23,6 +24,8 @@ export default function SendExistingTrack({
   briefTitle: string;
   houseName: string;
   terms: string[];
+  /** Accepted tracks live only in this house's catalog. */
+  exclusive?: boolean;
   tracks: ExistingTrack[];
   profileReady: boolean;
 }) {
@@ -34,6 +37,7 @@ export default function SendExistingTrack({
   const [error, setError] = useState<string | null>(null);
   const agreements = [...AGREEMENTS, { id: 'private', label: `It goes privately to ${houseName}. You will hear back if it is picked.` }];
   const confirmed = agreements.every((a) => checks[a.id]);
+  const terms = picked?.scout && exclusive ? [...houseTerms, 'Sonant stops scouting it for you.'] : houseTerms;
 
   function close() {
     if (sending) return;
