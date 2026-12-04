@@ -254,7 +254,7 @@ export default async function ProjectPage({
           projectName={project.title}
           tracks={sourceTracks}
           className={MENU_ITEM}
-          label={menuItem('Use a track from My music', 'Send it as it is, or upload your cut')}
+          label={menuItem('Use a track from My music', 'Send it as it is, or your edit of it')}
         />
       </AddVersionMenu>
     ) : (

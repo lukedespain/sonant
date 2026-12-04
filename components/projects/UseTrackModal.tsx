@@ -97,7 +97,7 @@ export default function UseTrackModal({
           {picked ? (
             <div className="px-6 py-5 grid gap-5">
               <div>
-                <span className={fieldLabel}>The cut (optional)</span>
+                <span className={fieldLabel}>Your edit, as audio (optional)</span>
                 <input
                   ref={input}
                   type="file"
@@ -115,17 +115,17 @@ export default function UseTrackModal({
                   <span className="min-w-0">
                     <span className="block text-[14px] truncate">{file ? file.name : 'Choose an MP3 or WAV'}</span>
                     <span className="block text-[12px] text-[var(--text-dim)]">
-                      {file ? 'Your edit for this project.' : `Leave it empty to send ${picked.title} as it is.`}
+                      {file ? 'This becomes the version the house hears.' : `Cut to picture from ${picked.title}’s stems. Leave it empty to send ${picked.title} as it is.`}
                     </span>
                   </span>
                 </button>
               </div>
               <label className="grid gap-1.5">
-                <span className={fieldLabel}>Link to it on picture (optional)</span>
+                <span className={fieldLabel}>Link to watch it with the video (optional)</span>
                 <input
                   value={layback}
                   onChange={(e) => setLayback(e.target.value.slice(0, 500))}
-                  placeholder="https://vimeo.com/… or a DISCO link"
+                  placeholder="A DISCO, Vimeo, or Frame.io link"
                   className={inputClass}
                 />
                 {!linkOk && <span className="text-[12px] text-[var(--signal)]">The link needs to start with https://</span>}
