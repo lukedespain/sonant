@@ -154,7 +154,7 @@ const HEADERS = {
     description: 'A private client brief, sent only to composers you invite.',
   },
   people: { title: 'People', description: 'Everyone with an account, newest first.' },
-  scout: { title: 'Scout', description: 'Tracks composers said we can pitch. Send one to a house when it fits.' },
+  scout: { title: 'Scout', description: 'Tracks composers asked Sonant to scout. Send one to a house when it fits.' },
   houses: { title: 'Houses', description: 'Houses composers are asking for, and curated notes to send a house.' },
   profile: { title: 'House profile', description: 'What composers see on your house page and card.' },
 } as const;
