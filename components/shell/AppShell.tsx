@@ -165,6 +165,13 @@ function adminItems(data: ShellData): NavItem[] {
     { href: '/admin?tab=briefs', label: 'New catalog request', icon: IconPen, match: tabIs('briefs') },
     { href: '/admin?tab=projects', label: 'New client project', icon: IconPlus, match: tabIs('projects') },
     {
+      href: '/projects',
+      label: 'Client projects',
+      icon: IconBriefcase,
+      badge: data.projectUnread,
+      match: (p) => p === '/projects' || p.startsWith('/projects/'),
+    },
+    {
       href: '/admin',
       label: 'Review queue',
       icon: IconInbox,
@@ -174,6 +181,12 @@ function adminItems(data: ShellData): NavItem[] {
     { href: '/admin?tab=scout', label: 'Scout', icon: IconEye, match: tabIs('scout') },
     { href: '/admin?tab=roster', label: 'Composer roster', icon: IconStar, match: tabIs('roster') },
     { href: '/admin?tab=houses', label: 'Houses', icon: IconBuilding, match: tabIs('houses') },
+    {
+      href: '/dashboard?tab=profile',
+      label: 'Account',
+      icon: IconUser,
+      match: (p, tab) => p === '/dashboard' && isProfileTab(tab),
+    },
   ];
 }
 
@@ -223,7 +236,7 @@ function initials(name: string, email: string) {
   return ((parts[0]?.[0] ?? '') + (parts[1]?.[0] ?? '')).toUpperCase() || 'S';
 }
 
-function ViewSwitch({ asComposer, compact = false }: { asComposer: boolean; compact?: boolean }) {
+function ViewSwitch({ asComposer, compact = false, row = false }: { asComposer: boolean; compact?: boolean; row?: boolean }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const label = asComposer ? 'Switch to admin view' : 'View as a composer';
@@ -232,6 +245,21 @@ function ViewSwitch({ asComposer, compact = false }: { asComposer: boolean; comp
       await setSiteView(asComposer ? 'admin' : 'composer');
       router.refresh();
     });
+  }
+  if (row) {
+    return (
+      <button
+        type="button"
+        onClick={toggle}
+        disabled={pending}
+        className="group w-full flex items-center gap-3 h-9 px-3 rounded-xl text-[14px] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--accent-soft)] transition-colors disabled:opacity-50"
+      >
+        <span className="text-[var(--text-dim)] group-hover:text-[var(--text-secondary)]">
+          <IconEye size={16} />
+        </span>
+        <span className="flex-1 truncate text-left">{pending ? 'Switching…' : 'View as a composer'}</span>
+      </button>
+    );
   }
   if (compact) {
     return (
@@ -327,7 +355,15 @@ function SidebarContent({ data, onNavigate }: { data: ShellData; onNavigate?: ()
 
       <nav className="flex-1 overflow-y-auto app-scroll px-3 flex flex-col gap-7" aria-label="Main">
         <Suspense fallback={null}>
-          {data.staffHouse && !data.isAdmin ? (
+          {data.isAdmin ? (
+            // The admin view is for running houses. Composer pages are one click away under View as a composer.
+            <>
+              <Section label="Admin">
+                <NavLinks items={adminItems(data)} onNavigate={onNavigate} />
+              </Section>
+              {data.canSwitchView && <ViewSwitch asComposer={false} row />}
+            </>
+          ) : data.staffHouse ? (
             // A house's own team only needs their house. Composer sections stay out of the way.
             <Section label={data.staffHouse.name}>
               <NavLinks items={staffItems(data)} onNavigate={onNavigate} />
@@ -342,11 +378,6 @@ function SidebarContent({ data, onNavigate }: { data: ShellData; onNavigate?: ()
               </Section>
               <HouseLinks houses={data.houses} onNavigate={onNavigate} />
             </>
-          )}
-          {data.isAdmin && (
-            <Section label="Admin">
-              <NavLinks items={adminItems(data)} onNavigate={onNavigate} />
-            </Section>
           )}
         </Suspense>
       </nav>
