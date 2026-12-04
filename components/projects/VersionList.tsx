@@ -43,11 +43,19 @@ export default function VersionList({
   async function setStatus(submissionId: string, status: string) {
     setBusy(submissionId);
     setError(null);
-    const res = await fetch(`/api/projects/${projectId}/status`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ submissionId, status }),
-    });
+    let res: Response;
+    try {
+      res = await fetch(`/api/projects/${projectId}/status`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ submissionId, status }),
+        signal: AbortSignal.timeout(30000),
+      });
+    } catch {
+      setBusy(null);
+      setError('It did not go through. Check your connection and try again.');
+      return;
+    }
     setBusy(null);
     if (!res.ok) {
       const j = (await res.json().catch(() => ({}))) as { error?: string };

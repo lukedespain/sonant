@@ -45,11 +45,20 @@ export default function ProjectThread({
     if (!text.trim() || sending) return;
     setSending(true);
     setError(null);
-    const res = await fetch(`/api/projects/${projectId}/messages`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ body: text, composerId }),
-    });
+    // A connection that never answers must not leave the button on Sending forever.
+    let res: Response;
+    try {
+      res = await fetch(`/api/projects/${projectId}/messages`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ body: text, composerId }),
+        signal: AbortSignal.timeout(30000),
+      });
+    } catch {
+      setSending(false);
+      setError('It did not go through. Check your connection and send again.');
+      return;
+    }
     const j = (await res.json().catch(() => ({}))) as { message?: ProjectMessage; error?: string };
     setSending(false);
     if (!res.ok || !j.message) {
