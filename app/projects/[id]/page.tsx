@@ -23,6 +23,7 @@ import BriefArt from '@/components/BriefArt';
 import DeleteBriefButton from '@/components/DeleteBriefButton';
 import VersionList from '@/components/projects/VersionList';
 import UseTrackModal from '@/components/projects/UseTrackModal';
+import AddVersionMenu, { MENU_ITEM } from '@/components/projects/AddVersionMenu';
 import { loadLibrary, usableForHouse } from '@/lib/tracks';
 import ProjectThread from '@/components/projects/ProjectThread';
 import InvitePanel from '@/components/projects/InvitePanel';
@@ -229,22 +230,43 @@ export default async function ProjectPage({
             signedTo: t.sentTo.find((s) => s.status === 'accepted' && !s.project)?.houseName ?? null,
           }))
       : [];
-  const fromMyMusic =
-    !isAdmin && !project.closed && sourceTracks.length > 0 ? (
-      <UseTrackModal projectId={id} projectName={project.title} tracks={sourceTracks} />
-    ) : null;
-
+  // One button: upload a new track, or (when there is one that can go here) use a track from My music.
+  const menuItem = (title: string, hint: string) => (
+    <>
+      <span className="font-medium">{title}</span>
+      <span className="text-[12px] text-[var(--text-dim)]">{hint}</span>
+    </>
+  );
+  const addLabel = versions.length > 0 ? 'Add a version' : 'Add a first version';
   const uploadButton =
-    !isAdmin && !project.closed ? (
+    isAdmin || project.closed ? null : sourceTracks.length > 0 ? (
+      <AddVersionMenu label={addLabel}>
+        <SubmitTrackModal
+          briefId={id}
+          projectName={project.title}
+          alreadySubmitted={versions.length > 0}
+          mode="project"
+          triggerLabel={menuItem('Upload a new track', 'An MP3 or WAV written for this project')}
+          triggerClassName={MENU_ITEM}
+        />
+        <UseTrackModal
+          projectId={id}
+          projectName={project.title}
+          tracks={sourceTracks}
+          className={MENU_ITEM}
+          label={menuItem('Use a track from My music', 'Send it as it is, or upload your cut')}
+        />
+      </AddVersionMenu>
+    ) : (
       <SubmitTrackModal
         briefId={id}
         projectName={project.title}
         alreadySubmitted={versions.length > 0}
         mode="project"
-        triggerLabel={versions.length > 0 ? 'Upload a new version' : 'Upload a version'}
+        triggerLabel={addLabel}
         triggerClassName={btn('accent', 'md')}
       />
-    ) : null;
+    );
 
   return (
     <AppPage>
@@ -283,7 +305,6 @@ export default async function ProjectPage({
         </div>
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           <DownloadBriefButton briefId={id} variant="secondary" size="md" />
-          {fromMyMusic}
           {uploadButton}
         </div>
       </header>
@@ -405,7 +426,7 @@ export default async function ProjectPage({
               <SectionHeader
                 title="Your versions"
                 count={versions.length}
-                actions={versions.length > 0 ? <div className="flex flex-wrap gap-2">{fromMyMusic}{uploadButton}</div> : undefined}
+                actions={versions.length > 0 ? uploadButton : undefined}
               />
               <VersionList
                 projectId={id}

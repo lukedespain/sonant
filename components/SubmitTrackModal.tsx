@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -36,7 +36,7 @@ type Props = {
   projectName: string;
   alreadySubmitted: boolean;
   triggerClassName?: string;
-  triggerLabel?: string;
+  triggerLabel?: ReactNode;
   /** Project uploads are free versions for a client project, not house submissions. */
   mode?: 'catalog' | 'project';
   /** The house's terms that apply if the track is accepted. */

@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import Modal from '@/components/Modal';
 import { postJson, putToSignedUrl } from '@/lib/upload-client';
@@ -18,11 +18,13 @@ export default function UseTrackModal({
   projectName,
   tracks,
   className,
+  label = 'Use a track from My music',
 }: {
   projectId: string;
   projectName: string;
   tracks: ProjectSourceTrack[];
   className?: string;
+  label?: ReactNode;
 }) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
@@ -71,7 +73,7 @@ export default function UseTrackModal({
   return (
     <>
       <button type="button" onClick={() => setOpen(true)} className={className ?? btn('secondary', 'md')}>
-        Use a track from My music
+        {label}
       </button>
       {open && (
         <Modal
