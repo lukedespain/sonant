@@ -54,7 +54,7 @@ function ProjectState({ project, activity, admin }: { project: ProjectSummary; a
     <>
       <span className="inline-flex items-center gap-1.5 text-[12px] text-[var(--text-dim)] tabular-nums">
         <IconWaveform size={12} />
-        {admin ? `${project.invites.length} invited · ${activity.versions} versions` : `${activity.versions} ${activity.versions === 1 ? 'version' : 'versions'}`}
+        {admin ? `${project.invites.length} invited · ${activity.versions} demos` : `${activity.versions} ${activity.versions === 1 ? 'demo' : 'demos'}`}
       </span>
       {project.closed ? (
         <StatusPill tone="muted">Closed</StatusPill>

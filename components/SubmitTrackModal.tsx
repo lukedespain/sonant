@@ -211,7 +211,7 @@ export default function SubmitTrackModal({
           onClick={handleClose}
           role="dialog"
           aria-modal="true"
-          aria-label={isProject ? 'Upload a version' : 'Submit your track'}
+          aria-label={isProject ? 'Upload a demo' : 'Submit your track'}
         >
           {dragging && (
             <div className="pointer-events-none absolute inset-4 rounded-3xl border-2 border-dashed border-[var(--signal)]" aria-hidden />
@@ -225,7 +225,7 @@ export default function SubmitTrackModal({
                 <div className="mx-auto w-12 h-12 rounded-full bg-[var(--positive-soft)] text-[var(--positive)] flex items-center justify-center mb-5">
                   <IconCheck size={20} strokeWidth={2} />
                 </div>
-                <h2 className="text-[22px] font-semibold tracking-[-0.02em]">{isProject ? 'Version uploaded' : 'Track submitted'}</h2>
+                <h2 className="text-[22px] font-semibold tracking-[-0.02em]">{isProject ? 'Demo uploaded' : 'Track submitted'}</h2>
                 <p className="mt-2 text-[14px] text-[var(--text-muted)] leading-relaxed max-w-xs mx-auto">
                   {isProject
                     ? 'Our team has it. Notes come back in the project thread.'
@@ -247,7 +247,7 @@ export default function SubmitTrackModal({
                 <div className="px-6 pt-6 pb-5 border-b border-[var(--border-base)] shrink-0">
                   <div className="flex items-start justify-between gap-4">
                     <div className="min-w-0">
-                      <h2 className="text-[19px] font-semibold tracking-[-0.02em]">{isProject ? 'Upload a version' : 'Submit your track'}</h2>
+                      <h2 className="text-[19px] font-semibold tracking-[-0.02em]">{isProject ? 'Upload a demo' : 'Submit your track'}</h2>
                       <p className="mt-0.5 text-[13px] text-[var(--text-muted)] truncate">{projectName}</p>
                     </div>
                     <button
@@ -416,7 +416,7 @@ export default function SubmitTrackModal({
                           <IconWaveform size={18} />
                         </span>
                         <div className="min-w-0">
-                          <p className="text-[12px] text-[var(--text-dim)]">{isProject ? 'New version' : 'New submission'}</p>
+                          <p className="text-[12px] text-[var(--text-dim)]">{isProject ? 'New demo' : 'New submission'}</p>
                           <p className="text-[17px] font-semibold tracking-[-0.02em] truncate">{trackName.trim() || pendingFile.name}</p>
                         </div>
                       </div>
@@ -479,7 +479,7 @@ export default function SubmitTrackModal({
                   )}
                   {step === 3 && (
                     <button type="button" onClick={handleSubmit} disabled={!canSubmit || uploading} className={btn('accent', 'lg', 'flex-1')}>
-                      {uploading ? (progress < 100 ? `Uploading ${progress}%` : 'Finishing…') : isProject ? 'Upload version' : 'Submit track'}
+                      {uploading ? (progress < 100 ? `Uploading ${progress}%` : 'Finishing…') : isProject ? 'Upload demo' : 'Submit track'}
                     </button>
                   )}
                 </div>

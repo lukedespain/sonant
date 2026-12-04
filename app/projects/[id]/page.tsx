@@ -237,7 +237,7 @@ export default async function ProjectPage({
       <span className="text-[12px] text-[var(--text-dim)]">{hint}</span>
     </>
   );
-  const addLabel = versions.length > 0 ? 'Add a version' : 'Add a first version';
+  const addLabel = versions.length > 0 ? 'Send a revision' : 'Submit a demo';
   const uploadButton =
     isAdmin || project.closed ? null : sourceTracks.length > 0 ? (
       <AddVersionMenu label={addLabel}>
@@ -246,7 +246,7 @@ export default async function ProjectPage({
           projectName={project.title}
           alreadySubmitted={versions.length > 0}
           mode="project"
-          triggerLabel={menuItem('Upload a new track', 'An MP3 or WAV written for this project')}
+          triggerLabel={menuItem(versions.length > 0 ? 'Upload a new file' : 'Upload a new track', versions.length > 0 ? 'An MP3 or WAV, after the notes' : 'An MP3 or WAV written for this project')}
           triggerClassName={MENU_ITEM}
         />
         <UseTrackModal
@@ -305,7 +305,8 @@ export default async function ProjectPage({
         </div>
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           <DownloadBriefButton briefId={id} variant="secondary" size="md" />
-          {uploadButton}
+          {/* Once a demo is in, the button moves into the workspace, next to the demos it adds to. */}
+          {versions.length === 0 && uploadButton}
         </div>
       </header>
 
@@ -378,7 +379,7 @@ export default async function ProjectPage({
                     <span className="min-w-0 flex-1">
                       <span className="block text-[13px] font-medium truncate">{names.get(cid) ?? 'Composer'}</span>
                       <span className="block text-[11px] text-[var(--text-dim)]">
-                        {count} {count === 1 ? 'version' : 'versions'}
+                        {count} {count === 1 ? 'demo' : 'demos'}
                         {signedBy && !signedBy.get(cid) ? ' · NDA not signed' : ''}
                       </span>
                     </span>
@@ -393,13 +394,13 @@ export default async function ProjectPage({
             </nav>
             <div className="flex flex-col gap-8 min-w-0">
               <section>
-                <SectionHeader title={`${names.get(activeComposer!) ?? 'Composer'}'s versions`} count={versions.length} />
+                <SectionHeader title={`${names.get(activeComposer!) ?? 'Composer'}'s demos`} count={versions.length} />
                 <VersionList
                   projectId={id}
                   projectName={project.title}
                   versions={versions}
                   admin
-                  emptyText="No versions yet. They show up here the moment one is uploaded."
+                  emptyText="No demos yet. They show up here the moment one is uploaded."
                 />
               </section>
               <section>
@@ -424,7 +425,7 @@ export default async function ProjectPage({
           <div className="flex flex-col gap-8 min-w-0">
             <section>
               <SectionHeader
-                title="Your versions"
+                title="Your demos"
                 count={versions.length}
                 actions={versions.length > 0 ? uploadButton : undefined}
               />
@@ -432,7 +433,7 @@ export default async function ProjectPage({
                 projectId={id}
                 projectName={project.title}
                 versions={versions}
-                emptyText="Nothing uploaded yet. Send a first version when you have one. Rough is fine; early notes save time."
+                emptyText="Nothing uploaded yet. Submit a first demo when you have one. Rough is fine; early notes save time."
               />
             </section>
             <section>
@@ -479,9 +480,9 @@ export default async function ProjectPage({
             <div className={`${card} p-5`}>
               <p className="text-[14px] font-medium">How projects work</p>
               <ul className="mt-3 flex flex-col gap-2.5 text-[13px] text-[var(--text-muted)] leading-relaxed">
-                <li>Upload as many versions as you like.</li>
+                <li>Send as many demos and revisions as you like.</li>
                 <li>Our team replies here with notes, fast.</li>
-                <li>Strong versions go to the client with a demo fee. If one wins, we split 70/30 your way.</li>
+                <li>Strong demos go to the client with a demo fee. If one wins, we split 70/30 your way.</li>
                 <li>Not picked? It is still your track. Submit it to a house brief if it fits one.</li>
                 <li>Private: please do not share the brief or references.</li>
               </ul>

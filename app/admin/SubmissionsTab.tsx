@@ -312,7 +312,7 @@ export default async function SubmissionsTab({
           className="mb-6 flex items-center justify-between gap-4 rounded-2xl border border-[var(--signal-line)] bg-[var(--signal-soft)] px-5 py-3.5 text-[14px] hover:border-[var(--signal)] transition-colors"
         >
           <span>
-            {clientPending} project {clientPending === 1 ? 'version is' : 'versions are'} waiting for you
+            {clientPending} project {clientPending === 1 ? 'demo is' : 'demos are'} waiting for you
           </span>
           <span className="text-[var(--signal)]">Open projects →</span>
         </Link>

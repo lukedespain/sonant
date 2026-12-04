@@ -59,7 +59,7 @@ export default function VersionList({
     setBusy(null);
     if (!res.ok) {
       const j = (await res.json().catch(() => ({}))) as { error?: string };
-      setError(j.error ?? 'Could not update that version.');
+      setError(j.error ?? 'Could not update that demo.');
       return;
     }
     router.refresh();

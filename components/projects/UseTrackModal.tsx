@@ -78,7 +78,7 @@ export default function UseTrackModal({
       {open && (
         <Modal
           title={picked ? picked.title : 'Pick a track'}
-          subtitle={picked ? `A version for ${projectName}` : `From My music, for ${projectName}`}
+          subtitle={picked ? `A demo for ${projectName}` : `From My music, for ${projectName}`}
           locked={busy}
           onClose={close}
           footer={
@@ -88,7 +88,7 @@ export default function UseTrackModal({
                   Back
                 </button>
                 <button type="button" onClick={() => void add()} disabled={busy || !linkOk} className={btn('primary', 'md')}>
-                  {busy ? (file ? `Uploading ${Math.round(progress ?? 0)}%` : 'Adding…') : 'Add version'}
+                  {busy ? (file ? `Uploading ${Math.round(progress ?? 0)}%` : 'Adding…') : 'Add demo'}
                 </button>
               </div>
             ) : undefined
@@ -115,7 +115,7 @@ export default function UseTrackModal({
                   <span className="min-w-0">
                     <span className="block text-[14px] truncate">{file ? file.name : 'Choose an MP3 or WAV'}</span>
                     <span className="block text-[12px] text-[var(--text-dim)]">
-                      {file ? 'This becomes the version the house hears.' : `Cut to picture from ${picked.title}’s stems. Leave it empty to send ${picked.title} as it is.`}
+                      {file ? 'This becomes the demo the house hears.' : `Cut to picture from ${picked.title}’s stems. Leave it empty to send ${picked.title} as it is.`}
                     </span>
                   </span>
                 </button>
@@ -131,7 +131,7 @@ export default function UseTrackModal({
                 {!linkOk && <span className="text-[12px] text-[var(--signal)]">The link needs to start with https://</span>}
               </label>
               <p className="text-[13px] text-[var(--text-muted)] leading-relaxed">
-                {picked.signedTo ? `The version keeps ${picked.title}’s sound, stems, and the codes and writers from ${picked.signedTo}.` : `The version keeps ${picked.title}’s sound and stems.`}
+                {picked.signedTo ? `The demo keeps ${picked.title}’s sound, stems, and the codes and writers from ${picked.signedTo}.` : `The demo keeps ${picked.title}’s sound and stems.`}
               </p>
               {error && <p className="text-[13px] text-[var(--signal)]">{error}</p>}
             </div>

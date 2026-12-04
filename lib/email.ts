@@ -768,9 +768,9 @@ export async function sendProjectUploadEmail(params: { composerName: string; pro
     return await sendResend({
       from: FROM,
       to: LUKE,
-      subject: `New version on ${params.projectName} from ${params.composerName}`,
+      subject: `New demo on ${params.projectName} from ${params.composerName}`,
       html: projectEmailHtml({
-        heading: 'New version uploaded',
+        heading: 'New demo uploaded',
         body: `${escapeHtml(params.composerName)} uploaded <strong>${escapeHtml(params.trackName)}</strong> to ${escapeHtml(params.projectName)}.`,
         url: escapeHtml(params.projectUrl),
         button: 'Listen and reply',

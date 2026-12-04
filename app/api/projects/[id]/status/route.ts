@@ -5,8 +5,8 @@ import { sendProjectStatusEmail } from '@/lib/email';
 import { displayName, loadProjectContext } from '../_shared';
 
 const COPY: Record<string, { heading: string; body: (name: string) => string } | undefined> = {
-  sent_to_catalog: { heading: 'Sent to the client', body: (n) => `We sent your version for ${n} to the client. We will tell you as soon as they decide.` },
-  accepted: { heading: 'The client picked your track', body: (n) => `Great news: the client picked your version for ${n}. We will be in touch about next steps.` },
+  sent_to_catalog: { heading: 'Sent to the client', body: (n) => `We sent your demo for ${n} to the client. We will tell you as soon as they decide.` },
+  accepted: { heading: 'The client picked your track', body: (n) => `Great news: the client picked your demo for ${n}. We will be in touch about next steps.` },
   not_accepted: {
     heading: 'The client went another way',
     body: (n) => `The client went with another option for ${n}. Your track is still yours: submit it to a house brief if it fits one.`,
@@ -34,7 +34,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     .eq('brief_id', id)
     .select('user_id')
     .maybeSingle();
-  if (error || !row) return NextResponse.json({ error: 'Could not update that version.' }, { status: 500 });
+  if (error || !row) return NextResponse.json({ error: 'Could not update that demo.' }, { status: 500 });
 
   const copy = COPY[status];
   if (copy) {
