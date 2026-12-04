@@ -5,6 +5,7 @@ import { isSiteAdmin } from '@/lib/admin';
 import { isClientBriefRecord } from '@/lib/disco';
 import { isInvited } from '@/lib/projects';
 import { ndaBlocks } from '@/lib/nda';
+import { isOpenCatalog } from '@/lib/open-catalog';
 import { readRights, validateRights } from '@/lib/handoff';
 import {
   MAX_AUDIO_BYTES,
@@ -63,6 +64,9 @@ export async function POST(req: Request) {
     .eq('id', briefId)
     .single();
   if (!brief) return NextResponse.json({ error: 'Brief not found' }, { status: 404 });
+  if (isOpenCatalog(brief.generated_content) && !isSiteAdmin(user)) {
+    return NextResponse.json({ error: 'That request is not open.' }, { status: 403 });
+  }
   // Client projects: open to invited composers and admins, and free.
   const isProject = isClientBriefRecord(brief);
   if (isProject && !isSiteAdmin(user) && !isInvited(brief.generated_content, user.id)) {

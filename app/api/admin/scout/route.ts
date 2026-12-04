@@ -9,6 +9,7 @@ import { sendScoutedTrackEmail } from '@/lib/email';
 import { siteUrl } from '@/lib/site-url';
 import { addPick } from '@/lib/house-picks';
 import { catalogPartnerFromBrief } from '@/lib/partners';
+import { isOpenCatalog } from '@/lib/open-catalog';
 
 /**
  * The Sonant team sends a composer's opted-in track to a catalog request.
@@ -31,7 +32,7 @@ export async function POST(req: Request) {
   const track = (await readLibrary(admin, userId)).find((t) => t.id === trackId);
   if (!track?.scout) return NextResponse.json({ error: 'The composer has not opted this track in.' }, { status: 403 });
 
-  const result = await sendLibraryTrack(admin, { userId, trackId, briefId, status: 'sent_to_catalog' });
+  const result = await sendLibraryTrack(admin, { userId, trackId, briefId, status: 'sent_to_catalog', byTeam: true });
   if ('error' in result) return NextResponse.json({ error: result.error }, { status: 400 });
 
   const [{ data: composer }, { data: brief }] = await Promise.all([
@@ -45,7 +46,7 @@ export async function POST(req: Request) {
   if (partner) {
     await addPick(admin, partner.id, {
       submissionId: result.submissionId,
-      line: `${track.title} by ${composerName}, for ${result.briefTitle}.${track.notes ? ` ${track.notes}` : ''}`,
+      line: `${track.title} by ${composerName}, ${isOpenCatalog(brief?.generated_content) ? "picked for your catalog" : `for ${result.briefTitle}`}.${track.notes ? ` ${track.notes}` : ''}`,
     }).catch((e) => console.error('Adding pick failed', e));
   }
 
@@ -56,7 +57,8 @@ export async function POST(req: Request) {
         to,
         trackTitle: track.title,
         houseName: houseForBrief(brief?.generated_content).name,
-        requestTitle: result.briefTitle,
+        // An open catalog is not a request the composer can look up.
+        requestTitle: isOpenCatalog(brief?.generated_content) ? '' : result.briefTitle,
         trackUrl: `${siteUrl()}/tracks/${trackId}`,
       });
     try {

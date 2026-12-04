@@ -4,6 +4,7 @@ import { catalogPartnerFromBrief } from '@/lib/partners';
 import type { BriefCard } from '@/components/BriefGrid';
 import { briefArtText } from '@/lib/brief-art';
 import { houseForBrief } from '@/lib/houses';
+import { isOpenCatalog } from '@/lib/open-catalog';
 
 type AdminClient = ReturnType<typeof createAdminClient>;
 
@@ -68,7 +69,8 @@ export async function loadCatalogueBriefs(admin: AdminClient): Promise<BriefCard
     .order('created_at', { ascending: false })
     .returns<Row[]>();
   // Old Sonant-catalog briefs stay hidden while the Sonant catalog is unlisted.
-  const rows = (data ?? []).filter((r) => catalogPartnerFromBrief(r.generated_content)?.id !== 'sonant');
+  // Open catalogs are hidden requests only the Sonant team sends to.
+  const rows = (data ?? []).filter((r) => catalogPartnerFromBrief(r.generated_content)?.id !== 'sonant' && !isOpenCatalog(r.generated_content));
   const starred = rows.filter((r) => r.generated_content?.homeFeatured);
   return [...starred, ...rows.filter((r) => !r.generated_content?.homeFeatured)].map((r) => ({
     ...toCard(r),

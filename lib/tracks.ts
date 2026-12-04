@@ -8,6 +8,7 @@ import { joinHouseForBrief } from '@/lib/house-membership';
 import { cleanBpm, cleanKey, writeSubmissionDetails } from '@/lib/submission-details';
 import { freshDownload } from '@/lib/storage-fresh';
 import { writeVersionSource } from '@/lib/version-source';
+import { isOpenCatalog } from '@/lib/open-catalog';
 
 type AdminClient = ReturnType<typeof createAdminClient>;
 
@@ -249,7 +250,7 @@ export async function trackAudioUrl(admin: AdminClient, track: LibraryTrack) {
  */
 export async function sendLibraryTrack(
   admin: AdminClient,
-  params: { userId: string; trackId: string; briefId: string; status: 'received' | 'sent_to_catalog' },
+  params: { userId: string; trackId: string; briefId: string; status: 'received' | 'sent_to_catalog'; byTeam?: boolean },
 ): Promise<{ error: string } | { submissionId: string; track: TrackView; briefTitle: string }> {
   const views = await loadLibrary(admin, params.userId);
   const track = views.find((t) => t.id === params.trackId);
@@ -263,6 +264,7 @@ export async function sendLibraryTrack(
     .eq('id', params.briefId)
     .maybeSingle();
   if (!brief || classifyBrief(brief) !== 'catalog') return { error: 'Tracks from My music go to catalog requests only.' };
+  if (isOpenCatalog(brief.generated_content) && !params.byTeam) return { error: 'That request is not open.' };
 
   const submissionId = crypto.randomUUID();
   const fileName = track.storagePath.split('/').pop() ?? 'track.mp3';

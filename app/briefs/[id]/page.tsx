@@ -28,6 +28,7 @@ import { AdminMenu } from '@/components/BriefActions';
 import { AppPage, btn } from '@/components/ui';
 import { IconChevronLeft, IconLock, IconPen } from '@/components/shell/icons';
 import { canManageBrief } from '@/lib/house-staff';
+import { isOpenCatalog } from '@/lib/open-catalog';
 import { SUBMISSION_BUCKET } from '@/lib/audio-upload';
 import { isBriefClosed } from '@/lib/brief-status';
 import { getSubmissionStatus } from '@/app/briefs/actions';
@@ -52,6 +53,8 @@ export default async function BrowseBriefPage({ params }: PageProps) {
     .single();
 
   if (error || !briefRow) notFound();
+  // An open catalog has no brief to read: it is where the Sonant team sends scouted tracks.
+  if (isOpenCatalog(briefRow.generated_content)) redirect(isSiteAdmin(user) ? '/admin?tab=scout' : '/dashboard');
 
   const brief = { ...(briefRow.generated_content as Brief) };
   // Uploaded reference files play and download from short-lived links.

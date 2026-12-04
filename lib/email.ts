@@ -858,7 +858,7 @@ export async function sendScoutedTrackEmail(params: { to: string; trackTitle: st
       html: `
         <div style="font-family: Inter, Helvetica, Arial, sans-serif; color: #0A0A0A; line-height: 1.6; max-width: 520px;">
           <h2 style="font-weight: 600; font-size: 22px; letter-spacing: -0.02em; margin: 0 0 12px;">Your track is going to ${e(params.houseName)}</h2>
-          <p style="margin: 0 0 16px;">I heard <strong>${e(params.trackTitle)}</strong> in your music and sent it to ${e(params.houseName)} for <strong>${e(params.requestTitle)}</strong>. They make the final call, and I will let you know either way. If they want it, you will see their terms and confirm before anything is signed.</p>
+          <p style="margin: 0 0 16px;">I heard <strong>${e(params.trackTitle)}</strong> in your music and sent it to ${e(params.houseName)} ${params.requestTitle ? `for <strong>${e(params.requestTitle)}</strong>` : 'for their catalog'}. They make the final call, and I will let you know either way. If they want it, you will see their terms and confirm before anything is signed.</p>
           <p style="margin: 24px 0;"><a href="${e(params.trackUrl)}" style="display: inline-block; background: #0A0A0A; color: #FFFFFF; text-decoration: none; padding: 12px 20px; border-radius: 999px; font-weight: 500;">See your track</a></p>
           <p style="color: #6E6E6E; font-size: 13px;">You get these because you let the Sonant team pitch this track. You can turn that off on the track page.</p>
         </div>

@@ -7,6 +7,8 @@ import { composerStatus } from '@/lib/submission-status';
 import { EmptyState, StatusPill, card } from '@/components/ui';
 import { IconWaveform } from '@/components/shell/icons';
 import ScoutSendButton from './ScoutSendButton';
+import OpenCatalogToggles from './OpenCatalogToggles';
+import { loadOpenCatalogs } from '@/lib/open-catalog';
 
 /**
  * Tracks composers said the Sonant team may pitch. Browse when you have
@@ -14,22 +16,29 @@ import ScoutSendButton from './ScoutSendButton';
  */
 export default async function ScoutTab() {
   const admin = createAdminClient();
-  const [tracks, requests] = await Promise.all([loadScoutTracks(admin), loadCatalogueBriefs(admin)]);
+  const [tracks, requests, catalogs] = await Promise.all([loadScoutTracks(admin), loadCatalogueBriefs(admin), loadOpenCatalogs(admin)]);
   const open = requests.filter((b) => !b.closed);
+  const openCatalogs = catalogs.filter((c) => c.open && c.briefId);
+  const toggles = <OpenCatalogToggles catalogs={catalogs} />;
 
   if (tracks.length === 0) {
     return (
+      <>
+      {toggles}
       <EmptyState
         icon={<IconWaveform size={18} />}
         title="Nothing to scout yet"
         body="When a composer uploads a track to My music and turns on Let Sonant scout this track, it shows up here."
       />
+      </>
     );
   }
 
   const urls = await Promise.all(tracks.map((t) => trackAudioUrl(admin, t)));
 
   return (
+    <>
+    {toggles}
     <ul className="flex flex-col gap-4">
       {tracks.map((t, i) => {
         const sent = new Set(t.sent.map((s) => s.briefId));
@@ -41,6 +50,11 @@ export default async function ScoutTab() {
             id: b.id,
             label: `${b.title} · ${b.house}${fit.length ? ` · fits ${fit.join(', ')}` : ''}`,
           }));
+        // Then any house open for all submissions, for tracks no request fits.
+        const anyTrack = openCatalogs
+          .filter((c) => !sent.has(c.briefId!))
+          .map((c) => ({ id: c.briefId!, label: `${c.houseName} · Open catalog (any track)` }));
+        const choices = [...options.filter((o) => o.label.includes(' · fits ')), ...anyTrack, ...options.filter((o) => !o.label.includes(' · fits '))];
         return (
           <li key={`${t.userId}-${t.id}`} className={`${card} p-4 md:p-5`}>
             <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-3">
@@ -66,7 +80,7 @@ export default async function ScoutTab() {
               {t.lockedTo ? (
                 <StatusPill tone="positive">Exclusive to {t.lockedTo}</StatusPill>
               ) : (
-                <ScoutSendButton userId={t.userId} trackId={t.id} requests={options} />
+                <ScoutSendButton userId={t.userId} trackId={t.id} requests={choices} />
               )}
             </div>
             {urls[i] && (
@@ -91,5 +105,6 @@ export default async function ScoutTab() {
         );
       })}
     </ul>
+    </>
   );
 }
