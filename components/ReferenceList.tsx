@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Reference } from '@/components/BriefDocument';
 import { IconDownload } from '@/components/shell/icons';
 import { youtubeSearchUrlForTrack } from '@/lib/youtube-search';
@@ -28,30 +28,11 @@ function clock(sec: number) {
   return `${m}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
 }
 
-/** A plain inline player for an uploaded file: play, scrub, time. */
-function FilePlayer({ src, playing, onEnded }: { src: string; playing: boolean; onEnded: () => void }) {
-  const audio = useRef<HTMLAudioElement>(null);
-  const [time, setTime] = useState(0);
-  const [duration, setDuration] = useState(0);
-
-  useEffect(() => {
-    const el = audio.current;
-    if (!el) return;
-    if (playing) void el.play().catch(() => onEnded());
-    else el.pause();
-  }, [playing, onEnded]);
-
+/** Time, a scrub bar, and the length. Shared by both players so they match. */
+function SeekBar({ time, duration, onSeek }: { time: number; duration: number; onSeek: (t: number) => void }) {
   return (
     <div className="mt-3 flex items-center gap-3 max-w-[420px]">
-      <audio
-        ref={audio}
-        src={src}
-        preload="metadata"
-        onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
-        onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
-        onEnded={onEnded}
-      />
-      <span className="text-[12px] tabular-nums" style={{ color: 'var(--brief-text-meta)' }}>
+      <span className="w-9 text-[12px] tabular-nums" style={{ color: 'var(--brief-text-meta)' }}>
         {clock(time)}
       </span>
       <input
@@ -60,17 +41,181 @@ function FilePlayer({ src, playing, onEnded }: { src: string; playing: boolean; 
         max={duration || 0}
         step={0.1}
         value={Math.min(time, duration || 0)}
-        onChange={(e) => {
-          const el = audio.current;
-          if (el) el.currentTime = Number(e.target.value);
-          setTime(Number(e.target.value));
-        }}
+        onChange={(e) => onSeek(Number(e.target.value))}
         aria-label="Seek"
-        className="flex-1 h-1 accent-[var(--accent)] cursor-pointer"
+        disabled={!duration}
+        className="flex-1 h-1 accent-[var(--accent)] cursor-pointer disabled:cursor-default"
       />
-      <span className="text-[12px] tabular-nums" style={{ color: 'var(--brief-text-meta)' }}>
+      <span className="w-9 text-right text-[12px] tabular-nums" style={{ color: 'var(--brief-text-meta)' }}>
         {clock(duration)}
       </span>
+    </div>
+  );
+}
+
+/** A plain inline player for an uploaded file: play, scrub, time. */
+function FilePlayer({ src, playing, onState }: { src: string; playing: boolean; onState: (s: 'playing' | 'paused' | 'ended') => void }) {
+  const audio = useRef<HTMLAudioElement>(null);
+  const [time, setTime] = useState(0);
+  const [duration, setDuration] = useState(0);
+
+  useEffect(() => {
+    const el = audio.current;
+    if (!el) return;
+    if (playing) void el.play().catch(() => onState('paused'));
+    else el.pause();
+  }, [playing, onState]);
+
+  return (
+    <>
+      <audio
+        ref={audio}
+        src={src}
+        preload="metadata"
+        onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
+        onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
+        onEnded={() => onState('ended')}
+      />
+      <SeekBar
+        time={time}
+        duration={duration}
+        onSeek={(t) => {
+          if (audio.current) audio.current.currentTime = t;
+          setTime(t);
+        }}
+      />
+    </>
+  );
+}
+
+/* The bits of the YouTube IFrame API used here. */
+type YTPlayer = {
+  playVideo(): void;
+  pauseVideo(): void;
+  seekTo(seconds: number, allowSeekAhead: boolean): void;
+  getCurrentTime(): number;
+  getDuration(): number;
+  destroy(): void;
+};
+type YTNamespace = {
+  Player: new (
+    el: HTMLElement,
+    opts: {
+      videoId: string;
+      host?: string;
+      width?: string;
+      height?: string;
+      playerVars?: Record<string, number | string>;
+      events?: { onReady?: () => void; onStateChange?: (e: { data: number }) => void };
+    },
+  ) => YTPlayer;
+};
+
+let ytApi: Promise<YTNamespace> | null = null;
+function loadYouTubeApi(): Promise<YTNamespace> {
+  const w = window as unknown as { YT?: YTNamespace & { loaded?: number }; onYouTubeIframeAPIReady?: () => void };
+  if (w.YT?.Player) return Promise.resolve(w.YT);
+  ytApi ??= new Promise((resolve) => {
+    const prev = w.onYouTubeIframeAPIReady;
+    w.onYouTubeIframeAPIReady = () => {
+      prev?.();
+      resolve(w.YT!);
+    };
+    const tag = document.createElement('script');
+    tag.src = 'https://www.youtube.com/iframe_api';
+    document.head.appendChild(tag);
+  });
+  return ytApi;
+}
+
+/**
+ * A YouTube reference with YouTube's own controls hidden, so nothing sits on
+ * top of the video, and our scrub bar under it. The video stays in view, as
+ * YouTube requires.
+ */
+function YouTubePlayer({
+  videoId,
+  title,
+  playing,
+  onState,
+}: {
+  videoId: string;
+  title: string;
+  playing: boolean;
+  onState: (s: 'playing' | 'paused' | 'ended') => void;
+}) {
+  const mount = useRef<HTMLDivElement>(null);
+  const player = useRef<YTPlayer | null>(null);
+  const [ready, setReady] = useState(false);
+  const [time, setTime] = useState(0);
+  const [duration, setDuration] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    const host = mount.current;
+    if (!host) return;
+    const slot = document.createElement('div');
+    host.appendChild(slot);
+    void loadYouTubeApi().then((YT) => {
+      if (cancelled) return;
+      player.current = new YT.Player(slot, {
+        videoId,
+        host: 'https://www.youtube-nocookie.com',
+        width: '100%',
+        height: '100%',
+        playerVars: { autoplay: 1, controls: 0, disablekb: 1, fs: 0, rel: 0, playsinline: 1, iv_load_policy: 3, modestbranding: 1 },
+        events: {
+          onReady: () => {
+            if (cancelled) return;
+            setReady(true);
+            setDuration(player.current?.getDuration() ?? 0);
+          },
+          // 1 playing, 2 paused, 0 ended. Clicks on the video itself land here too.
+          onStateChange: (e) => {
+            if (e.data === 1) {
+              setDuration(player.current?.getDuration() ?? 0);
+              onState('playing');
+            } else if (e.data === 2) onState('paused');
+            else if (e.data === 0) onState('ended');
+          },
+        },
+      });
+    });
+    return () => {
+      cancelled = true;
+      player.current?.destroy();
+      player.current = null;
+      host.replaceChildren();
+    };
+  }, [videoId, onState]);
+
+  useEffect(() => {
+    if (!ready || !player.current) return;
+    if (playing) player.current.playVideo();
+    else player.current.pauseVideo();
+  }, [playing, ready]);
+
+  useEffect(() => {
+    if (!ready || !playing) return;
+    const tick = window.setInterval(() => setTime(player.current?.getCurrentTime() ?? 0), 250);
+    return () => window.clearInterval(tick);
+  }, [ready, playing]);
+
+  return (
+    <div className="print:hidden">
+      <div
+        ref={mount}
+        title={title}
+        className="mt-3 w-full max-w-[360px] aspect-video rounded-xl overflow-hidden bg-black [&_iframe]:w-full [&_iframe]:h-full [&_iframe]:border-0"
+      />
+      <SeekBar
+        time={time}
+        duration={duration}
+        onSeek={(t) => {
+          player.current?.seekTo(t, true);
+          setTime(t);
+        }}
+      />
     </div>
   );
 }
@@ -84,6 +229,11 @@ type Found = Record<number, string | null | 'loading'>;
  */
 export default function ReferenceList({ references, searchLinks }: { references: Reference[]; searchLinks: boolean }) {
   const [active, setActive] = useState<number | null>(null);
+  const [paused, setPaused] = useState(false);
+  const onState = useCallback((st: 'playing' | 'paused' | 'ended') => {
+    if (st === 'ended') setActive(null);
+    else setPaused(st === 'paused');
+  }, []);
   const [found, setFound] = useState<Found>(() =>
     Object.fromEntries(references.map((r, i) => [i, r.youtubeId ?? undefined]).filter(([, v]) => v)) as Found,
   );
@@ -95,8 +245,11 @@ export default function ReferenceList({ references, searchLinks }: { references:
   };
 
   async function toggle(r: Reference, i: number) {
-    if (active === i) return setActive(null);
-    if (r.audioUrl || typeof found[i] === 'string') return setActive(i);
+    if (active === i) return setPaused((p) => !p);
+    if (r.audioUrl || typeof found[i] === 'string') {
+      setPaused(false);
+      return setActive(i);
+    }
     setFound((f) => ({ ...f, [i]: 'loading' }));
     let id: string | null = null;
     try {
@@ -106,7 +259,10 @@ export default function ReferenceList({ references, searchLinks }: { references:
       id = null;
     }
     setFound((f) => ({ ...f, [i]: id }));
-    if (id) setActive(i);
+    if (id) {
+      setPaused(false);
+      setActive(i);
+    }
     else {
       const href = outLink(r, i);
       if (href) window.open(href, '_blank', 'noopener,noreferrer');
@@ -116,7 +272,8 @@ export default function ReferenceList({ references, searchLinks }: { references:
   return (
     <ul className="grid sm:grid-cols-2 gap-x-10 gap-y-8 max-w-4xl">
       {references.map((r, i) => {
-        const isOn = active === i;
+        const isOpen = active === i;
+        const isOn = isOpen && !paused;
         const id = found[i];
         const href = outLink(r, i);
         const canPlay = !!r.audioUrl || !!href || !!r.track;
@@ -168,17 +325,9 @@ export default function ReferenceList({ references, searchLinks }: { references:
               ) : null}
             </div>
 
-            {isOn && r.audioUrl && <FilePlayer src={r.audioUrl} playing={isOn} onEnded={() => setActive(null)} />}
-            {isOn && !r.audioUrl && typeof id === 'string' && id !== 'loading' && (
-              <div className="print:hidden mt-3 w-full max-w-[360px] aspect-video rounded-xl overflow-hidden bg-black">
-                <iframe
-                  src={`https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&modestbranding=1&playsinline=1`}
-                  title={r.track}
-                  allow="autoplay; encrypted-media; picture-in-picture"
-                  allowFullScreen
-                  className="w-full h-full border-0"
-                />
-              </div>
+            {isOpen && r.audioUrl && <FilePlayer src={r.audioUrl} playing={isOn} onState={onState} />}
+            {isOpen && !r.audioUrl && typeof id === 'string' && id !== 'loading' && (
+              <YouTubePlayer videoId={id} title={r.track} playing={isOn} onState={onState} />
             )}
 
             {(r.like || r.why) && (
