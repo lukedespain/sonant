@@ -92,14 +92,14 @@ export default async function ScoutTab() {
             {t.sentTo.length > 0 && (
               <div className="mt-3 flex flex-wrap gap-2">
                 {[...t.sentTo].sort((a, b) => Number(b.project) - Number(a.project)).map((s) => {
-                  // A demo on a client project, not a catalog send. It stays scoutable, so flag it before sending it anywhere.
+                  // A demo on a custom brief, not a catalog send. It stays scoutable, so flag it before sending it anywhere.
                   if (s.project) {
                     const label =
                       s.status === 'accepted'
-                        ? `Picked on a ${s.houseName} project`
+                        ? `Picked on a ${s.houseName} custom brief`
                         : s.status === 'not_accepted'
-                          ? `Not picked on a ${s.houseName} project`
-                          : `In a project for ${s.houseName}`;
+                          ? `Not picked on a ${s.houseName} custom brief`
+                          : `In a ${s.houseName} custom brief`;
                     return (
                       <Link key={s.submissionId} href={`/projects/${s.briefId}`} className="hover:opacity-80">
                         <StatusPill tone={s.status === 'not_accepted' ? 'muted' : 'info'}>{label}</StatusPill>

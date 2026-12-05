@@ -8,7 +8,7 @@ import { addProjectVersionFromTrack } from '@/lib/tracks';
 import { displayName, loadProjectContext } from '../_shared';
 
 /**
- * Add a version to a client project from a track in My music: the cut the
+ * Add a version to a custom brief from a track in My music: the cut the
  * composer just uploaded through /api/submissions/upload-url, or the track as it is.
  */
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {

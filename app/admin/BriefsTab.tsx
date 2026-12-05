@@ -214,7 +214,7 @@ export default function BriefsTab({
         className="inline-flex items-center justify-center gap-2 h-10 px-5 rounded-full text-[14px] font-medium bg-[var(--accent)] text-[#0A0A0A] hover:bg-[var(--accent-hover)] transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
         style={{ ...mono, fontWeight: 500 }}
       >
-        {submitting ? 'Writing the project…' : 'Create project and pick composers'}
+        {submitting ? 'Writing the brief…' : 'Create the brief and pick composers'}
       </button>
     </form>
       )}

@@ -15,7 +15,7 @@ import {
 import { loadProjectContext } from '../_shared';
 
 /**
- * NDAs on one client project.
+ * NDAs on one custom brief.
  * Composers: { action: 'sign', name, agree }.
  * The house: { action: 'upload-url' | 'attach' | 'remove' } to use the client's own NDA for this project.
  */

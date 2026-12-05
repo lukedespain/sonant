@@ -314,7 +314,7 @@ export default async function SubmissionsTab({
           <span>
             {clientPending} project {clientPending === 1 ? 'demo is' : 'demos are'} waiting for you
           </span>
-          <span className="text-[var(--signal)]">Open projects →</span>
+          <span className="text-[var(--signal)]">Open custom briefs →</span>
         </Link>
       )}
 

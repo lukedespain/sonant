@@ -22,7 +22,7 @@ export default function HousePicker({
         return (
           <option key={h.slug} value={h.partnerId!} disabled={blocked}>
             {h.name} · {plan.label}
-            {blocked ? ' (no client projects)' : plan.maxRequests ? ` (up to ${plan.maxRequests} requests)` : ''}
+            {blocked ? ' (no custom briefs)' : plan.maxRequests ? ` (up to ${plan.maxRequests} requests)` : ''}
           </option>
         );
       })}

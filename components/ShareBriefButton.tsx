@@ -15,7 +15,7 @@ export default function ShareBriefButton({
   briefId: string;
   briefName: string;
   loggedIn: boolean;
-  /** Catalog requests and practice briefs get their own email and words. */
+  /** Library briefs and practice briefs get their own email and words. */
   kind?: 'catalog' | 'practice';
 }) {
   const noun = kind === 'catalog' ? 'request' : 'brief';

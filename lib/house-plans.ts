@@ -13,7 +13,7 @@ export async function planBlocks(admin: AdminClient, catalogId: string, kind: 'c
   const house = houseForPartner(partner);
   const plan = PLANS[house.plan];
   if (kind === 'client') {
-    return plan.paidBriefs ? null : `${house.name} is on the ${plan.label} plan, which does not include client projects.`;
+    return plan.paidBriefs ? null : `${house.name} is on the ${plan.label} plan, which does not include custom briefs.`;
   }
   if (plan.maxRequests === null) return null;
   const { data } = await admin

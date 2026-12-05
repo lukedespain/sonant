@@ -15,7 +15,7 @@ import {
 } from '@/lib/nda';
 
 /**
- * The NDA a house asks composers to sign before its client projects open.
+ * The NDA a house asks composers to sign before its custom briefs open.
  * { action: 'upload-url', fileName, fileSize } then { action: 'save', mode, path?, fileName? }.
  */
 export async function POST(req: Request, { params }: { params: Promise<{ slug: string }> }) {

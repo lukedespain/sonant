@@ -6,11 +6,11 @@ const link = 'underline underline-offset-4 hover:opacity-70';
 const QUESTIONS: { q: string; a: ReactNode }[] = [
   {
     q: 'What is Sonant?',
-    a: 'A way for composers to practice writing to spec, and a direct line to real sync work: catalog requests from music libraries, and custom briefs from music supervisors for ads, film, and TV.',
+    a: 'A way for composers to practice writing to spec, and a direct line to real sync work: library briefs from music libraries, and custom briefs from music supervisors for ads, film, and TV.',
   },
   {
     q: 'What is a house?',
-    a: 'A music house or library with briefs on Sonant. It posts catalog requests for what it wants more of, and client projects for real paid jobs. Each one sets its own terms, shown before you submit.',
+    a: 'A music house or library with briefs on Sonant. It posts library briefs for what it wants more of, and custom briefs for real paid jobs. Each one sets its own terms, shown before you submit.',
   },
   {
     q: 'What are practice briefs for?',
@@ -22,7 +22,7 @@ const QUESTIONS: { q: string; a: ReactNode }[] = [
   },
   {
     q: 'How do I get invited to custom briefs?',
-    a: 'Get a track accepted on a catalog request. You join that house’s roster, tagged for what the track nails, and it invites you when a client needs that sound. A house can also invite composers it already works with.',
+    a: 'Get a track accepted on a library brief. You join that house’s roster, tagged for what the track nails, and it invites you when a client needs that sound. A house can also invite composers it already works with.',
   },
   {
     q: 'Can I use AI?',

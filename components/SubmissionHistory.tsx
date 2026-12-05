@@ -87,9 +87,9 @@ function Artwork({ seed, text, size = 40 }: { seed: string; text?: string; size?
 
 /** Where a version went, in words: the house and what kind of brief. */
 function kindLabel(sub: { briefType?: string; houseName?: string }) {
-  if (isProject(sub)) return sub.houseName && sub.houseName !== 'Sonant' ? `${sub.houseName} · Client project` : 'Client project';
+  if (isProject(sub)) return sub.houseName && sub.houseName !== 'Sonant' ? `${sub.houseName} · Custom brief` : 'Custom brief';
   if (sub.briefType === 'community') return 'Practice brief';
-  return sub.houseName ? `${sub.houseName} · Catalog request` : 'Catalog request';
+  return sub.houseName ? `${sub.houseName} · Library brief` : 'Library brief';
 }
 
 type Status = { label: string; tone: React.ComponentProps<typeof StatusPill>['tone']; pulse?: boolean };
@@ -239,7 +239,7 @@ function libraryStatus(t: LibraryRow): Status {
   if (t.latest?.project) {
     // Being worked on for a client: say so until the client decides.
     const s = composerStatus({ status: t.latest.status, briefType: 'client' });
-    return t.latest.status === 'accepted' || t.latest.status === 'not_accepted' ? s : { label: 'In a project', tone: 'info' };
+    return t.latest.status === 'accepted' || t.latest.status === 'not_accepted' ? s : { label: 'In a custom brief', tone: 'info' };
   }
   if (t.latest) return composerStatus({ status: t.latest.status, briefType: 'catalog' });
   if (t.fits > 0) return { label: `Fits ${t.fits} ${t.fits === 1 ? 'request' : 'requests'}`, tone: 'signal' };
@@ -330,10 +330,10 @@ export default function SubmissionHistory({ items, tracks = [] }: { items: Submi
       <EmptyState
         icon={<IconWaveform size={18} />}
         title="No music here yet"
-        body="Upload a finished track to see which requests it fits, or find a catalog request and write to it. Every track shows up here with where it went and how it is doing."
+        body="Upload a finished track to see which requests it fits, or find a library brief and write to it. Every track shows up here with where it went and how it is doing."
         action={
           <Link href="/briefs" className={btn('primary', 'md')}>
-            See catalog requests
+            See library briefs
           </Link>
         }
       />
@@ -970,7 +970,7 @@ function TrackSheet({
                         <span className="min-w-0">
                           <span className="block text-[14px] font-medium truncate">{s.briefCodename}</span>
                           <span className="block text-[12px] text-[var(--text-dim)] truncate">
-                            {s.houseName ?? 'Sonant'}{isProject(s) ? ' · Client project' : ''} · {shortDate(s.createdAt)}
+                            {s.houseName ?? 'Sonant'}{isProject(s) ? ' · Custom brief' : ''} · {shortDate(s.createdAt)}
                           </span>
                         </span>
                         <StatusPill tone={st.tone} pulse={st.pulse}>
@@ -1006,10 +1006,10 @@ function TrackSheet({
             <div className="mt-9 rounded-2xl border border-[var(--border-card)] bg-[var(--bg-card)] p-5">
               <p className="text-[14px] font-medium">Give it another life</p>
               <p className="mt-1 text-[13px] text-[var(--text-muted)] leading-relaxed">
-                The client went another way, but the track is still yours. If it fits a catalog request, submit it there. It might be right for the next project.
+                The client went another way, but the track is still yours. If it fits a library brief, submit it there. It might be right for the next project.
               </p>
               <Link href="/briefs" className={btn('secondary', 'sm', 'mt-4')}>
-                See catalog requests
+                See library briefs
               </Link>
             </div>
           )}

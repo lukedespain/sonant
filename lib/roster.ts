@@ -126,7 +126,7 @@ export async function loadRoster(admin: AdminClient): Promise<RosterComposer[]> 
   ]);
 
   const briefMapAll = new Map((briefs ?? []).map((b) => [b.id, b]));
-  // Client project wins are not catalogue placements.
+  // Custom brief wins are not catalogue placements.
   const accepted = acceptedAll.filter((s) => {
     const b = briefMapAll.get(s.brief_id);
     return !b || classifyBrief(b) !== 'client';

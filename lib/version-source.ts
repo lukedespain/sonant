@@ -4,7 +4,7 @@ import { freshDownload } from '@/lib/storage-fresh';
 type AdminClient = ReturnType<typeof createAdminClient>;
 
 /**
- * Where a client project version came from: a track in My music, and the
+ * Where a custom brief version came from: a track in My music, and the
  * picture link the composer laid it back to. Private, because projects are
  * under NDA.
  */

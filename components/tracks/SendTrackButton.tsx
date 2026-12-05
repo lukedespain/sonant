@@ -12,7 +12,7 @@ export const AGREEMENTS = [
   { id: 'human', label: 'Human-made. No AI-generated music, stems, or vocals.' },
 ];
 
-/** Send a track from My music to one catalog request. */
+/** Send a track from My music to one library brief. */
 export default function SendTrackButton({
   trackId,
   trackTitle,

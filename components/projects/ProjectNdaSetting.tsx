@@ -6,7 +6,7 @@ import { uploadNdaPdf } from '@/components/projects/uploadNdaPdf';
 import { IconArrowUpRight } from '@/components/shell/icons';
 import { btn, card } from '@/components/ui';
 
-/** On a client project: which NDA invitees sign, and the option to use the client's own. */
+/** On a custom brief: which NDA invitees sign, and the option to use the client's own. */
 export default function ProjectNdaSetting({
   projectId,
   houseLabel,

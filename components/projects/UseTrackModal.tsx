@@ -10,7 +10,7 @@ import { IconUpload } from '@/components/shell/icons';
 export type ProjectSourceTrack = { id: string; title: string; tags: string[]; signedTo: string | null };
 
 /**
- * Use a track from My music as a version on a client project: pick it, upload
+ * Use a track from My music as a version on a custom brief: pick it, upload
  * the cut (or send it as it is), and add a link to it laid back to picture.
  */
 export default function UseTrackModal({

@@ -19,14 +19,14 @@ export default async function HouseHome({ house }: { house: House }) {
       done: progress.profileDone,
     },
     {
-      title: 'Post your first catalog request',
+      title: 'Post your first library brief',
       body: 'Tell composers what your catalog wants more of. Every composer on Sonant can answer it.',
       flow: 'requests',
       href: '/admin?tab=briefs',
       done: progress.requests.length > 0,
     },
     {
-      title: 'Start your first client project',
+      title: 'Start your first custom brief',
       body: 'A private brief for a real client, sent only to the composers you invite.',
       flow: 'projects',
       href: '/admin?tab=projects',
@@ -63,7 +63,7 @@ export default async function HouseHome({ house }: { house: House }) {
             </Link>
           ) : (
             <Link href="/admin?tab=briefs" className={btn('primary', 'lg')}>
-              <IconPen size={15} /> New catalog request
+              <IconPen size={15} /> New library brief
             </Link>
           )}
           <Link href={`/${house.slug}`} className={btn('secondary', 'lg')}>
@@ -118,9 +118,9 @@ export default async function HouseHome({ house }: { house: House }) {
       {openProjects.length > 0 && (
         <section className="mt-14">
           <div className="flex items-baseline justify-between gap-4 mb-5">
-            <h2 className="text-[20px] font-semibold tracking-[-0.02em]">Client projects</h2>
+            <h2 className="text-[20px] font-semibold tracking-[-0.02em]">Custom briefs</h2>
             <Link href="/projects" className="text-[13px] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors">
-              All projects →
+              All custom briefs →
             </Link>
           </div>
           <ul className="rounded-2xl border border-[var(--border-card)] bg-[var(--bg-card)] divide-y divide-[var(--border-base)] overflow-hidden">

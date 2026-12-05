@@ -42,11 +42,11 @@ async function RecentProjects({ houseSlug = null }: { houseSlug?: string | null 
   return (
     <section className="mt-14">
       <SectionHeader
-        title="Projects"
+        title="Custom briefs"
         count={projects.length}
         actions={
           <Link href="/projects" className="text-[13px] text-[var(--text-muted)] hover:text-[var(--text-primary)]">
-            All projects →
+            All custom briefs →
           </Link>
         }
       />
@@ -69,7 +69,7 @@ async function RecentProjects({ houseSlug = null }: { houseSlug?: string | null 
   );
 }
 
-/** A house's own catalog requests, under the form for a new one. */
+/** A house's own library briefs, under the form for a new one. */
 async function HouseRequests({ house }: { house: House }) {
   const requests = (await loadCatalogueBriefs(createAdminClient())).filter((b) => b.house === house.name);
   return (
@@ -95,7 +95,7 @@ async function HouseRequests({ house }: { house: House }) {
   );
 }
 
-/** The NDA each house asks composers to sign before its client projects open. */
+/** The NDA each house asks composers to sign before its custom briefs open. */
 async function HouseNdaSection({ houses }: { houses: House[] }) {
   const admin = createAdminClient();
   const cards = await Promise.all(
@@ -146,11 +146,11 @@ const HEADERS = {
     description: 'Who to call for what.',
   },
   briefs: {
-    title: 'New catalog request',
+    title: 'New library brief',
     description: 'Posts to the Briefs page for every composer.',
   },
   projects: {
-    title: 'New client project',
+    title: 'New custom brief',
     description: 'A private client brief, sent only to composers you invite.',
   },
   people: { title: 'People', description: 'Everyone with an account, newest first.' },
@@ -161,7 +161,7 @@ const HEADERS = {
 
 /** House staff see their own words for the same tabs. */
 const STAFF_HEADERS: Partial<Record<keyof typeof HEADERS, { title: string; description: string }>> = {
-  briefs: { title: 'Catalog requests', description: 'Post what your catalog wants more of. Every composer on Sonant sees it.' },
+  briefs: { title: 'Library briefs', description: 'Post what your catalog wants more of. Every composer on Sonant sees it.' },
   roster: { title: 'Composer roster', description: 'Composers whose tracks you accepted.' },
 };
 

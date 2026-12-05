@@ -7,7 +7,7 @@ import { MAX_AUDIO_BYTES, SUBMISSION_BUCKET, contentTypeFor, detectAudioKind, to
 import { REFERENCE_PREFIX } from '@/lib/request-form';
 
 /**
- * A reference track for a catalog request: check the file and hand back a
+ * A reference track for a library brief: check the file and hand back a
  * signed URL the browser uploads to directly. The form then saves the path.
  */
 export async function POST(req: Request) {

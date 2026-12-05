@@ -67,7 +67,7 @@ export async function POST(req: Request) {
   if (isOpenCatalog(brief.generated_content) && !isSiteAdmin(user)) {
     return NextResponse.json({ error: 'That request is not open.' }, { status: 403 });
   }
-  // Client projects: open to invited composers and admins, and free.
+  // Custom briefs: open to invited composers and admins, and free.
   const isProject = isClientBriefRecord(brief);
   if (isProject && !isSiteAdmin(user) && !isInvited(brief.generated_content, user.id)) {
     return NextResponse.json({ error: 'This project is not open to you.' }, { status: 403 });

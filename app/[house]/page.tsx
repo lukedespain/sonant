@@ -127,7 +127,7 @@ export default async function HousePage({ params }: Props) {
           <div className="grid md:grid-cols-2 gap-4">
             {projects.length > 0 && (
               <div>
-                <p className="mb-2 text-[13px] text-[var(--text-dim)]">Client projects you are invited to</p>
+                <p className="mb-2 text-[13px] text-[var(--text-dim)]">Custom briefs you are invited to</p>
                 <ul className="rounded-2xl border border-[var(--border-card)] bg-[var(--bg-card)] divide-y divide-[var(--border-base)] overflow-hidden">
                   {projects.map((p) => (
                     <li key={p.id}>
@@ -155,7 +155,7 @@ export default async function HousePage({ params }: Props) {
                       <li key={row.id}>
                         <Link href={`/briefs/${row.brief_id}`} className="row-hover flex items-center justify-between gap-4 px-4 py-3">
                           <span className="min-w-0">
-                            <span className="block text-[14px] font-medium truncate">{titles.get(row.brief_id) ?? 'Catalog request'}</span>
+                            <span className="block text-[14px] font-medium truncate">{titles.get(row.brief_id) ?? 'Library brief'}</span>
                             <span className="block text-[12px] text-[var(--text-dim)]">
                               Sent {new Date(row.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })}
                             </span>
@@ -179,7 +179,7 @@ export default async function HousePage({ params }: Props) {
 
       <section className="mt-12">
         <div className="flex items-baseline justify-between gap-4 mb-5">
-          <h2 className="text-[20px] font-semibold tracking-[-0.02em]">Catalog requests</h2>
+          <h2 className="text-[20px] font-semibold tracking-[-0.02em]">Library briefs</h2>
           <div className="flex items-center gap-4">
             {briefs.length > shown.length && (
               <Link href={`/briefs?house=${house.slug}`} className="text-[13px] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors">

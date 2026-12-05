@@ -1,5 +1,5 @@
 /**
- * The catalog request form, in the house's own words. Saved on the brief as
+ * The library brief form, in the house's own words. Saved on the brief as
  * `requestForm` so the house can come back and edit it.
  */
 export type FormReference = {

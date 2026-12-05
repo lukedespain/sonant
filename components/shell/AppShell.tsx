@@ -59,7 +59,7 @@ type NavItem = {
 const isProfileTab = (tab: string | null) => tab === 'profile' || tab === 'info' || tab === 'settings';
 
 // What you can write for, in the order a composer climbs: practice, then
-// catalog requests, then paid briefs.
+// library briefs, then paid briefs.
 function briefItems(data: ShellData): NavItem[] {
   return [
     {
@@ -71,14 +71,14 @@ function briefItems(data: ShellData): NavItem[] {
     },
     {
       href: '/briefs',
-      label: 'Catalog requests',
+      label: 'Library briefs',
       icon: IconBriefs,
       flow: 'briefs',
       match: (p) => p === '/briefs' || p.startsWith('/briefs/'),
     },
     {
       href: '/projects',
-      label: 'Client projects',
+      label: 'Custom briefs',
       icon: IconBriefcase,
       badge: data.projectUnread,
       flow: 'projects',
@@ -136,14 +136,14 @@ function staffItems(data: ShellData): NavItem[] {
     { href: '/admin', label: 'Review queue', icon: IconInbox, badge: data.reviewQueue, flow: 'queue', match: (p, tab) => p === '/admin' && !tab },
     {
       href: '/admin?tab=briefs',
-      label: 'Catalog requests',
+      label: 'Library briefs',
       icon: IconBriefs,
       flow: 'requests',
       match: (p, tab) => (p === '/admin' && tab === 'briefs') || p.startsWith('/briefs/'),
     },
     {
       href: '/projects',
-      label: 'Client projects',
+      label: 'Custom briefs',
       icon: IconBriefcase,
       badge: data.projectUnread,
       flow: 'projects',
@@ -162,11 +162,11 @@ function staffItems(data: ShellData): NavItem[] {
 function adminItems(data: ShellData): NavItem[] {
   const tabIs = (id: string) => (p: string, tab: string | null) => p === '/admin' && tab === id;
   return [
-    { href: '/admin?tab=briefs', label: 'New catalog request', icon: IconPen, match: tabIs('briefs') },
-    { href: '/admin?tab=projects', label: 'New client project', icon: IconPlus, match: tabIs('projects') },
+    { href: '/admin?tab=briefs', label: 'New library brief', icon: IconPen, match: tabIs('briefs') },
+    { href: '/admin?tab=projects', label: 'New custom brief', icon: IconPlus, match: tabIs('projects') },
     {
       href: '/projects',
-      label: 'Client projects',
+      label: 'Custom briefs',
       icon: IconBriefcase,
       badge: data.projectUnread,
       match: (p) => p === '/projects' || p.startsWith('/projects/'),

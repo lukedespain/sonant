@@ -5,7 +5,7 @@ import { freshDownload } from '@/lib/storage-fresh';
 type AdminClient = ReturnType<typeof createAdminClient>;
 
 /**
- * NDAs on client projects. A house picks one NDA for all its client projects:
+ * NDAs on custom briefs. A house picks one NDA for all its custom briefs:
  * the standard one below, its own PDF, or none. A single project can carry the
  * client's own NDA instead. Composers sign once per house (or once per project
  * when the project has its own) before the brief opens.
@@ -233,7 +233,7 @@ export function standardNda(houseName: string): { title: string; sections: { hea
       },
       {
         heading: 'What is confidential',
-        body: 'Everything the house shares with you about a client project: the client and brand names, the brief, scripts, picture, reference tracks, deadlines, fees, feedback, and anything else not already public. This covers every client project the house invites you to on Sonant.',
+        body: 'Everything the house shares with you about a custom brief: the client and brand names, the brief, scripts, picture, reference tracks, deadlines, fees, feedback, and anything else not already public. This covers every custom brief the house invites you to on Sonant.',
       },
       {
         heading: 'What you agree to',

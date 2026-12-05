@@ -20,8 +20,8 @@ import { IconBriefcase, IconBriefs, IconSearch } from '@/components/shell/icons'
 const STEPS = [
   { title: 'Set up your profile', body: 'Your PRO and IPI, so a house can register and pay you.', flow: 'profile', href: '/dashboard?tab=profile#rights' },
   { title: 'Practice on a brief', body: 'Generate one for any brand, film, or game scene and write to it.', flow: 'practice', href: '/practice' },
-  { title: 'Answer a catalog request', body: 'Pick what a house wants more of, write to it, and send your track.', flow: 'briefs', href: '/briefs' },
-  { title: 'Get accepted', body: 'Follow it in My music. Accepted tracks put you on the house roster for client projects.', flow: 'music', href: '/dashboard' },
+  { title: 'Answer a library brief', body: 'Pick what a house wants more of, write to it, and send your track.', flow: 'briefs', href: '/briefs' },
+  { title: 'Get accepted', body: 'Follow it in My music. Accepted tracks put you on the house roster for custom briefs.', flow: 'music', href: '/dashboard' },
 ];
 
 // The two kinds of sync work Sonant opens up for composers.
@@ -29,7 +29,7 @@ const LANES = [
   {
     icon: IconBriefs,
     from: 'From music libraries',
-    title: 'Catalog requests',
+    title: 'Library briefs',
     body: 'A library posts what its catalog needs more of. Write to it and send your track. Accepted tracks go into the catalog and get pitched to brands, film, and TV.',
     href: '/briefs',
     cta: 'See open requests',
@@ -99,7 +99,7 @@ export default async function HomePage() {
           A direct line to real sync work.
         </h1>
         <p className="mt-5 text-[17px] md:text-[18px] text-[var(--text-muted)] leading-relaxed">
-          Practice writing to spec, then answer catalog requests from music libraries and custom briefs from music supervisors for ads,
+          Practice writing to spec, then answer library briefs from music libraries and custom briefs from music supervisors for ads,
           film, and TV.
         </p>
         <div className="mt-8 flex flex-wrap gap-2">
@@ -213,7 +213,7 @@ export default async function HomePage() {
       {picks.length > 0 && (
         <section className="mt-14">
           <div className="flex items-baseline justify-between gap-4 mb-5">
-            <h2 className="text-[20px] font-semibold tracking-[-0.02em]">{hasSound ? 'Requests for your sound' : 'Open catalog requests'}</h2>
+            <h2 className="text-[20px] font-semibold tracking-[-0.02em]">{hasSound ? 'Requests for your sound' : 'Open library briefs'}</h2>
             <Link href="/briefs" className="text-[13px] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors">
               All requests →
             </Link>

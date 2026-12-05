@@ -58,7 +58,7 @@ export default async function BriefsPage({ searchParams }: { searchParams: Promi
   return (
     <AppPage>
       <AppHeader
-        title="Catalog requests"
+        title="Library briefs"
         description="What the houses on Sonant want more of. No deadline. The best tracks join their catalogs."
         actions={
           isAdmin ? (

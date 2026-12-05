@@ -64,7 +64,7 @@ export type LibraryTrack = {
   /** What the composer confirmed about the track at upload. */
   rights?: TrackRights;
   createdAt: string;
-  /** Every time this track went to a request, or was used as a version on a client project. */
+  /** Every time this track went to a request, or was used as a version on a custom brief. */
   sent: { submissionId: string; briefId: string; at: string; project?: boolean }[];
 };
 
@@ -164,7 +164,7 @@ export type SentStatus = {
   status: string;
   at: string;
   exclusive: boolean;
-  /** A version on a client project, not a send to a catalog request. */
+  /** A version on a custom brief, not a send to a library brief. */
   project: boolean;
 };
 
@@ -245,7 +245,7 @@ export async function trackAudioUrl(admin: AdminClient, track: LibraryTrack) {
 }
 
 /**
- * Copy a library track into a submission for one catalog request. Used when a
+ * Copy a library track into a submission for one library brief. Used when a
  * composer presses Send, and when the Sonant team sends a scouted track.
  */
 export async function sendLibraryTrack(
@@ -263,7 +263,7 @@ export async function sendLibraryTrack(
     .select('id, user_id, brief_type, generated_content')
     .eq('id', params.briefId)
     .maybeSingle();
-  if (!brief || classifyBrief(brief) !== 'catalog') return { error: 'Tracks from My music go to catalog requests only.' };
+  if (!brief || classifyBrief(brief) !== 'catalog') return { error: 'Tracks from My music go to library briefs only.' };
   if (isOpenCatalog(brief.generated_content) && !params.byTeam) return { error: 'That request is not open.' };
 
   const submissionId = crypto.randomUUID();
@@ -340,7 +340,7 @@ export async function withdrawOtherSends(admin: AdminClient, userId: string, sub
   return others.filter((o) => done.has(o.submissionId));
 }
 
-/** A track can be a version on a house's client project if it is not exclusive to another house. */
+/** A track can be a version on a house's custom brief if it is not exclusive to another house. */
 export function usableForHouse(track: Pick<TrackView, 'lockedSlug'>, houseSlug: string) {
   return !track.lockedSlug || track.lockedSlug === houseSlug;
 }
@@ -348,7 +348,7 @@ export function usableForHouse(track: Pick<TrackView, 'lockedSlug'>, houseSlug: 
 const LINK = /^https?:\/\/\S+$/;
 
 /**
- * Use a track from My music as a version on a client project: the cut the
+ * Use a track from My music as a version on a custom brief: the cut the
  * composer uploaded (already in storage under the submission id), or the
  * track as it is. The version keeps the track's sound, stems, and a pointer to
  * its signed send so the house sees its ISRC, ISWC, and writers.

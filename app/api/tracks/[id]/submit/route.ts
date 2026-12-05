@@ -8,7 +8,7 @@ import { sendSubmissionReceivedEmail } from '@/lib/email';
 import { sendLibraryTrack } from '@/lib/tracks';
 
 /**
- * Send a track from My music to a catalog request. The audio is copied into
+ * Send a track from My music to a library brief. The audio is copied into
  * an ordinary submission, so review works the same as a brief upload.
  */
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {

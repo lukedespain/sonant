@@ -103,7 +103,7 @@ export default async function TrackPage({
     />
   );
 
-  // Open client projects this track is a version on, so the composer sees it is being worked on.
+  // Open custom briefs this track is a version on, so the composer sees it is being worked on.
   const inProjects = [
     ...new Map(track.sentTo.filter((s) => s.project && s.status !== 'not_accepted').map((s) => [s.briefId, s])).values(),
   ];
@@ -216,7 +216,7 @@ export default async function TrackPage({
                       {s.briefTitle}
                     </Link>
                     <span className="block text-[12px] text-[var(--text-dim)]">
-                      {s.houseName}{s.project ? ' · Client project' : ''} · {new Date(s.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}
+                      {s.houseName}{s.project ? ' · Custom brief' : ''} · {new Date(s.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}
                     </span>
                   </span>
                   <span className="flex items-center gap-3 shrink-0">

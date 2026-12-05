@@ -19,7 +19,7 @@ export async function loadProjectContext(id: string) {
     .maybeSingle();
   const project = brief && isClientBriefRecord(brief) ? brief : null;
   const content = (project?.generated_content ?? {}) as Record<string, unknown>;
-  // House staff run their own house's client projects.
+  // House staff run their own house's custom briefs.
   const isAdmin = isSiteAdmin(user) || (!!project && canManageBrief(user, project.generated_content, 'client'));
   return {
     user,

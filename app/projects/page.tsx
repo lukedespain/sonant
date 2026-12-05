@@ -36,7 +36,7 @@ function ProjectRow({ project, activity, admin }: { project: ProjectSummary; act
         <span className="block mt-0.5 text-[13px] text-[var(--text-muted)] truncate">
           {[project.client, project.deadline ? `Due ${project.deadline}` : null, project.demoFee ? `Demo fee ${project.demoFee}` : null]
             .filter(Boolean)
-            .join(' · ') || 'Client project'}
+            .join(' · ') || 'Custom brief'}
         </span>
         <span className="mt-2 flex md:hidden items-center gap-2 flex-wrap">
           <ProjectState project={project} activity={activity} admin={admin} />
@@ -124,16 +124,16 @@ export default async function ProjectsPage() {
   return (
     <AppPage>
       <AppHeader
-        title="Client projects"
+        title="Custom briefs"
         description={
           isAdmin
-            ? 'Every client project, with who is invited.'
+            ? 'Every custom brief, with who is invited.'
             : 'Real client jobs you are invited to, with a demo fee and a fee if your track wins.'
         }
         actions={
           isAdmin ? (
             <Link href="/admin?tab=projects" className={btn('primary', 'md')}>
-              <IconPlus size={14} /> New client project
+              <IconPlus size={14} /> New custom brief
             </Link>
           ) : null
         }
@@ -145,19 +145,19 @@ export default async function ProjectsPage() {
             <div className="w-12 h-12 rounded-full bg-[var(--signal-soft)] text-[var(--signal)] flex items-center justify-center mb-6">
               <IconLock size={18} />
             </div>
-            <h2 className="text-[24px] md:text-[28px] font-semibold tracking-[-0.03em] leading-tight">Client projects open up when you join a roster</h2>
+            <h2 className="text-[24px] md:text-[28px] font-semibold tracking-[-0.03em] leading-tight">Custom briefs open up when you join a roster</h2>
             <p className="mt-3 text-[15px] text-[var(--text-muted)] leading-relaxed">
-              Get a track accepted on a catalog request and you join the roster of that house, tagged for the genres and moods it nails. When a client needs that sound, you get invited here.
+              Get a track accepted on a library brief and you join the roster of that house, tagged for the genres and moods it nails. When a client needs that sound, you get invited here.
             </p>
             <Link href="/briefs" className={btn('primary', 'md', 'mt-7')}>
-              See catalog requests
+              See library briefs
             </Link>
           </div>
           <ol className="flex flex-col gap-3">
             {[
-              { icon: IconWaveform, title: 'Write to a catalog request', body: 'Download it, write the track, and submit it.' },
+              { icon: IconWaveform, title: 'Write to a library brief', body: 'Download it, write the track, and submit it.' },
               { icon: IconStar, title: 'Get a track accepted', body: 'You join the roster, tagged by what your track nails.' },
-              { icon: IconMessage, title: 'Get invited to client projects', body: 'Client jobs in your lane, with notes from the house.' },
+              { icon: IconMessage, title: 'Get invited to custom briefs', body: 'Client jobs in your lane, with notes from the house.' },
             ].map((step) => (
               <li key={step.title} className="flex gap-4 rounded-2xl border border-[var(--border-card)] bg-[var(--bg-base)] p-4">
                 <span className="w-9 h-9 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--text-secondary)] shrink-0">
@@ -180,7 +180,7 @@ export default async function ProjectsPage() {
           <p className="mt-2 text-[14px] text-[var(--text-muted)] max-w-sm mx-auto leading-relaxed">
             {isAdmin
               ? 'Add a project, then invite the composers who fit it.'
-              : 'Nothing for you right now. When a client project fits your sound, it lands here and we email you.'}
+              : 'Nothing for you right now. When a custom brief fits your sound, it lands here and we email you.'}
           </p>
         </div>
       ) : (

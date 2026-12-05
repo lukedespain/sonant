@@ -9,7 +9,7 @@ import { btn, card } from '@/components/ui';
 
 type Mode = 'standard' | 'custom' | 'off';
 
-/** The NDA a house asks composers to sign before its client projects open. */
+/** The NDA a house asks composers to sign before its custom briefs open. */
 export default function HouseNdaCard({
   slug,
   houseName,
@@ -90,9 +90,9 @@ export default function HouseNdaCard({
 
   return (
     <section className={`${card} p-5 md:p-6 mt-10`}>
-      <p className="text-[17px] font-semibold tracking-[-0.015em]">NDA for client projects</p>
+      <p className="text-[17px] font-semibold tracking-[-0.015em]">NDA for custom briefs</p>
       <p className="mt-1.5 text-[14px] text-[var(--text-muted)] leading-relaxed">
-        Invited composers sign before the brief opens. One signature covers every client project from {houseName}. A project can still use the client’s own NDA.
+        Invited composers sign before the brief opens. One signature covers every custom brief from {houseName}. A project can still use the client’s own NDA.
       </p>
 
       <div className="mt-5 flex flex-col gap-2.5">
@@ -135,7 +135,7 @@ export default function HouseNdaCard({
             {file && picked && <span className="w-full text-[12px] text-[var(--text-dim)]">A new PDF means composers sign again next time they open a project.</span>}
           </div>
         )}
-        {option('off', 'No NDA', 'Client projects open as soon as a composer is invited.')}
+        {option('off', 'No NDA', 'Custom briefs open as soon as a composer is invited.')}
       </div>
 
       {error && <p className="mt-4 text-[13px] text-[var(--signal)]">{error}</p>}

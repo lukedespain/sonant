@@ -37,7 +37,7 @@ type Props = {
   alreadySubmitted: boolean;
   triggerClassName?: string;
   triggerLabel?: ReactNode;
-  /** Project uploads are free versions for a client project, not house submissions. */
+  /** Project uploads are free versions for a custom brief, not house submissions. */
   mode?: 'catalog' | 'project';
   /** The house's terms that apply if the track is accepted. */
   terms?: string[];
