@@ -103,11 +103,13 @@ export default function ProjectThread({
                   </p>
                   <div
                     className={`rounded-2xl px-4 py-2.5 text-[14px] leading-relaxed whitespace-pre-wrap break-words ${
-                      mine ? 'bg-[var(--accent)] text-[#0A0A0A] rounded-tr-md' : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] rounded-tl-md'
+                      mine
+                        ? 'bg-[var(--signal-soft)] border border-[var(--signal-line)] text-[var(--text-primary)] rounded-tr-md'
+                        : 'bg-[var(--bg-elevated)] border border-[var(--border-hover)] text-[var(--text-primary)] rounded-tl-md'
                     }`}
                   >
                     {m.submissionId && versionNames[m.submissionId] && (
-                      <span className={`block text-[12px] mb-1 ${mine ? 'text-[#0A0A0A]/60' : 'text-[var(--text-dim)]'}`}>
+                      <span className={`block text-[12px] mb-1 ${'text-[var(--text-dim)]'}`}>
                         On {versionNames[m.submissionId]}
                       </span>
                     )}

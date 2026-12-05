@@ -8,6 +8,7 @@ import { StatusPill, btn } from '@/components/ui';
 import { composerStatus } from '@/lib/submission-status';
 import { IconDownload } from '@/components/shell/icons';
 import type { ProjectVersion } from '@/lib/projects';
+import DemoSheet from './DemoSheet';
 
 function when(iso: string) {
   return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) +
@@ -39,6 +40,8 @@ export default function VersionList({
   const { track, isPlaying, play, pause } = useAudioPlayer();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const opened = versions.find((v) => v.id === openId) ?? null;
 
   async function setStatus(submissionId: string, status: string) {
     setBusy(submissionId);
@@ -97,7 +100,9 @@ export default function VersionList({
             </button>
             <div className="min-w-0 flex-1">
               <p className="text-[14px] font-medium truncate">
-                {v.trackName}
+                <button type="button" onClick={() => setOpenId(v.id)} className="hover:underline underline-offset-4 text-left">
+                  {v.trackName}
+                </button>
                 {i === 0 && <span className="ml-2 text-[12px] font-normal text-[var(--signal)]">Latest</span>}
               </p>
               <p className="text-[12px] text-[var(--text-dim)] tabular-nums" suppressHydrationWarning>
@@ -116,6 +121,9 @@ export default function VersionList({
               )}
             </div>
             <StatusPill tone={s.tone}>{s.label}</StatusPill>
+            <button type="button" onClick={() => setOpenId(v.id)} className={btn('ghost', 'sm')}>
+              Details
+            </button>
             {admin && (
               <div className="w-full sm:w-auto flex flex-wrap items-center gap-1.5 sm:ml-2">
                 {ACTIONS.filter((a) => a.status !== v.status && !(a.status === 'received' && v.status === 'pending')).map((a) => (
@@ -140,6 +148,15 @@ export default function VersionList({
         );
       })}
       {error && <p className="px-4 py-3 text-[13px] text-[var(--danger)]">{error}</p>}
+      {opened && (
+        <DemoSheet
+          version={opened}
+          projectId={projectId}
+          projectName={projectName}
+          viewer={admin ? 'house' : 'composer'}
+          onClose={() => setOpenId(null)}
+        />
+      )}
     </div>
   );
 }

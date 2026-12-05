@@ -8,7 +8,8 @@ import { briefArtText } from '@/lib/brief-art';
 import { readProjectNda, type ProjectNda } from '@/lib/nda';
 import { freshDownload } from '@/lib/storage-fresh';
 import { readVersionSource } from '@/lib/version-source';
-import { formatIsrc, readSplits } from '@/lib/splits';
+import { formatIsrc, readSplits, summarizeSplits, type SplitsSummary } from '@/lib/splits';
+import { readSubmissionDetails } from '@/lib/submission-details';
 import { loadLibrary, type TrackView } from '@/lib/tracks';
 
 /**
@@ -301,6 +302,23 @@ export type ProjectVersion = {
   laybackUrl: string | null;
   /** The source track's ISRC and ISWC, once it is signed to a house. */
   codes: string | null;
+  /** The sound of the track: from My music for a version made from a track, or as typed at upload. */
+  details: {
+    genres: string[];
+    moods: string[];
+    vocals: 'Instrumental' | 'Vocals' | null;
+    bpm: number | null;
+    key: string;
+    notes: string;
+    stemsUrl: string | null;
+    noStems: boolean;
+  } | null;
+  /** Writers and codes from the source track's signing, once it is signed on. */
+  splits: SplitsSummary | null;
+  /** The house the source track was accepted by, signed on or not yet. */
+  signedTo: string | null;
+  /** Accepted by a house, but the composer has not signed on yet, so no codes. */
+  awaitingSignature: boolean;
 };
 
 export async function loadVersions(
@@ -331,12 +349,41 @@ export async function loadVersions(
       const source = await readVersionSource(admin, r.id);
       // The track's signed send as it stands now, so codes show even if it was signed after this version.
       let signedId = source?.signedSubmissionId ?? null;
+      let track: TrackView | undefined;
+      let signedTo: string | null = null;
       if (source) {
         const library = await (libraries.get(r.user_id) ?? libraries.set(r.user_id, loadLibrary(admin, r.user_id)).get(r.user_id)!);
-        const track = library.find((t) => t.id === source.trackId);
-        signedId = track?.sentTo.find((x) => x.status === 'accepted' && !x.project)?.submissionId ?? signedId;
+        track = library.find((t) => t.id === source.trackId);
+        const signedSend = track?.sentTo.find((x) => x.status === 'accepted' && !x.project);
+        signedId = signedSend?.submissionId ?? signedId;
+        signedTo = signedSend?.houseName ?? null;
       }
       const splits = signedId ? await readSplits(admin, signedId) : null;
+      // A version made from a track carries that track's record; a fresh upload has what was typed with it.
+      const typed = track ? null : await readSubmissionDetails(admin, r.id);
+      const details = track
+        ? {
+            genres: track.genres,
+            moods: track.moods,
+            vocals: track.vocals,
+            bpm: track.bpm ?? null,
+            key: track.key ?? '',
+            notes: track.notes,
+            stemsUrl: track.stemsUrl || null,
+            noStems: !!track.noStems,
+          }
+        : typed
+          ? {
+              genres: typed.genres ?? [],
+              moods: typed.moods ?? [],
+              vocals: typed.vocals ?? null,
+              bpm: typed.bpm ?? null,
+              key: typed.key ?? '',
+              notes: typed.notes ?? '',
+              stemsUrl: typed.stemsUrl || null,
+              noStems: !!typed.noStems,
+            }
+          : null;
       const codes = splits && (splits.isrc || splits.iswc)
         ? [splits.isrc ? `ISRC ${formatIsrc(splits.isrc)}` : null, splits.iswc ? `ISWC ${splits.iswc}` : null].filter(Boolean).join(' · ')
         : null;
@@ -346,6 +393,10 @@ export async function loadVersions(
         fromTrack: source ? { id: source.trackId, title: source.trackTitle } : null,
         laybackUrl: source?.laybackUrl ?? null,
         codes,
+        details,
+        splits: summarizeSplits(splits),
+        signedTo,
+        awaitingSignature: !!signedTo && !splits,
         trackName: file?.name ? file.name.replace(/\.[^/.]+$/, '') : 'Untitled version',
         status: r.status,
         createdAt: r.created_at,

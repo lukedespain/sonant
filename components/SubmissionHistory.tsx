@@ -456,9 +456,9 @@ export default function SubmissionHistory({ items, tracks = [] }: { items: Submi
   );
 }
 
-type Step = { label: string; detail?: string; state: 'done' | 'current' | 'upcoming' | 'stopped'; href?: string };
+export type Step = { label: string; detail?: string; state: 'done' | 'current' | 'upcoming' | 'stopped'; href?: string };
 
-function stepsFor(sub: SubmissionItem): Step[] {
+export function stepsFor(sub: SubmissionItem): Step[] {
   if (isProject(sub)) {
     const sent = sub.status === 'sent_to_catalog' || sub.status === 'accepted' || sub.status === 'not_accepted';
     return [
@@ -528,7 +528,7 @@ const LINK_HOSTS: [RegExp, string][] = [
 ];
 
 /** Where a stems link points, in words: "DISCO", "Google Drive", or the site. */
-function hostOf(url: string) {
+export function hostOf(url: string) {
   try {
     const host = new URL(url).hostname.replace(/^www\./, '');
     return LINK_HOSTS.find(([re]) => re.test(host))?.[1] ?? host;
@@ -639,7 +639,7 @@ function StemsStrip({ info }: { info: TrackInfo }) {
   );
 }
 
-function Chips({ items }: { items: string[] }) {
+export function Chips({ items }: { items: string[] }) {
   return (
     <span className="flex flex-wrap gap-1.5">
       {items.map((t) => (
@@ -779,7 +779,7 @@ function AboutTrack({ info }: { info: TrackInfo }) {
   );
 }
 
-function Timeline({ steps }: { steps: Step[] }) {
+export function Timeline({ steps }: { steps: Step[] }) {
   return (
     <ol className="relative">
       {steps.map((step, i) => {
