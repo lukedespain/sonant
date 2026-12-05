@@ -4,6 +4,7 @@ import HouseMark from '@/components/HouseMark';
 import { SONANT_HOUSE, houseForBrief } from '@/lib/houses';
 import BriefArt from '@/components/BriefArt';
 import ReferenceList from '@/components/ReferenceList';
+import { BriefHero, ReferencePlaybackProvider } from '@/components/ReferencePlayback';
 import { MAX_REFERENCES } from '@/lib/request-form';
 import { briefArtText } from '@/lib/brief-art';
 
@@ -125,6 +126,7 @@ export default function BriefDocument({
   ].filter(Boolean);
 
   return (
+    <ReferencePlaybackProvider>
     <article className="brief-document w-full" style={{ color: 'var(--brief-text-h)' }}>
       {/* Masthead */}
       <header className="pb-8 md:pb-10">
@@ -173,16 +175,14 @@ export default function BriefDocument({
           ))}
       </dl>
 
-      {artSeed ? (
-        <div className="relative w-full aspect-[16/9] md:aspect-[2/1] mb-6 rounded-2xl overflow-hidden print:rounded-none [print-color-adjust:exact]">
+      <BriefHero>
+        {artSeed ? (
           <BriefArt seed={artSeed} text={briefArtText(brief)} size="lg" />
-        </div>
-      ) : (
-        brief.imageUrl && (
+        ) : brief.imageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={brief.imageUrl} alt="" className="w-full aspect-[16/9] md:aspect-[2/1] object-cover mb-6 rounded-2xl print:rounded-none" style={{ display: 'block' }} />
-        )
-      )}
+          <img src={brief.imageUrl} alt="" className="w-full h-full object-cover" style={{ display: 'block' }} />
+        ) : null}
+      </BriefHero>
 
       {brief.references.length > 0 && (
         <Row label="References">
@@ -282,5 +282,6 @@ export default function BriefDocument({
         <span>{isClient ? 'Confidential. Please do not forward.' : siteLabel}</span>
       </footer>
     </article>
+    </ReferencePlaybackProvider>
   );
 }

@@ -10,12 +10,18 @@ export default function FilterMenu({
   value,
   onChange,
   searchable = false,
+  stretch = false,
+  alignEnd = false,
 }: {
   label: string;
   options: { label: string; n: number }[];
   value: string[];
   onChange: (next: string[]) => void;
   searchable?: boolean;
+  /** Fill its share of a row on a phone. */
+  stretch?: boolean;
+  /** Open the menu toward the left on a phone, for one near the right edge. */
+  alignEnd?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
@@ -41,12 +47,12 @@ export default function FilterMenu({
 
   if (options.length === 0) return null;
   return (
-    <div ref={ref} className="relative">
+    <div ref={ref} className={`relative ${stretch ? 'flex-1 min-w-0 sm:flex-none' : ''}`}>
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        className={`h-10 px-3.5 rounded-full border text-[13px] flex items-center gap-2 whitespace-nowrap transition-colors ${
+        className={`h-10 px-3.5 rounded-full border text-[13px] flex items-center gap-2 whitespace-nowrap transition-colors ${stretch ? 'w-full justify-center sm:w-auto' : ''} ${
           value.length > 0
             ? 'border-[var(--signal-line)] text-[var(--text-primary)] bg-[var(--signal-soft)]'
             : 'border-[var(--border-subtle)] text-[var(--text-secondary)] bg-[var(--bg-card)] hover:border-[var(--border-hover)]'
@@ -59,7 +65,7 @@ export default function FilterMenu({
         </svg>
       </button>
       {open && (
-        <div className="absolute left-0 top-full mt-2 z-30 w-64 p-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] shadow-2xl animate-rise">
+        <div className={`absolute ${alignEnd ? 'right-0 sm:right-auto sm:left-0' : 'left-0'} top-full mt-2 z-30 w-64 p-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] shadow-2xl animate-rise`}>
           {searchable && options.length > 8 && (
             <input
               autoFocus

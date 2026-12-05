@@ -1,6 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useReferencePlayback } from '@/components/ReferencePlayback';
 import type { Reference } from '@/components/BriefDocument';
 import { IconDownload } from '@/components/shell/icons';
 import { youtubeSearchUrlForTrack } from '@/lib/youtube-search';
@@ -88,156 +89,15 @@ function FilePlayer({ src, playing, onState }: { src: string; playing: boolean; 
   );
 }
 
-/* The bits of the YouTube IFrame API used here. */
-type YTPlayer = {
-  playVideo(): void;
-  pauseVideo(): void;
-  seekTo(seconds: number, allowSeekAhead: boolean): void;
-  getCurrentTime(): number;
-  getDuration(): number;
-  destroy(): void;
-};
-type YTNamespace = {
-  Player: new (
-    el: HTMLElement,
-    opts: {
-      videoId: string;
-      host?: string;
-      width?: string;
-      height?: string;
-      playerVars?: Record<string, number | string>;
-      events?: { onReady?: () => void; onStateChange?: (e: { data: number }) => void };
-    },
-  ) => YTPlayer;
-};
-
-let ytApi: Promise<YTNamespace> | null = null;
-function loadYouTubeApi(): Promise<YTNamespace> {
-  const w = window as unknown as { YT?: YTNamespace & { loaded?: number }; onYouTubeIframeAPIReady?: () => void };
-  if (w.YT?.Player) return Promise.resolve(w.YT);
-  ytApi ??= new Promise((resolve) => {
-    const prev = w.onYouTubeIframeAPIReady;
-    w.onYouTubeIframeAPIReady = () => {
-      prev?.();
-      resolve(w.YT!);
-    };
-    const tag = document.createElement('script');
-    tag.src = 'https://www.youtube.com/iframe_api';
-    document.head.appendChild(tag);
-  });
-  return ytApi;
-}
-
-/**
- * A YouTube reference with YouTube's own controls hidden, so nothing sits on
- * top of the video, and our scrub bar under it. The video stays in view, as
- * YouTube requires.
- */
-function YouTubePlayer({
-  videoId,
-  title,
-  playing,
-  onState,
-  onToggle,
-}: {
-  videoId: string;
-  title: string;
-  playing: boolean;
-  onState: (s: 'playing' | 'paused' | 'ended') => void;
-  onToggle: () => void;
-}) {
-  const mount = useRef<HTMLDivElement>(null);
-  const player = useRef<YTPlayer | null>(null);
-  const [ready, setReady] = useState(false);
-  const [time, setTime] = useState(0);
-  const [duration, setDuration] = useState(0);
-
-  useEffect(() => {
-    let cancelled = false;
-    const host = mount.current;
-    if (!host) return;
-    const slot = document.createElement('div');
-    host.appendChild(slot);
-    void loadYouTubeApi().then((YT) => {
-      if (cancelled) return;
-      player.current = new YT.Player(slot, {
-        videoId,
-        host: 'https://www.youtube-nocookie.com',
-        width: '100%',
-        height: '100%',
-        playerVars: { autoplay: 1, controls: 0, disablekb: 1, fs: 0, rel: 0, playsinline: 1, iv_load_policy: 3, modestbranding: 1 },
-        events: {
-          onReady: () => {
-            if (cancelled) return;
-            setReady(true);
-            setDuration(player.current?.getDuration() ?? 0);
-          },
-          // 1 playing, 2 paused, 0 ended. Clicks on the video itself land here too.
-          onStateChange: (e) => {
-            if (e.data === 1) {
-              setDuration(player.current?.getDuration() ?? 0);
-              onState('playing');
-            } else if (e.data === 2) onState('paused');
-            else if (e.data === 0) onState('ended');
-          },
-        },
-      });
-    });
-    return () => {
-      cancelled = true;
-      player.current?.destroy();
-      player.current = null;
-      host.replaceChildren();
-    };
-  }, [videoId, onState]);
-
-  useEffect(() => {
-    if (!ready || !player.current) return;
-    if (playing) player.current.playVideo();
-    else player.current.pauseVideo();
-  }, [playing, ready]);
-
-  useEffect(() => {
-    if (!ready || !playing) return;
-    const tick = window.setInterval(() => setTime(player.current?.getCurrentTime() ?? 0), 250);
-    return () => window.clearInterval(tick);
-  }, [ready, playing]);
-
-  return (
-    <div className="print:hidden">
-      {/* The video never gets the mouse, so YouTube's hover strip and title bar stay hidden. A click plays or pauses. */}
-      <div
-        ref={mount}
-        title={title}
-        onClick={onToggle}
-        className="mt-3 w-full max-w-[360px] aspect-video rounded-xl overflow-hidden bg-black cursor-pointer [&_iframe]:w-full [&_iframe]:h-full [&_iframe]:border-0 [&_iframe]:pointer-events-none"
-      />
-      <SeekBar
-        time={time}
-        duration={duration}
-        onSeek={(t) => {
-          player.current?.seekTo(t, true);
-          setTime(t);
-        }}
-      />
-    </div>
-  );
-}
-
 type Found = Record<number, string | null | 'loading'>;
 
 /**
  * The references on a brief, playable in place. An uploaded file plays in a
- * small built-in player. Anything else plays from YouTube in a compact player
- * that opens under the track, with a link out to YouTube.
+ * small built-in player. Anything else plays from YouTube in the brief's
+ * cover, driven from here, with a link out to YouTube.
  */
 export default function ReferenceList({ references, searchLinks }: { references: Reference[]; searchLinks: boolean }) {
-  const [active, setActive] = useState<number | null>(null);
-  const [paused, setPaused] = useState(false);
-  const onState = useCallback((st: 'playing' | 'paused' | 'ended') => {
-    if (st === 'ended') setActive(null);
-    else setPaused(st === 'paused');
-  }, []);
+  const pb = useReferencePlayback();
   const [found, setFound] = useState<Found>(() =>
     Object.fromEntries(references.map((r, i) => [i, r.youtubeId ?? undefined]).filter(([, v]) => v)) as Found,
   );
@@ -249,11 +109,11 @@ export default function ReferenceList({ references, searchLinks }: { references:
   };
 
   async function toggle(r: Reference, i: number) {
-    if (active === i) return setPaused((p) => !p);
-    if (r.audioUrl || typeof found[i] === 'string') {
-      setPaused(false);
-      return setActive(i);
-    }
+    if (!pb) return;
+    if (pb.active === i) return pb.toggle();
+    if (r.audioUrl) return pb.playFile(i);
+    const known = found[i];
+    if (typeof known === 'string' && known !== 'loading') return pb.playYouTube(i, known, r.track);
     setFound((f) => ({ ...f, [i]: 'loading' }));
     let id: string | null = null;
     try {
@@ -263,10 +123,7 @@ export default function ReferenceList({ references, searchLinks }: { references:
       id = null;
     }
     setFound((f) => ({ ...f, [i]: id }));
-    if (id) {
-      setPaused(false);
-      setActive(i);
-    }
+    if (id) pb.playYouTube(i, id, r.track);
     else {
       const href = outLink(r, i);
       if (href) window.open(href, '_blank', 'noopener,noreferrer');
@@ -276,13 +133,16 @@ export default function ReferenceList({ references, searchLinks }: { references:
   return (
     <ul className="grid sm:grid-cols-2 gap-x-10 gap-y-8 max-w-4xl">
       {references.map((r, i) => {
-        const isOpen = active === i;
-        const isOn = isOpen && !paused;
+        const isOpen = pb?.active === i;
+        const isOn = isOpen && !!pb?.playing;
         const id = found[i];
         const href = outLink(r, i);
         const canPlay = !!r.audioUrl || !!href || !!r.track;
         return (
-          <li key={i} className="min-w-0">
+          <li
+            key={i}
+            className={`min-w-0 -m-3 p-3 rounded-2xl transition-colors ${isOpen ? 'bg-[var(--accent-soft)]' : ''}`}
+          >
             <div className="flex items-center gap-3">
               {canPlay ? (
                 <button
@@ -329,9 +189,14 @@ export default function ReferenceList({ references, searchLinks }: { references:
               ) : null}
             </div>
 
-            {isOpen && r.audioUrl && <FilePlayer src={r.audioUrl} playing={isOn} onState={onState} />}
-            {isOpen && !r.audioUrl && typeof id === 'string' && id !== 'loading' && (
-              <YouTubePlayer videoId={id} title={r.track} playing={isOn} onState={onState} onToggle={() => setPaused((p) => !p)} />
+            {isOpen && pb && r.audioUrl && <FilePlayer src={r.audioUrl} playing={isOn} onState={pb.reportFile} />}
+            {isOpen && pb?.source?.kind === 'youtube' && (
+              <div className="print:hidden">
+                <SeekBar time={pb.time} duration={pb.duration} onSeek={pb.seek} />
+                <p className="mt-1.5 text-[12px]" style={{ color: 'var(--brief-text-meta)' }}>
+                  The video plays in the cover above.
+                </p>
+              </div>
             )}
 
             {(r.like || r.why) && (

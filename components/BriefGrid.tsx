@@ -304,7 +304,7 @@ export default function BriefGrid({
                 ))}
               </div>
             )}
-            <label className="flex-1 min-w-[220px] flex items-center gap-2.5 h-10 px-3.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-input)] focus-within:border-[var(--signal-line)] focus-within:ring-4 focus-within:ring-[var(--signal-soft)] transition-colors">
+            <label className="basis-full sm:basis-auto flex-1 min-w-[220px] flex items-center gap-2.5 h-10 px-3.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-input)] focus-within:border-[var(--signal-line)] focus-within:ring-4 focus-within:ring-[var(--signal-soft)] transition-colors">
               <IconSearch size={15} className="text-[var(--text-dim)] shrink-0" />
               <span className="sr-only">Search briefs</span>
               <input
@@ -312,13 +312,16 @@ export default function BriefGrid({
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search titles, genres, moods, or reference artists"
-                className="flex-1 min-w-0 bg-transparent border-0 outline-none text-[14px] text-[var(--text-primary)] placeholder:text-[var(--text-dimmer)]"
+                className="flex-1 min-w-0 bg-transparent border-0 outline-none text-[16px] sm:text-[14px] text-[var(--text-primary)] placeholder:text-[var(--text-dimmer)]"
               />
             </label>
-            <FilterMenu label="Genre" options={genreOptions} value={genres} onChange={setGenres} searchable />
-            <FilterMenu label="Mood" options={moodOptions} value={moods} onChange={setMoods} searchable />
-            {mediaOptions.length > 1 && <FilterMenu label="Medium" options={mediaOptions} value={media} onChange={setMedia} />}
-            {vocalOptions.length > 1 && <FilterMenu label="Vocals" options={vocalOptions} value={vocals} onChange={setVocals} />}
+            {/* On a phone the search gets its own line and the filters share the next one evenly. */}
+            <div className="w-full flex gap-2 sm:contents">
+              <FilterMenu label="Genre" options={genreOptions} value={genres} onChange={setGenres} searchable stretch />
+              <FilterMenu label="Mood" options={moodOptions} value={moods} onChange={setMoods} searchable stretch />
+              {mediaOptions.length > 1 && <FilterMenu label="Medium" options={mediaOptions} value={media} onChange={setMedia} stretch alignEnd />}
+              {vocalOptions.length > 1 && <FilterMenu label="Vocals" options={vocalOptions} value={vocals} onChange={setVocals} stretch alignEnd />}
+            </div>
           </div>
 
           {(sound || chips.length > 0) && (
