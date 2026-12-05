@@ -125,7 +125,7 @@ export default function VersionList({
               Details
             </button>
             {admin && (
-              <div className="w-full sm:w-auto flex flex-wrap items-center gap-1.5 sm:ml-2">
+              <div className="w-full sm:pl-14 flex flex-wrap items-center gap-1.5">
                 {ACTIONS.filter((a) => a.status !== v.status && !(a.status === 'received' && v.status === 'pending')).map((a) => (
                   <button
                     key={a.status}
