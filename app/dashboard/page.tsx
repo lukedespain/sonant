@@ -202,6 +202,15 @@ export default async function DashboardPage({
     };
   });
 
+  // The counters count tracks, the same way the list below does: a track sent to a request
+  // and then used on a project is one track, and catalog acceptance outranks a later demo.
+  const underTrack = new Set(tracks.flatMap((t) => t.submissionIds));
+  const loose = submissions.filter((s) => !underTrack.has(s.id));
+  const waiting = (status: string) => status === 'received' || status === 'pending' || status === 'sent_to_catalog';
+  const sentTracks = tracks.filter((t) => t.latest).length + loose.length;
+  const reviewTracks =
+    tracks.filter((t) => !t.inCatalog && t.latest && waiting(t.latest.status)).length + loose.filter((s) => waiting(s.status)).length;
+
   return (
     <DashboardView
       initialTab={tab === 'settings' || tab === 'info' || tab === 'profile' ? 'profile' : 'submissions'}
@@ -213,7 +222,8 @@ export default async function DashboardPage({
       notifications={notifications}
       submissions={submissions}
       tracks={tracks}
-      inReview={submissions.filter((s) => s.status === 'received' || s.status === 'pending' || s.status === 'sent_to_catalog').length}
+      inReview={reviewTracks}
+      sentTracks={sentTracks}
       acceptedCount={acceptedCount}
       verified={isAdmin || isVerifiedComposer(acceptedCount, override)}
       verificationThreshold={VERIFICATION_THRESHOLD}

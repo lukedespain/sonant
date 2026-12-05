@@ -49,6 +49,7 @@ export default function DashboardView({
   submissions,
   tracks = [],
   inReview,
+  sentTracks,
   acceptedCount,
   sound,
   genreOptions,
@@ -64,6 +65,7 @@ export default function DashboardView({
   submissions: SubmissionItem[];
   tracks?: LibraryRow[];
   inReview: number;
+  sentTracks: number;
   acceptedCount: number;
   verified: boolean;
   verificationThreshold: number;
@@ -337,7 +339,7 @@ export default function DashboardView({
       />
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-8">
-        <Stat label="Submitted" value={String(submissions.length)} hint="Tracks you have sent" />
+        <Stat label="Submitted" value={String(sentTracks)} hint="Tracks you have sent" />
         <Stat label="In review" value={String(inReview)} hint="Waiting on a decision" />
         <Stat label="Accepted" value={String(acceptedCount)} hint="In a house catalog" />
         <Stat
