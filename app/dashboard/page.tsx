@@ -178,6 +178,7 @@ export default async function DashboardPage({
       fits,
       sentCount: t.sentTo.length,
       lockedTo: t.lockedTo,
+      inCatalog: t.sentTo.some((s) => s.status === 'accepted' && !s.project),
       latest: latest ? { house: latest.houseName, status: latest.status, briefId: latest.briefId, briefTitle: latest.briefTitle, at: latest.at, project: latest.project } : null,
       createdAt: t.createdAt,
       submissionIds: t.sent.map((s) => s.submissionId),

@@ -265,7 +265,8 @@ export default function SubmissionHistory({ items, tracks = [] }: { items: Submi
         brief: latest ? { title: latest.briefTitle, more: Math.max(0, t.sentCount - 1) } : null,
         date: latest?.at ?? t.createdAt,
         status: t.submissionIds.some((id) => flagged.has(id)) ? SPLIT_FLAGGED : libraryStatus(t),
-        bucket: latest ? bucketFor(latest.status) : 'unsent',
+        // Accepted into a catalog stays Accepted, even while a later project demo is out with a client.
+        bucket: t.inCatalog ? 'accepted' : latest ? bucketFor(latest.status) : 'unsent',
         fits: t.fits,
         play: { query: `track=${encodeURIComponent(t.id)}`, name: t.title, briefId: latest?.briefId ?? '', briefName: latest?.briefTitle ?? 'My music' },
         open: { track: t.id, sub: t.submissionIds.length === 1 ? t.submissionIds[0] : null },

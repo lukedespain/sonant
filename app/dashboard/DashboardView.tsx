@@ -26,6 +26,8 @@ export type LibraryRow = {
   fits: number;
   sentCount: number;
   lockedTo: string | null;
+  /** Accepted on a catalog request. A later demo on a client project does not change that. */
+  inCatalog: boolean;
   latest: { house: string; status: string; briefId: string; briefTitle: string; at: string; project?: boolean } | null;
   createdAt: string;
   /** Versions this track was sent as, so they show once, under the track. */
@@ -336,7 +338,7 @@ export default function DashboardView({
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-8">
         <Stat label="Submitted" value={String(submissions.length)} hint="Tracks you have sent" />
-        <Stat label="In review" value={String(inReview)} hint="Waiting on a house" />
+        <Stat label="In review" value={String(inReview)} hint="Waiting on a decision" />
         <Stat label="Accepted" value={String(acceptedCount)} hint="In a house catalog" />
         <Stat
           label="Houses"
