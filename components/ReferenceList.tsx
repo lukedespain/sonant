@@ -131,39 +131,40 @@ export default function ReferenceList({ references, searchLinks }: { references:
   }
 
   return (
-    <ul className="grid sm:grid-cols-2 gap-x-10 gap-y-8 max-w-4xl">
+    <ul className="flex flex-col max-w-3xl -mx-3">
       {references.map((r, i) => {
         const isOpen = pb?.active === i;
         const isOn = isOpen && !!pb?.playing;
         const id = found[i];
         const href = outLink(r, i);
-        const canPlay = !!r.audioUrl || !!href || !!r.track;
+        const { song, artist } = splitTrack(r.track);
+        const use = r.like ?? r.why;
         return (
-          <li
-            key={i}
-            className={`min-w-0 -m-3 p-3 rounded-2xl transition-colors ${isOpen ? 'bg-[var(--accent-soft)]' : ''}`}
-          >
-            <div className="flex items-center gap-3">
-              {canPlay ? (
-                <button
-                  type="button"
-                  onClick={() => void toggle(r, i)}
-                  aria-label={isOn ? `Pause ${r.track}` : `Play ${r.track}`}
-                  className="print:hidden w-9 h-9 shrink-0 rounded-full bg-[var(--accent)] text-[#0A0A0A] flex items-center justify-center transition-transform hover:scale-105 disabled:opacity-60"
-                  disabled={id === 'loading'}
-                >
-                  {id === 'loading' ? (
-                    <span className="w-3.5 h-3.5 rounded-full border-2 border-current border-t-transparent animate-spin" />
-                  ) : isOn ? (
-                    <PauseGlyph />
-                  ) : (
-                    <PlayGlyph />
-                  )}
-                </button>
-              ) : null}
-              <p className="min-w-0 flex-1 text-[17px] font-medium tracking-[-0.01em] truncate" title={r.track}>
-                {r.track}
-              </p>
+          <li key={i} className={`rounded-2xl px-3 py-2.5 transition-colors ${isOpen ? 'bg-[var(--accent-soft)]' : ''}`}>
+            <div className="flex items-center gap-3.5">
+              <button
+                type="button"
+                onClick={() => void toggle(r, i)}
+                aria-label={isOn ? `Pause ${r.track}` : `Play ${r.track}`}
+                className="print:hidden w-10 h-10 shrink-0 rounded-full bg-[var(--accent)] text-[#0A0A0A] flex items-center justify-center transition-transform hover:scale-105 disabled:opacity-60"
+                disabled={id === 'loading'}
+              >
+                {id === 'loading' ? (
+                  <span className="w-3.5 h-3.5 rounded-full border-2 border-current border-t-transparent animate-spin" />
+                ) : isOn ? (
+                  <PauseGlyph />
+                ) : (
+                  <PlayGlyph />
+                )}
+              </button>
+              <button type="button" onClick={() => void toggle(r, i)} className="min-w-0 flex-1 text-left" title={r.track}>
+                <span className="block text-[16px] font-medium tracking-[-0.01em] truncate">{song}</span>
+                {artist && (
+                  <span className="block text-[14px] truncate" style={{ color: 'var(--brief-text-meta)' }}>
+                    {artist}
+                  </span>
+                )}
+              </button>
               {r.downloadUrl ? (
                 <a
                   href={r.downloadUrl}
@@ -189,32 +190,34 @@ export default function ReferenceList({ references, searchLinks }: { references:
               ) : null}
             </div>
 
-            {isOpen && pb && r.audioUrl && <FilePlayer src={r.audioUrl} playing={isOn} onState={pb.reportFile} />}
-            {isOpen && pb?.source?.kind === 'youtube' && (
-              <div className="print:hidden">
-                <SeekBar time={pb.time} duration={pb.duration} onSeek={pb.seek} />
-                <p className="mt-1.5 text-[12px]" style={{ color: 'var(--brief-text-meta)' }}>
-                  The video plays in the cover above.
-                </p>
+            {/* What to take from it opens with the one playing. Printed briefs show it for all. */}
+            {(use || r.avoid || (isOpen && r.audioUrl)) && (
+              <div className={`pl-[54px] pb-1 ${isOpen ? '' : 'hidden print:block'}`}>
+                {isOpen && pb && r.audioUrl && <FilePlayer src={r.audioUrl} playing={isOn} onState={pb.reportFile} />}
+                {use && (
+                  <p className="mt-2 text-[15px] leading-relaxed" style={{ color: 'var(--brief-text-body)' }}>
+                    <span style={{ color: 'var(--brief-text-h)' }}>Use</span>
+                    <span style={{ color: 'var(--brief-text-meta)' }}> · </span>
+                    {use}
+                  </p>
+                )}
+                {r.avoid && (
+                  <p className="mt-1 text-[15px] leading-relaxed" style={{ color: 'var(--brief-text-meta)' }}>
+                    <span>Skip · </span>
+                    {r.avoid}
+                  </p>
+                )}
               </div>
-            )}
-
-            {(r.like || r.why) && (
-              <p className="mt-2 text-[15px] leading-relaxed" style={{ color: 'var(--brief-text-body)' }}>
-                <span style={{ color: 'var(--brief-text-h)' }}>Use</span>
-                <span style={{ color: 'var(--brief-text-meta)' }}> · </span>
-                {r.like ?? r.why}
-              </p>
-            )}
-            {r.avoid && (
-              <p className="mt-1 text-[15px] leading-relaxed" style={{ color: 'var(--brief-text-meta)' }}>
-                <span>Skip · </span>
-                {r.avoid}
-              </p>
             )}
           </li>
         );
       })}
     </ul>
   );
+}
+
+/** "Artist - Song" as its two parts. Anything else is all song. */
+function splitTrack(track: string): { song: string; artist: string | null } {
+  const m = /^(.+?)\s+[-–]\s+(.+)$/.exec(track.trim());
+  return m ? { artist: m[1], song: m[2] } : { song: track, artist: null };
 }

@@ -172,7 +172,7 @@ type Internal = Playback & {
 /** YouTube's own player, controls and all, filling the cover. */
 function YouTubeStage({ videoId, title }: { videoId: string; title: string }) {
   const ctx = useContext(Ctx) as Internal;
-  const { _player: player, _setPlaying: setPlaying, _setTime: setTime, _setDuration: setDuration, stop, playing } = ctx;
+  const { _player: player, _setPlaying: setPlaying, _setDuration: setDuration, stop } = ctx;
   const mount = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -214,12 +214,6 @@ function YouTubeStage({ videoId, title }: { videoId: string; title: string }) {
       host.replaceChildren();
     };
   }, [videoId, player, setPlaying, setDuration, stop]);
-
-  useEffect(() => {
-    if (!playing) return;
-    const tick = window.setInterval(() => setTime(player.current?.getCurrentTime() ?? 0), 250);
-    return () => window.clearInterval(tick);
-  }, [playing, player, setTime]);
 
   return <div ref={mount} title={title} className="absolute inset-0 bg-black [&_iframe]:w-full [&_iframe]:h-full [&_iframe]:border-0" />;
 }
