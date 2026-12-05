@@ -10,7 +10,7 @@ import { freshDownload } from '@/lib/storage-fresh';
 import { readVersionSource } from '@/lib/version-source';
 import { formatIsrc, readSplits, summarizeSplits, type SplitsSummary } from '@/lib/splits';
 import { readSubmissionDetails } from '@/lib/submission-details';
-import { loadLibrary, type TrackView } from '@/lib/tracks';
+import { loadLibrary, trackAudioUrl, type TrackView } from '@/lib/tracks';
 
 /**
  * Client projects are client briefs (brief_type 'client') that admins send to
@@ -297,7 +297,7 @@ export type ProjectVersion = {
   audioUrl: string | null;
   downloadHref: string | null;
   /** The My music track this version was made from. */
-  fromTrack: { id: string; title: string } | null;
+  fromTrack: { id: string; title: string; audioUrl: string | null } | null;
   /** An edit cut from that track, not the track sent as it is. */
   isEdit: boolean;
   /** The cut laid back to picture. */
@@ -392,7 +392,7 @@ export async function loadVersions(
       return {
         id: r.id,
         composerId: r.user_id,
-        fromTrack: source ? { id: source.trackId, title: source.trackTitle } : null,
+        fromTrack: source ? { id: source.trackId, title: track?.title ?? source.trackTitle, audioUrl: track ? await trackAudioUrl(admin, track) : null } : null,
         // Sent as it is, the file keeps the track's own name; an edit is its own upload.
         isEdit: !!source && (!track || file?.name !== track.storagePath.split('/').pop()),
         laybackUrl: source?.laybackUrl ?? null,

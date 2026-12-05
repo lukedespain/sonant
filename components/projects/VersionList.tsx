@@ -7,9 +7,10 @@ import PlayPauseIcon from '@/components/PlayPauseIcon';
 import Link from 'next/link';
 import { StatusPill } from '@/components/ui';
 import { composerStatus } from '@/lib/submission-status';
-import { IconArrowUpRight, IconDownload, IconMore, IconNote } from '@/components/shell/icons';
+import { IconArrowUpRight, IconDownload, IconMore } from '@/components/shell/icons';
 import type { ProjectVersion } from '@/lib/projects';
 import DemoSheet from './DemoSheet';
+import PlayOriginal from './PlayOriginal';
 import DropMenu, { DROP_ITEM } from './DropMenu';
 
 function when(iso: string) {
@@ -189,19 +190,16 @@ export default function VersionList({
         g.parent ? (
           <div key={`track-${g.parent.id}`} className="pb-1">
             <div className="px-4 pt-3 pb-1 flex items-center gap-2 text-[13px]">
-              <span className="w-9 flex justify-center text-[var(--text-dim)]">
-                <IconNote size={14} />
+              <span className="w-9 shrink-0" />
+              <PlayOriginal original={g.parent} projectId={projectId} projectName={projectName} className="font-medium text-[var(--text-secondary)] truncate" />
+              <span className="text-[var(--text-dim)] shrink-0">
+                · Original · {g.items.length} {g.items.length === 1 ? 'demo' : 'demos'}
               </span>
-              {admin ? (
-                <span className="font-medium text-[var(--text-secondary)] truncate">{g.parent.title}</span>
-              ) : (
-                <Link href={`/tracks/${g.parent.id}`} className="font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:underline underline-offset-4 truncate">
-                  {g.parent.title}
+              {!admin && (
+                <Link href={`/tracks/${g.parent.id}`} className="text-[var(--text-dim)] hover:text-[var(--text-primary)] hover:underline underline-offset-4 shrink-0">
+                  · Open in My music
                 </Link>
               )}
-              <span className="text-[var(--text-dim)] shrink-0">
-                · Original{admin ? '' : ' in My music'} · {g.items.length} {g.items.length === 1 ? 'demo' : 'demos'}
-              </span>
             </div>
             {g.items.map((v) => row(v, true))}
           </div>

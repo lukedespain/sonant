@@ -9,8 +9,9 @@ import { StatusPill, btn } from '@/components/ui';
 import { composerStatus } from '@/lib/submission-status';
 import { Chips, Timeline, hostOf, stepsFor } from '@/components/SubmissionHistory';
 import SplitsTable, { codesLine } from '@/components/SplitsTable';
-import { IconArrowUpRight, IconClose, IconDownload, IconNote } from '@/components/shell/icons';
+import { IconArrowUpRight, IconClose, IconDownload } from '@/components/shell/icons';
 import type { ProjectVersion } from '@/lib/projects';
+import PlayOriginal from './PlayOriginal';
 
 function day(iso: string) {
   return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -47,7 +48,6 @@ export default function DemoSheet({
   const playing = !!v.audioUrl && track?.url === v.audioUrl && isPlaying;
   const status = composerStatus({ status: v.status, briefType: 'client' });
   const source = v.fromTrack?.title ?? null;
-  const madeFrom = source ? (v.isEdit ? `Edit of ${source}` : `${source}, sent as it is`) : null;
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -128,18 +128,16 @@ export default function DemoSheet({
               <p className="mt-1 text-[13px] text-[var(--text-muted)]">
                 Demo for {projectName} · {day(v.createdAt)}
               </p>
-              {source && (
-                <p className="mt-1 text-[13px] text-[var(--text-muted)] flex items-center gap-1.5">
-                  <IconNote size={13} />
+              {v.fromTrack && (
+                <p className="mt-1 text-[13px] text-[var(--text-muted)] flex flex-wrap items-center gap-x-1.5">
+                  <span>{v.isEdit ? 'Edit of' : 'Sent as it is:'}</span>
+                  <PlayOriginal original={v.fromTrack} projectId={projectId} projectName={projectName} className="font-medium text-[var(--text-secondary)]" />
                   {viewer === 'composer' ? (
-                    <Link href={`/tracks/${v.fromTrack!.id}`} className="hover:text-[var(--text-primary)] hover:underline underline-offset-2">
-                      {madeFrom} <span className="text-[var(--text-dim)]">· Open the original</span>
+                    <Link href={`/tracks/${v.fromTrack.id}`} className="text-[var(--text-dim)] hover:text-[var(--text-primary)] hover:underline underline-offset-2">
+                      · Open in My music
                     </Link>
                   ) : (
-                    <span>
-                      {madeFrom}
-                      {v.signedTo ? ` · Accepted by ${v.signedTo}` : ''}
-                    </span>
+                    v.signedTo && <span className="text-[var(--text-dim)]">· Accepted by {v.signedTo}</span>
                   )}
                 </p>
               )}

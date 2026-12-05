@@ -54,6 +54,7 @@ import { useAudioPlayer } from '@/contexts/AudioPlayerContext';
 import PlayPauseIcon from '@/components/PlayPauseIcon';
 import type { LibraryRow } from '@/app/dashboard/DashboardView';
 import AddStemsDialog from '@/components/tracks/AddStemsDialog';
+import DeleteTrackButton from '@/components/tracks/DeleteTrackButton';
 
 export { composerStatus, isProject };
 
@@ -1032,6 +1033,7 @@ function TrackSheet({
             </Link>
           ) : null}
           {play && <DownloadButton query={play.query} name={title} variant="button" />}
+          {track && !sub && <DeleteTrackButton trackId={track.id} sentCount={track.sentCount} variant="icon" onDeleted={onClose} />}
           {sub && !isProject(sub) && (
             <Link href={`/briefs/${sub.briefId}`} className={btn('secondary', 'md')}>
               Open brief
