@@ -92,7 +92,12 @@ export default function VersionList({
     const s = composerStatus({ status: v.status, briefType: 'client' });
     const moves = ACTIONS.filter((a) => a.status !== v.status && !(a.status === 'received' && v.status === 'pending'));
     return (
-      <div key={v.id} className={`flex items-center gap-3 py-3 pr-3 ${nested ? 'pl-4 ml-[34px] border-l border-[var(--border-subtle)]' : 'px-4'}`}>
+      <div
+        key={v.id}
+        className={`grid grid-cols-[auto_minmax(0,1fr)_auto] sm:flex items-center gap-x-3 gap-y-1.5 py-3 pr-3 ${
+          nested ? 'pl-4 ml-[34px] border-l border-[var(--border-subtle)]' : 'px-4'
+        }`}
+      >
         <button
           type="button"
           disabled={!v.audioUrl}
@@ -128,6 +133,7 @@ export default function VersionList({
             Picture <IconArrowUpRight size={11} />
           </a>
         )}
+        <div className="col-start-2 row-start-2 justify-self-start shrink-0">
         {admin ? (
           <DropMenu
             label={`Status: ${s.label}. Change it`}
@@ -151,6 +157,8 @@ export default function VersionList({
             {s.label}
           </StatusPill>
         )}
+        </div>
+        <div className="col-start-3 row-start-1">
         <DropMenu
           label={`More for ${v.trackName}`}
           triggerClassName="w-8 h-8 shrink-0 rounded-full flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--accent-soft)] transition-colors"
@@ -170,6 +178,7 @@ export default function VersionList({
             </a>
           )}
         </DropMenu>
+        </div>
       </div>
     );
   };
