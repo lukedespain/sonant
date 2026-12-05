@@ -117,7 +117,7 @@ Use these names exactly:
 
 Do not include a files or links section. Do not use Spotify URLs.
 
-For each named reference, describe only what is on that recording. If the source does not say the track has strings, brass, or a big build, do not invent them. "like" and "avoid" should name actual instruments, vocal treatment, or production. Leave reference urls empty. They will be filled with YouTube searches. Return at most 4 references. If the notes list references in order, return exactly those, in that order. You cannot hear an uploaded audio file: for one, leave "like" and "avoid" empty unless the house said what to take from it. If you do not know a recording well, keep "like" and "avoid" short and general rather than guessing.
+For each named reference, describe only what is on that recording. If the source does not say the track has strings, brass, or a big build, do not invent them. "like" and "avoid" should name actual instruments, vocal treatment, or production. Leave reference urls empty. They will be filled with YouTube searches. Return at most 4 references. If the notes list references in order, return exactly those, in that order. You cannot hear an uploaded audio file: for one, leave "like" and "avoid" empty unless the house said what to take from it. Write "like" and "avoid" for every other reference, including ones the notes do not describe: use what you know of the recording. If you do not know it well, keep them short and general rather than guessing, but never leave them empty.
 
 Write in the Sonant voice: specific, human, concise. No AI filler. No em dashes.
 
@@ -206,10 +206,13 @@ ${sourceNotes ? `\n${sourceNotes}` : ''}`;
       ? // The house picked these. Keep their names and order, and their own note on what to take.
         input.references.map((ref, i) => {
           const youtubeId = youtubeIdFrom(ref.link);
+          // Match the writer's notes by name, so a skipped or reordered reference does not shift the rest.
+          const key = ref.track.trim().toLowerCase();
+          const w = written.find((x) => x.track.trim().toLowerCase() === key) ?? written[i];
           return {
             track: ref.track,
-            like: ref.note || written[i]?.like,
-            avoid: written[i]?.avoid,
+            like: ref.note || w?.like || undefined,
+            avoid: w?.avoid || undefined,
             url: youtubeId ? `https://www.youtube.com/watch?v=${youtubeId}` : youtubeSearchUrlForTrack(ref.track),
             ...(youtubeId ? { youtubeId } : {}),
             ...(ref.audioPath ? { audioPath: ref.audioPath, audioName: ref.audioName ?? undefined } : {}),
