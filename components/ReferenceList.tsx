@@ -138,11 +138,13 @@ function YouTubePlayer({
   title,
   playing,
   onState,
+  onToggle,
 }: {
   videoId: string;
   title: string;
   playing: boolean;
   onState: (s: 'playing' | 'paused' | 'ended') => void;
+  onToggle: () => void;
 }) {
   const mount = useRef<HTMLDivElement>(null);
   const player = useRef<YTPlayer | null>(null);
@@ -203,10 +205,12 @@ function YouTubePlayer({
 
   return (
     <div className="print:hidden">
+      {/* The video never gets the mouse, so YouTube's hover strip and title bar stay hidden. A click plays or pauses. */}
       <div
         ref={mount}
         title={title}
-        className="mt-3 w-full max-w-[360px] aspect-video rounded-xl overflow-hidden bg-black [&_iframe]:w-full [&_iframe]:h-full [&_iframe]:border-0"
+        onClick={onToggle}
+        className="mt-3 w-full max-w-[360px] aspect-video rounded-xl overflow-hidden bg-black cursor-pointer [&_iframe]:w-full [&_iframe]:h-full [&_iframe]:border-0 [&_iframe]:pointer-events-none"
       />
       <SeekBar
         time={time}
@@ -327,7 +331,7 @@ export default function ReferenceList({ references, searchLinks }: { references:
 
             {isOpen && r.audioUrl && <FilePlayer src={r.audioUrl} playing={isOn} onState={onState} />}
             {isOpen && !r.audioUrl && typeof id === 'string' && id !== 'loading' && (
-              <YouTubePlayer videoId={id} title={r.track} playing={isOn} onState={onState} />
+              <YouTubePlayer videoId={id} title={r.track} playing={isOn} onState={onState} onToggle={() => setPaused((p) => !p)} />
             )}
 
             {(r.like || r.why) && (

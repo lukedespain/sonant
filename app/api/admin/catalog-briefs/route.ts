@@ -1,5 +1,6 @@
 import { NextResponse, after } from 'next/server';
 import { alertMatchingTracks } from '@/lib/request-alerts';
+import { youtubeIdFor } from '@/lib/youtube-lookup';
 import { planBlocks } from '@/lib/house-plans';
 import { staffHouseFor } from '@/lib/house-staff';
 import { createClient } from '@/lib/supabase/server';
@@ -160,6 +161,18 @@ export async function POST(req: Request) {
   const admin = createAdminClient();
   const brief = result.brief;
   if (form) (brief as Brief & { requestForm?: RequestForm }).requestForm = form;
+
+  // Find each reference's video now, so the brief plays for anyone, signed in or not.
+  brief.references = await Promise.all(
+    (brief.references ?? []).map(async (r) => {
+      if (r.youtubeId || r.audioPath || !r.track) return r;
+      const youtubeId = await Promise.race([
+        youtubeIdFor(admin, r.track).catch(() => null),
+        new Promise<null>((resolve) => setTimeout(() => resolve(null), 6000)),
+      ]);
+      return youtubeId ? { ...r, youtubeId, url: `https://www.youtube.com/watch?v=${youtubeId}` } : r;
+    }),
+  );
 
   if (existing) {
     // Keep what makes it the same request: its id, date, cover, and any admin settings.
