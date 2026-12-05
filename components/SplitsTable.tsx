@@ -32,8 +32,16 @@ export default function SplitsTable({ splits, viewer = 'house' }: { splits: Spli
   );
 }
 
+/**
+ * Libraries often sign unreleased tracks, so an ISRC (from release) and an ISWC
+ * (from registering the work) usually come later, once the house publishes it.
+ */
 export function codesLine(splits: SplitsSummary) {
-  return `ISRC ${splits.isrc ? formatIsrc(splits.isrc) : 'not given'} · ISWC ${splits.iswc || 'not given'}`;
+  if (!splits.isrc && !splits.iswc) return 'No ISRC or ISWC yet. They come once the track is released and registered.';
+  return [
+    splits.isrc ? `ISRC ${formatIsrc(splits.isrc)}` : 'ISRC once released',
+    splits.iswc ? `ISWC ${splits.iswc}` : 'ISWC once registered',
+  ].join(' · ');
 }
 
 /** Where the co-writers stand, for the composer. Null when there are none. */

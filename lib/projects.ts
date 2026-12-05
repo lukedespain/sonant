@@ -298,6 +298,8 @@ export type ProjectVersion = {
   downloadHref: string | null;
   /** The My music track this version was made from. */
   fromTrack: { id: string; title: string } | null;
+  /** An edit cut from that track, not the track sent as it is. */
+  isEdit: boolean;
   /** The cut laid back to picture. */
   laybackUrl: string | null;
   /** The source track's ISRC and ISWC, once it is signed to a house. */
@@ -391,6 +393,8 @@ export async function loadVersions(
         id: r.id,
         composerId: r.user_id,
         fromTrack: source ? { id: source.trackId, title: source.trackTitle } : null,
+        // Sent as it is, the file keeps the track's own name; an edit is its own upload.
+        isEdit: !!source && (!track || file?.name !== track.storagePath.split('/').pop()),
         laybackUrl: source?.laybackUrl ?? null,
         codes,
         details,

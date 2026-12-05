@@ -47,6 +47,7 @@ export default function DemoSheet({
   const playing = !!v.audioUrl && track?.url === v.audioUrl && isPlaying;
   const status = composerStatus({ status: v.status, briefType: 'client' });
   const source = v.fromTrack?.title ?? null;
+  const madeFrom = source ? (v.isEdit ? `Edit of ${source}` : `${source}, sent as it is`) : null;
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -132,10 +133,13 @@ export default function DemoSheet({
                   <IconNote size={13} />
                   {viewer === 'composer' ? (
                     <Link href={`/tracks/${v.fromTrack!.id}`} className="hover:text-[var(--text-primary)] hover:underline underline-offset-2">
-                      Made from {source} in My music
+                      {madeFrom} <span className="text-[var(--text-dim)]">· Open the original</span>
                     </Link>
                   ) : (
-                    <span>Made from {source}{v.signedTo ? `, accepted by ${v.signedTo}` : ''}</span>
+                    <span>
+                      {madeFrom}
+                      {v.signedTo ? ` · Accepted by ${v.signedTo}` : ''}
+                    </span>
                   )}
                 </p>
               )}
@@ -172,7 +176,7 @@ export default function DemoSheet({
           </Section>
 
           {d && (
-            <Section title={source ? `About ${source}` : 'About this demo'}>
+            <Section title={source ? `About the original: ${source}` : 'About this demo'}>
               <dl className="rounded-2xl border border-[var(--border-card)] bg-[var(--bg-card)] divide-y divide-[var(--border-base)]">
                 {facts.map((f) => (
                   <div key={f.label} className="grid grid-cols-[84px_minmax(0,1fr)] gap-3 px-4 py-2.5 text-[14px]">

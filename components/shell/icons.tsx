@@ -206,3 +206,11 @@ export const IconNote = (p: IconProps) => (
     <circle cx="11.25" cy="10.5" r="1.75" />
   </Svg>
 );
+
+export const IconMore = (p: IconProps) => (
+  <Svg {...p}>
+    <circle cx="3.5" cy="8" r="0.9" fill="currentColor" stroke="none" />
+    <circle cx="8" cy="8" r="0.9" fill="currentColor" stroke="none" />
+    <circle cx="12.5" cy="8" r="0.9" fill="currentColor" stroke="none" />
+  </Svg>
+);
