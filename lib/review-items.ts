@@ -1,6 +1,7 @@
 import type { createAdminClient } from '@/lib/supabase/admin';
 import { SUBMISSION_BUCKET } from '@/lib/audio-upload';
 import { catalogPartnerById, catalogPartnerFromBrief } from '@/lib/partners';
+import { houseForBrief } from '@/lib/houses';
 import { readHandoffs, readRights } from '@/lib/handoff';
 import { readCatalogLinks } from '@/lib/catalog-links';
 import { readTrackTags } from '@/lib/track-tags';
@@ -118,7 +119,10 @@ async function loadBriefs(admin: Admin, ids: string[]): Promise<Record<string, B
           {
             isClient: client,
             name: projectName(b.generated_content, client),
-            catalogId: catalogPartnerFromBrief(b.generated_content)?.id ?? 'sonant',
+            // Custom briefs name their house in their own field.
+            catalogId: client
+              ? (houseForBrief(b.generated_content, 'client').partnerId ?? 'sonant')
+              : (catalogPartnerFromBrief(b.generated_content)?.id ?? 'sonant'),
             genres: b.genres ?? [],
             moods: b.moods ?? [],
           },

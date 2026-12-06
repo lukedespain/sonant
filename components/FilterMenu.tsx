@@ -24,6 +24,7 @@ export default function FilterMenu({
   alignEnd?: boolean;
 }) {
   const [open, setOpen] = useState(false);
+  const [flip, setFlip] = useState(false);
   const [q, setQ] = useState('');
   const ref = useRef<HTMLDivElement>(null);
   const on = new Set(value.map(norm));
@@ -50,7 +51,12 @@ export default function FilterMenu({
     <div ref={ref} className={`relative ${stretch ? 'flex-1 min-w-0 sm:flex-none' : ''}`}>
       <button
         type="button"
-        onClick={() => setOpen((o) => !o)}
+        onClick={(e) => {
+          // Open toward the left when there is no room to the right, so the menu never runs off the page.
+          const r = e.currentTarget.getBoundingClientRect();
+          setFlip(r.left + 264 > window.innerWidth);
+          setOpen((o) => !o);
+        }}
         aria-expanded={open}
         className={`h-10 px-3.5 rounded-full border text-[13px] flex items-center gap-2 whitespace-nowrap transition-colors ${stretch ? 'w-full justify-center sm:w-auto' : ''} ${
           value.length > 0
@@ -65,7 +71,7 @@ export default function FilterMenu({
         </svg>
       </button>
       {open && (
-        <div className={`absolute ${alignEnd ? 'right-0 sm:right-auto sm:left-0' : 'left-0'} top-full mt-2 z-30 w-64 p-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] shadow-2xl animate-rise`}>
+        <div className={`absolute ${flip ? 'right-0' : alignEnd ? 'right-0 sm:right-auto sm:left-0' : 'left-0'} top-full mt-2 z-30 w-64 p-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] shadow-2xl animate-rise`}>
           {searchable && options.length > 8 && (
             <input
               autoFocus
