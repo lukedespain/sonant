@@ -8,7 +8,7 @@ import { StatusPill, type Tone } from '@/components/ui';
 import { IconBriefs, IconSearch } from '@/components/shell/icons';
 import { catalogPartnerById } from '@/lib/partners';
 import { norm, titleCase } from '@/lib/sound';
-import { openTrackPanel } from '@/lib/track-panel';
+import { openTrackPanel, rememberTrack } from '@/lib/track-panel';
 import type { ReviewItem } from '@/lib/review-items';
 
 type State = 'signing' | 'link' | 'live';
@@ -121,7 +121,7 @@ export default function CatalogList({ items, showHouse }: { items: ReviewItem[];
                     playing
                       ? player.pause()
                       : i.audioUrl &&
-                        player.play({ url: i.audioUrl, fileName: i.trackTitle, briefId: i.briefId, briefName: i.projectName, submissionId: i.id })
+                        (rememberTrack(i), player.play({ url: i.audioUrl, fileName: i.trackTitle, briefId: i.briefId, briefName: i.projectName, submissionId: i.id }))
                   }
                   aria-label={playing ? 'Pause' : `Play ${i.trackTitle}`}
                   className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 transition-colors disabled:opacity-30 ${

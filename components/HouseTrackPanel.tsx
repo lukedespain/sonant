@@ -14,7 +14,7 @@ import { StatusPill, btn, textareaClass, type Tone } from '@/components/ui';
 import { IconArrowUpRight, IconBriefcase, IconBriefs, IconClose, IconDownload } from '@/components/shell/icons';
 import { catalogPartnerById } from '@/lib/partners';
 import { titleCase } from '@/lib/sound';
-import { OPEN_TRACK_EVENT, openTrackPanel, type OpenTrackDetail } from '@/lib/track-panel';
+import { OPEN_TRACK_EVENT, openTrackPanel, rememberTrack, type OpenTrackDetail } from '@/lib/track-panel';
 import type { ReviewItem, ReviewSend } from '@/lib/review-items';
 
 function shortDate(iso: string) {
@@ -399,6 +399,7 @@ export default function HouseTrackHost() {
     setFailed(false);
     const res = await fetch(`/api/admin/track-panel/${id}`, { cache: 'no-store' }).catch(() => null);
     const json = res?.ok ? ((await res.json()) as { item?: ReviewItem }) : null;
+    if (json?.item) rememberTrack(json.item);
     setOpen((cur) => (cur?.id === id ? { id, item: json?.item ?? cur.item } : cur));
     if (!json?.item) setFailed(true);
   }, []);

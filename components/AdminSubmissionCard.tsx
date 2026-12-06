@@ -12,7 +12,7 @@ import type { SplitsSummary } from '@/lib/splits';
 import SplitsTable, { codesLine } from '@/components/SplitsTable';
 import TagPicker from '@/components/TagPicker';
 import Modal from '@/components/Modal';
-import { openTrackPanel } from '@/lib/track-panel';
+import { openTrackPanel, rememberTrack } from '@/lib/track-panel';
 import type { ReviewItem } from '@/lib/review-items';
 
 export type AdminHandoff = {
@@ -193,8 +193,9 @@ export default function AdminSubmissionCard({ item }: { item: ReviewItem }) {
   function handlePlay(event?: React.MouseEvent) {
     event?.stopPropagation();
     if (!item.audioUrl) return;
-    if (isCurrentlyPlaying) pause();
-    else play({ url: item.audioUrl, fileName: item.trackTitle, briefId: item.briefId, briefName: item.projectName, submissionId: item.id });
+    if (isCurrentlyPlaying) return pause();
+    rememberTrack(item);
+    play({ url: item.audioUrl, fileName: item.trackTitle, briefId: item.briefId, briefName: item.projectName, submissionId: item.id });
   }
 
   const pill: { label: string; tone: Tone } = isDisco
