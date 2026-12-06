@@ -11,7 +11,7 @@ import { announceNewBrief, briefDisplayName } from '@/lib/brief-announcements';
 import { catalogPartnerById, catalogPartnerFromBrief } from '@/lib/partners';
 import { readHandoffs } from '@/lib/handoff';
 import { normalizeTagList, tagProblem, withTrackTags } from '@/lib/track-tags';
-import { canManageBrief, staffHouseFor } from '@/lib/house-staff';
+import { canManageBrief, canManageSubmission, staffHouseFor } from '@/lib/house-staff';
 import { classifyBrief } from '@/lib/brief-kind';
 import { houseForBrief } from '@/lib/houses';
 
@@ -468,11 +468,7 @@ export async function recordDecision(input: {
   const staffHouse = isSiteAdmin(user) ? null : staffHouseFor(user);
   if (!isSiteAdmin(user)) {
     if (!staffHouse) return { error: 'Not authorized.' };
-    const { data: sub } = await admin.from('submissions').select('brief_id').eq('id', submissionId).maybeSingle();
-    const { data: b } = sub
-      ? await admin.from('briefs').select('user_id, brief_type, generated_content').eq('id', sub.brief_id).maybeSingle()
-      : { data: null };
-    if (!b || !canManageBrief(user, b.generated_content, classifyBrief(b))) return { error: 'Not authorized.' };
+    if (!(await canManageSubmission(admin, user, submissionId))) return { error: 'Not authorized.' };
     if (staffHouse.partnerId) params = { ...params, catalogId: staffHouse.partnerId };
   }
   if (decision === 'accepted') {

@@ -91,6 +91,14 @@ export default async function DashboardPage({
     readSplitsMany(admin, signedIds),
   ]);
   const houseTags = readTrackTags(user.app_metadata);
+  // Signed to a house on exclusive terms: that house runs the track's DNA from here.
+  const lockedHouse = (id: string, status: string) => {
+    const h = handoffs[id];
+    if (status !== 'accepted' || !h?.agreedAt) return null;
+    const partner = catalogPartnerById(h.catalogId);
+    return partner?.exclusive ? partner.name : null;
+  };
+  const managedNote = (house: string | null) => (house ? `${house} manages this track now. Ask them if something needs changing.` : null);
   // The record for a track sent straight to a request. Tags fall back to the
   // ones the house gave it when it was accepted.
   const directInfo = (id: string, fileName: string | null, house: string | undefined, at: string): TrackInfo => {
@@ -114,6 +122,7 @@ export default async function DashboardPage({
       rights: [],
       fileName,
       addedAt: at,
+      lockedNote: managedNote(lockedHouse(id, 'accepted')),
     };
   };
   const submissions: SubmissionItem[] = rows.map((s) => ({
@@ -123,6 +132,7 @@ export default async function DashboardPage({
     briefImage: briefMap[s.brief_id as string]?.image ?? null,
     briefArtText: briefMap[s.brief_id as string]?.art,
     needsSignature: s.status === 'accepted' && !!handoffs[s.id as string] && !handoffs[s.id as string].agreedAt,
+    lockedTo: lockedHouse(s.id as string, s.status as string),
     trackName: fileNames[s.id as string] ?? null,
     briefType: briefMap[s.brief_id as string]?.kind ?? 'catalog',
     houseName: briefMap[s.brief_id as string]?.house,
@@ -198,6 +208,7 @@ export default async function DashboardPage({
         rights: rightsList(t.rights),
         fileName: t.storagePath.split('/').pop() ?? null,
         addedAt: t.createdAt,
+        lockedNote: managedNote(t.lockedTo),
       },
     };
   });

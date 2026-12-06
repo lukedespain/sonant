@@ -108,7 +108,7 @@ export default function AudioPlayerBar() {
                   }}
                   className="text-[9px] tracking-[0.2em] uppercase text-[var(--accent)] hover:underline shrink-0 whitespace-nowrap"
                 >
-                  Track details →
+                  Track DNA →
                 </button>
               ) : (
                             <Link

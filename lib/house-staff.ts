@@ -1,6 +1,7 @@
 import { isSiteAdmin } from '@/lib/admin';
 import { HOUSES, houseForBrief, type House } from '@/lib/houses';
 import { classifyBrief } from '@/lib/brief-kind';
+import { readHandoffs } from '@/lib/handoff';
 import type { createAdminClient } from '@/lib/supabase/admin';
 
 type UserLike = { id: string; email?: string | null; email_confirmed_at?: string | null } | null | undefined;
@@ -29,11 +30,16 @@ type AdminClient = ReturnType<typeof createAdminClient>;
 /** Whether this person may act on one submission: Sonant admins always, house staff for their own house. */
 export async function canManageSubmission(admin: AdminClient, user: UserLike, submissionId: string): Promise<boolean> {
   if (isSiteAdmin(user)) return true;
-  if (!staffHouseFor(user) || !submissionId) return false;
-  const { data: sub } = await admin.from('submissions').select('brief_id').eq('id', submissionId).maybeSingle();
-  const briefId = (sub as { brief_id?: string } | null)?.brief_id;
-  if (!briefId) return false;
-  const { data: b } = await admin.from('briefs').select('user_id, brief_type, generated_content').eq('id', briefId).maybeSingle();
+  const house = staffHouseFor(user);
+  if (!house || !submissionId) return false;
+  const { data: sub } = await admin.from('submissions').select('brief_id, user_id').eq('id', submissionId).maybeSingle();
+  const row = sub as { brief_id?: string; user_id?: string } | null;
+  if (!row?.brief_id) return false;
+  const { data: b } = await admin.from('briefs').select('user_id, brief_type, generated_content').eq('id', row.brief_id).maybeSingle();
   const brief = b as { user_id: string | null; brief_type: string | null; generated_content: unknown } | null;
-  return !!brief && canManageBrief(user, brief.generated_content, classifyBrief(brief));
+  if (brief && canManageBrief(user, brief.generated_content, classifyBrief(brief))) return true;
+  // A track Sonant scouted to this house sits on a Sonant brief, but the house accepted it and it signs with them.
+  if (!house.partnerId || !row.user_id) return false;
+  const owner = (await admin.auth.admin.getUserById(row.user_id)).data?.user;
+  return readHandoffs(owner?.app_metadata)[submissionId]?.catalogId === house.partnerId;
 }

@@ -9,12 +9,12 @@ import { useAudioPlayer } from '@/contexts/AudioPlayerContext';
 import BriefArt from '@/components/BriefArt';
 import PlayPauseIcon from '@/components/PlayPauseIcon';
 import TagPicker from '@/components/TagPicker';
-import { CatalogLinkField, HandoffPanel, TrackFacts, status_ } from '@/components/AdminSubmissionCard';
+import { CatalogLinkField, HandoffPanel, status_ } from '@/components/AdminSubmissionCard';
+import { AboutTrack, StemsStrip } from '@/components/SubmissionHistory';
 import { StatusPill, btn, textareaClass, type Tone } from '@/components/ui';
 import { IconArrowUpRight, IconBriefcase, IconBriefs, IconClose, IconDownload } from '@/components/shell/icons';
 import { catalogPartnerById } from '@/lib/partners';
-import { titleCase } from '@/lib/sound';
-import { OPEN_TRACK_EVENT, openTrackPanel, rememberTrack, type OpenTrackDetail } from '@/lib/track-panel';
+import { OPEN_TRACK_EVENT, rememberTrack, type OpenTrackDetail } from '@/lib/track-panel';
 import type { ReviewItem, ReviewSend } from '@/lib/review-items';
 
 function shortDate(iso: string) {
@@ -37,75 +37,6 @@ function Section({ title, children, action }: { title: string; children: React.R
       </div>
       {children}
     </section>
-  );
-}
-
-/** The genres and moods a house tagged an accepted track with, editable in place. */
-function HouseTags({ item, onSaved }: { item: ReviewItem; onSaved: () => void }) {
-  const start = item.savedTags ?? { genres: item.composerInfo?.genres ?? [], moods: item.composerInfo?.moods ?? [] };
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(start);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function save() {
-    setBusy(true);
-    setError(null);
-    const res = await fetch('/api/admin/roster/tags', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ submissionId: item.id, ...draft }),
-    });
-    const json = (await res.json().catch(() => ({}))) as { error?: string };
-    setBusy(false);
-    if (!res.ok) return setError(json.error ?? 'Could not save.');
-    setEditing(false);
-    onSaved();
-  }
-
-  const tags = item.savedTags ? [...item.savedTags.genres, ...item.savedTags.moods] : [];
-  return (
-    <Section
-      title="Your tags"
-      action={
-        !editing && (
-          <button type="button" onClick={() => setEditing(true)} className="text-[13px] text-[var(--text-muted)] hover:text-[var(--text-primary)]">
-            {tags.length ? 'Edit' : 'Add tags'}
-          </button>
-        )
-      }
-    >
-      {editing ? (
-        <div className="flex flex-col gap-3">
-          <TagPicker
-            genreOptions={[...new Set([...item.briefGenres, ...(item.composerInfo?.genres ?? [])])]}
-            moodOptions={[...new Set([...item.briefMoods, ...(item.composerInfo?.moods ?? [])])]}
-            value={draft}
-            onChange={setDraft}
-          />
-          {error && <p className="text-[13px] text-[var(--danger)]">{error}</p>}
-          <div className="flex gap-2">
-            <button type="button" onClick={() => void save()} disabled={busy} className={btn('primary', 'sm')}>
-              {busy ? 'Saving…' : 'Save tags'}
-            </button>
-            <button type="button" onClick={() => setEditing(false)} className={btn('ghost', 'sm')}>
-              Cancel
-            </button>
-          </div>
-        </div>
-      ) : tags.length ? (
-        <div className="flex flex-wrap gap-1.5">
-          {tags.map((t) => (
-            <span key={t} className="inline-flex items-center h-6 px-2.5 rounded-full bg-[var(--accent-soft)] text-[12px] text-[var(--text-secondary)]">
-              {titleCase(t)}
-            </span>
-          ))}
-        </div>
-      ) : (
-        <StatusPill tone="warning">Needs tags</StatusPill>
-      )}
-      <p className="mt-2 text-[12px] text-[var(--text-dim)]">They place the composer on your roster and filter your catalog. Only your team sees them.</p>
-    </Section>
   );
 }
 
@@ -141,7 +72,7 @@ export function HouseTrackPanel({ item, onClose, onChanged }: { item: ReviewItem
       : { label: 'Clicked through', tone: 'warning' as Tone }
     : item.isClient && isSent
       ? { label: 'Sent to the client', tone: 'info' as Tone }
-      : status_(item.status, isSent, catalogName, item.handoff);
+      : status_(item.status, isSent, catalogName, item.handoff, !!catalogPartnerById(item.catalogId)?.exclusive);
   const playing = isPlaying && (active?.submissionId === item.id || (!!item.audioUrl && active?.url === item.audioUrl));
   const composer = item.composerName || item.composerEmail;
 
@@ -248,20 +179,13 @@ export function HouseTrackPanel({ item, onClose, onChanged }: { item: ReviewItem
             <p className="mt-6 text-[14px] text-[var(--text-muted)]">A click-through to Disco. Mark it delivered once it is in the inbox.</p>
           ) : (
             <>
-              <Section title="The sound">{item.composerInfo ? <TrackFacts info={item.composerInfo} /> : <p className="text-[14px] text-[var(--text-muted)]">The composer gave no details.</p>}</Section>
-
-              {item.status === 'accepted' && !item.isClient && <HouseTags key={JSON.stringify(item.savedTags)} item={item} onSaved={() => { router.refresh(); onChanged(); }} />}
+              <StemsStrip key={`stems:${item.dna.stemsUrl ?? ''}:${item.dna.stems}`} info={item.dna} onSaved={onChanged} />
+              <AboutTrack key={`dna:${JSON.stringify(item.dna)}`} info={item.dna} onSaved={onChanged} />
 
               {item.status === 'accepted' && !item.isClient && (!item.handoff || item.handoff.agreedAt) && (
                 <div className="mt-8">
                   <CatalogLinkField key={item.catalogLink ?? ''} submissionId={item.id} catalogName={catalogName} initial={item.catalogLink} />
                 </div>
-              )}
-
-              {item.handoff && (
-                <Section title="Sign-on">
-                  <HandoffPanel handoff={item.handoff} catalogName={catalogName} splits={item.splits} />
-                </Section>
               )}
             </>
           )}
@@ -272,36 +196,41 @@ export function HouseTrackPanel({ item, onClose, onChanged }: { item: ReviewItem
                 const st = sendStatus(s);
                 const here = s.submissionId === item.id;
                 const Icon = s.isClient ? IconBriefcase : IconBriefs;
+                const body = (
+                  <>
+                    <span className="w-8 h-8 rounded-lg bg-[var(--bg-elevated)] flex items-center justify-center text-[var(--text-muted)] shrink-0" title={s.isClient ? 'Custom brief' : 'Library brief'}>
+                      <Icon size={14} />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[14px] font-medium truncate">{s.briefName}</span>
+                      <span className="block text-[12px] text-[var(--text-dim)] truncate">
+                        {[s.scouted ? 'Sent by Sonant' : s.isClient ? 'Custom brief' : 'Library brief', s.version, shortDate(s.at)].filter(Boolean).join(' · ')}
+                      </span>
+                    </span>
+                    <StatusPill tone={st.tone}>{st.label}</StatusPill>
+                  </>
+                );
+                const cls = `w-full text-left flex items-center gap-3 px-4 py-3 ${here ? 'bg-[var(--accent-soft)]' : ''}`;
                 return (
                   <li key={s.submissionId}>
-                    <button
-                      type="button"
-                      disabled={here}
-                      onClick={() => openTrackPanel(s.submissionId)}
-                      className={`w-full text-left flex items-center gap-3 px-4 py-3 ${here ? 'bg-[var(--accent-soft)]' : 'row-hover'}`}
-                    >
-                      <span className="w-8 h-8 rounded-lg bg-[var(--bg-elevated)] flex items-center justify-center text-[var(--text-muted)] shrink-0" title={s.isClient ? 'Custom brief' : 'Library brief'}>
-                        <Icon size={14} />
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block text-[14px] font-medium truncate">{s.briefName}</span>
-                        <span className="block text-[12px] text-[var(--text-dim)] truncate">
-                          {s.isClient ? 'Custom brief' : 'Library brief'} · {shortDate(s.at)}
-                        </span>
-                      </span>
-                      <StatusPill tone={st.tone}>{st.label}</StatusPill>
-                    </button>
+                    {s.scouted ? (
+                      <div className={cls}>{body}</div>
+                    ) : (
+                      <Link href={s.isClient ? `/projects/${s.briefId}` : `/briefs/${s.briefId}`} className={`${cls} row-hover`}>
+                        {body}
+                      </Link>
+                    )}
                   </li>
                 );
               })}
             </ul>
-            <Link
-              href={item.isClient ? `/projects/${item.briefId}` : `/briefs/${item.briefId}`}
-              className="mt-3 inline-flex items-center gap-1 text-[13px] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-            >
-              Open {item.isClient ? 'the custom brief' : 'the brief'} <IconArrowUpRight size={12} />
-            </Link>
           </Section>
+
+          {item.handoff && (
+            <Section title="Sign-on">
+              <HandoffPanel handoff={item.handoff} catalogName={catalogName} splits={item.splits} />
+            </Section>
+          )}
 
           {!isDisco && deciding && (
             <>

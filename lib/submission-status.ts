@@ -2,7 +2,13 @@ import type { Tone } from '@/components/ui';
 
 // Plain helpers (no 'use client'), so server pages and client components can both call them.
 
-type StatusInput = { status: string; needsSignature?: boolean; briefType?: string };
+type StatusInput = {
+  status: string;
+  needsSignature?: boolean;
+  briefType?: string;
+  /** The house the track is signed to on exclusive terms. */
+  lockedTo?: string | null;
+};
 
 export function isProject(sub: { briefType?: string }) {
   return sub.briefType === 'client';
@@ -18,9 +24,8 @@ export function composerStatus(
     return { label: 'With our team', tone: 'warning' };
   }
   if (sub.status === 'accepted') {
-    return sub.needsSignature
-      ? { label: 'Sign to finish', tone: 'signal', pulse: true }
-      : { label: 'Accepted', tone: 'positive' };
+    if (sub.needsSignature) return { label: 'Sign to finish', tone: 'signal', pulse: true };
+    return sub.lockedTo ? { label: `Exclusive to ${sub.lockedTo}`, tone: 'positive' } : { label: 'Accepted', tone: 'positive' };
   }
   if (sub.status === 'not_accepted') return { label: 'Not selected', tone: 'muted' };
   if (sub.status === 'withdrawn') return { label: 'Withdrawn', tone: 'muted' };

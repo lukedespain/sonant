@@ -4,26 +4,27 @@ import { useMemo, useState } from 'react';
 import { useAudioPlayer } from '@/contexts/AudioPlayerContext';
 import FilterMenu from '@/components/FilterMenu';
 import PlayPauseIcon from '@/components/PlayPauseIcon';
-import { StatusPill, type Tone } from '@/components/ui';
 import { IconBriefs, IconSearch } from '@/components/shell/icons';
 import { catalogPartnerById } from '@/lib/partners';
 import { norm, titleCase } from '@/lib/sound';
 import { openTrackPanel, rememberTrack } from '@/lib/track-panel';
 import type { ReviewItem } from '@/lib/review-items';
 
-type State = 'signing' | 'link' | 'live';
+/** What still needs doing on an accepted track, as small lights. */
+type Light = 'on' | 'off' | 'na';
+const linkLight = (i: ReviewItem): Light => (i.catalogLink ? 'on' : 'off');
+const stemsLight = (i: ReviewItem): Light => (i.composerInfo?.stemsUrl ? 'on' : i.composerInfo?.noStems ? 'na' : 'off');
+const LINK_LABEL: Record<Light, string> = { on: 'In the catalog', off: 'No catalog link', na: '' };
+const STEMS_LABEL: Record<Light, string> = { on: 'Stems linked', off: 'No stems yet', na: 'No stems needed' };
 
-/** Where an accepted track is in getting into the catalog. */
-function stateOf(i: ReviewItem): State {
-  if (i.handoff && !i.handoff.agreedAt) return 'signing';
-  return i.catalogLink ? 'live' : 'link';
+function Dot({ light, label }: { light: Light; label: string }) {
+  const color = light === 'on' ? 'var(--positive)' : light === 'off' ? 'var(--warning)' : 'var(--text-dimmer)';
+  return (
+    <span className="inline-flex w-10 justify-center" title={label} aria-label={label}>
+      <span className="w-2 h-2 rounded-full" style={{ background: color }} />
+    </span>
+  );
 }
-
-const STATE: Record<State, { label: string; tone: Tone }> = {
-  signing: { label: 'Awaiting signature', tone: 'signal' },
-  link: { label: 'Needs catalog link', tone: 'warning' },
-  live: { label: 'In the catalog', tone: 'positive' },
-};
 
 /** The house's tags, or the composer's own until the house sets some. */
 function tagsOf(i: ReviewItem) {
@@ -52,7 +53,10 @@ export default function CatalogList({ items, showHouse }: { items: ReviewItem[];
   const genreOptions = useMemo(() => tally(items, (i) => tagsOf(i).genres), [items]);
   const moodOptions = useMemo(() => tally(items, (i) => tagsOf(i).moods), [items]);
   const briefOptions = useMemo(() => tally(items, (i) => [i.projectName]), [items]);
-  const stateOptions = useMemo(() => tally(items, (i) => [STATE[stateOf(i)].label]), [items]);
+  const stateOptions = useMemo(
+    () => tally(items, (i) => [LINK_LABEL[linkLight(i)], STEMS_LABEL[stemsLight(i)]].filter(Boolean)),
+    [items],
+  );
   const vocalOptions = useMemo(() => tally(items, (i) => (i.composerInfo?.vocals ? [i.composerInfo.vocals] : [])), [items]);
 
   const shown = items.filter((i) => {
@@ -63,7 +67,8 @@ export default function CatalogList({ items, showHouse }: { items: ReviewItem[];
     const m = new Set(t.moods.map(norm));
     if (!genres.every((x) => g.has(norm(x))) || !moods.every((x) => m.has(norm(x)))) return false;
     if (briefs.length && !briefs.some((b) => norm(b) === norm(i.projectName))) return false;
-    if (states.length && !states.some((s) => norm(s) === norm(STATE[stateOf(i)].label))) return false;
+    const lights = [LINK_LABEL[linkLight(i)], STEMS_LABEL[stemsLight(i)]].map(norm);
+    if (states.length && !states.every((s) => lights.includes(norm(s)))) return false;
     if (vocals.length && !vocals.some((v) => norm(v) === norm(i.composerInfo?.vocals ?? ''))) return false;
     return true;
   });
@@ -99,18 +104,37 @@ export default function CatalogList({ items, showHouse }: { items: ReviewItem[];
         <FilterMenu label="Status" options={stateOptions} value={states} onChange={setStates} alignEnd />
       </div>
 
-      <p className="mb-3 text-[13px] text-[var(--text-dim)] tabular-nums">
-        {shown.length === items.length ? `${items.length} ${items.length === 1 ? 'track' : 'tracks'}` : `${shown.length} of ${items.length} tracks`}
-      </p>
+      <div className="mb-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-[12px] text-[var(--text-dim)]">
+        <span className="tabular-nums text-[13px]">
+          {shown.length === items.length ? `${items.length} ${items.length === 1 ? 'track' : 'tracks'}` : `${shown.length} of ${items.length} tracks`}
+        </span>
+        <span className="ml-auto inline-flex items-center gap-1.5">
+          <span className="w-2 h-2 rounded-full bg-[var(--positive)]" /> Done
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="w-2 h-2 rounded-full bg-[var(--warning)]" /> To do
+        </span>
+      </div>
 
       {shown.length === 0 ? (
         <p className="rounded-2xl border border-dashed border-[var(--border-subtle)] px-6 py-14 text-center text-[14px] text-[var(--text-muted)]">Nothing matches that.</p>
       ) : (
         <ul className="rounded-2xl border border-[var(--border-card)] bg-[var(--bg-card)] divide-y divide-[var(--border-base)] overflow-hidden">
+          <li className="flex items-center gap-3 md:gap-4 px-3 md:px-4 h-9 text-[12px] text-[var(--text-dim)]" aria-hidden="true">
+            <span className="w-10 shrink-0" />
+            <span className="min-w-0 flex-1 grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)_auto] gap-x-4">
+              <span>Track</span>
+              <span className="hidden md:block">Brief</span>
+              <span className="hidden md:block">Tags</span>
+              <span className="justify-self-end flex items-center gap-1">
+                <span className="w-10 text-center" title="Catalog link">Link</span>
+                <span className="w-10 text-center" title="Stems">Stems</span>
+              </span>
+            </span>
+          </li>
           {shown.map((i) => {
             const playing = player.isPlaying && player.track?.submissionId === i.id;
             const t = tagsOf(i);
-            const st = STATE[stateOf(i)];
             const facts = [i.composerInfo?.bpm ? `${i.composerInfo.bpm} BPM` : null, i.composerInfo?.key || null].filter(Boolean).join(' · ');
             return (
               <li key={i.id} className="flex items-center gap-3 md:gap-4 px-3 md:px-4 py-3 row-hover">
@@ -153,8 +177,9 @@ export default function CatalogList({ items, showHouse }: { items: ReviewItem[];
                   <span className="hidden md:block min-w-0 text-[13px] text-[var(--text-muted)] truncate">
                     {[...t.genres, ...t.moods].slice(0, 3).map(titleCase).join(', ') || '·'}
                   </span>
-                  <span className="justify-self-end">
-                    <StatusPill tone={st.tone}>{st.label}</StatusPill>
+                  <span className="justify-self-end flex items-center gap-1">
+                    <Dot light={linkLight(i)} label={LINK_LABEL[linkLight(i)]} />
+                    <Dot light={stemsLight(i)} label={STEMS_LABEL[stemsLight(i)]} />
                   </span>
                 </button>
               </li>

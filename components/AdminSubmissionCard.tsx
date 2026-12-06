@@ -110,11 +110,11 @@ export function CatalogLinkField({ submissionId, catalogName, initial }: { submi
       className={`rounded-xl border px-4 py-3.5 flex flex-col gap-2.5 ${saved ? 'border-[var(--border-card)] bg-[var(--bg-base)]' : 'border-[var(--signal-line)] bg-[var(--signal-soft)]'}`}
     >
       <div>
-        <p className="text-[13px] font-medium">{saved ? 'In the catalog' : 'Last step: add the catalog link'}</p>
+        <p className="text-[13px] font-medium">{saved ? 'Catalog link' : 'Last step: add the catalog link'}</p>
         <p className="mt-0.5 text-[12px] text-[var(--text-muted)] leading-relaxed">
           {saved
             ? 'The composer can open it from My music.'
-            : `Once the track is up in ${catalogName}, paste its link. The composer gets an email so they can hear it there.`}
+            : `Once it is up in ${catalogName}, paste its link there, like the track's DISCO link. The composer gets an email so they can hear it.`}
         </p>
       </div>
       <div className="flex gap-2">
@@ -202,7 +202,7 @@ export default function AdminSubmissionCard({ item }: { item: ReviewItem }) {
     ? item.deliveryConfirmedAt
       ? { label: 'Delivered', tone: 'positive' }
       : { label: 'Clicked through', tone: 'warning' }
-    : status_(item.status, isSent, catalogName, item.handoff);
+    : status_(item.status, isSent, catalogName, item.handoff, !!catalogPartnerById(item.catalogId)?.exclusive);
 
   const composer = item.composerName || item.composerEmail;
   const undecided = !isDisco && !isDecided;
@@ -325,9 +325,12 @@ export function status_(
   isSent: boolean,
   catalogName: string,
   handoff: AdminHandoff | null,
+  exclusive = false,
 ): { label: string; tone: Tone } {
+  // The same words the composer sees in My music.
   if (status === 'accepted') {
-    if (handoff) return handoff.agreedAt ? { label: 'Accepted · signed', tone: 'positive' } : { label: 'Awaiting signature', tone: 'signal' };
+    if (handoff && !handoff.agreedAt) return { label: 'Awaiting signature', tone: 'signal' };
+    if (handoff && exclusive) return { label: `Exclusive to ${catalogName}`, tone: 'positive' };
     return { label: 'Accepted', tone: 'positive' };
   }
   if (status === 'not_accepted') return { label: 'Not accepted', tone: 'muted' };

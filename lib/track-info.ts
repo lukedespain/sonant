@@ -25,6 +25,8 @@ export type TrackInfo = {
   rights: string[];
   fileName: string | null;
   addedAt: string;
+  /** Set when someone else controls the details now, saying who. Editing is off. */
+  lockedNote?: string | null;
 };
 
 export function rightsList(rights: TrackRights | undefined): string[] {

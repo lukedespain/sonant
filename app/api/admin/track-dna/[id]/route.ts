@@ -1,0 +1,110 @@
+import { NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
+import { createClient } from '@/lib/supabase/server';
+import { createAdminClient } from '@/lib/supabase/admin';
+import { canManageSubmission } from '@/lib/house-staff';
+import { SUBMISSION_BUCKET, toStorageStem } from '@/lib/audio-upload';
+import { readHandoffs, validateStemsUrl } from '@/lib/handoff';
+import { cleanSoundFields, readSubmissionDetails, writeSubmissionDetails } from '@/lib/submission-details';
+import { readLibrary, writeLibrary, TITLE_MAX } from '@/lib/tracks';
+import { tagProblem, withTrackTags } from '@/lib/track-tags';
+
+/**
+ * A house edits an accepted track's DNA: title, sound, tempo, key, notes,
+ * and stems. Once a house accepts a track it runs these, so the change goes
+ * to the track itself and the composer sees the same thing in My music.
+ */
+export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return NextResponse.json({ error: 'Sign in first.' }, { status: 401 });
+
+  const admin = createAdminClient();
+  if (!(await canManageSubmission(admin, user, id))) return NextResponse.json({ error: 'Not authorized.' }, { status: 403 });
+  const { data: sub } = await admin.from('submissions').select('id, user_id, status').eq('id', id).maybeSingle();
+  if (!sub) return NextResponse.json({ error: 'Track not found.' }, { status: 404 });
+  if (sub.status !== 'accepted') return NextResponse.json({ error: 'Accept the track before changing its details.' }, { status: 400 });
+
+  const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
+  const sound = cleanSoundFields(body);
+
+  let title: string | null = null;
+  if ('title' in body) {
+    title = typeof body.title === 'string' ? body.title.replace(/\s+/g, ' ').trim().slice(0, TITLE_MAX) : '';
+    if (!title) return NextResponse.json({ error: 'Give the track a title.' }, { status: 400 });
+  }
+
+  let stems: { stemsUrl: string; noStems: boolean } | null = null;
+  if ('stemsUrl' in body || 'noStems' in body) {
+    const noStems = body.noStems === true;
+    const stemsUrl = noStems ? '' : typeof body.stemsUrl === 'string' ? body.stemsUrl.trim().slice(0, 500) : '';
+    if (stemsUrl) {
+      const problem = validateStemsUrl(stemsUrl);
+      if (problem) return NextResponse.json({ error: problem }, { status: 400 });
+    }
+    stems = { stemsUrl, noStems };
+  }
+
+  const library = await readLibrary(admin, sub.user_id);
+  const track = library.find((t) => t.sent.some((s) => s.submissionId === id));
+  const { data: fresh } = await admin.auth.admin.getUserById(sub.user_id);
+  if (!fresh?.user) return NextResponse.json({ error: 'Composer not found.' }, { status: 404 });
+  let appMetadata = fresh.user.app_metadata ?? {};
+
+  if (track) {
+    // A track from My music: change it there, so every send of it agrees.
+    const next = { ...track, ...sound };
+    if (title) next.title = title;
+    if (stems) {
+      next.stemsUrl = stems.stemsUrl;
+      next.noStems = stems.noStems;
+    }
+    await writeLibrary(admin, sub.user_id, library.map((t) => (t.id === track.id ? next : t)));
+  } else {
+    const saved = (await readSubmissionDetails(admin, id)) ?? {};
+    const next = { ...saved, ...sound };
+    if (stems) {
+      next.stemsUrl = stems.stemsUrl || undefined;
+      next.noStems = stems.noStems;
+    }
+    if (title) {
+      // A track sent straight to a request is named by its file.
+      const { data: objects } = await admin.storage.from(SUBMISSION_BUCKET).list(id, { limit: 20 });
+      const file = (objects ?? []).find((o) => o.name && !o.name.endsWith('/'));
+      if (file) {
+        const ext = file.name.match(/\.[a-z0-9]+$/i)?.[0] ?? '';
+        const name = `${toStorageStem(title)}${ext}`;
+        if (name !== file.name) {
+          const { error } = await admin.storage.from(SUBMISSION_BUCKET).move(`${id}/${file.name}`, `${id}/${name}`);
+          if (error) return NextResponse.json({ error: 'Could not rename the track. Try another title.' }, { status: 500 });
+        }
+      }
+    }
+    try {
+      await writeSubmissionDetails(admin, id, next);
+    } catch {
+      return NextResponse.json({ error: 'Could not save. Try again.' }, { status: 500 });
+    }
+  }
+
+  // The signed hand-off keeps its own copy of the stems; the house tags drive the roster.
+  const handoffs = readHandoffs(appMetadata);
+  const signedIds = (track ? track.sent.map((s) => s.submissionId) : [id]).filter((sid) => handoffs[sid]?.agreedAt);
+  if (stems && signedIds.length) {
+    for (const sid of signedIds) handoffs[sid] = { ...handoffs[sid], stemsUrl: stems.stemsUrl || undefined, noStems: stems.noStems };
+    appMetadata = { ...appMetadata, handoffs };
+  }
+  const tags = { genres: sound.genres ?? [], moods: sound.moods ?? [] };
+  if (sound.genres && sound.moods && !tagProblem(tags)) appMetadata = withTrackTags(appMetadata, id, tags);
+  if (appMetadata !== fresh.user.app_metadata) {
+    const { error } = await admin.auth.admin.updateUserById(sub.user_id, { app_metadata: appMetadata });
+    if (error) return NextResponse.json({ error: 'Could not save. Try again.' }, { status: 500 });
+  }
+
+  revalidatePath('/admin');
+  revalidatePath('/dashboard');
+  return NextResponse.json({ success: true });
+}

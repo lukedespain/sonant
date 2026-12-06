@@ -8,6 +8,8 @@ import { readLibrary, type LibraryTrack } from '@/lib/tracks';
 import { readSubmissionDetailsMany } from '@/lib/submission-details';
 import { readSplitsMany, summarizeSplits, type SplitsSummary } from '@/lib/splits';
 import type { AdminHandoff, ComposerTrackInfo } from '@/components/AdminSubmissionCard';
+import { stemsState } from '@/lib/submission-details';
+import { rightsList, type TrackInfo } from '@/lib/track-info';
 
 type Admin = ReturnType<typeof createAdminClient>;
 
@@ -19,6 +21,10 @@ export type ReviewSend = {
   briefId: string;
   briefName: string;
   isClient: boolean;
+  /** Sonant sent the track to the house itself, not through one of the house's briefs. */
+  scouted: boolean;
+  /** For a custom brief: the version that went, by its file name. */
+  version: string | null;
   status: string;
   at: string;
 };
@@ -56,6 +62,10 @@ export type ReviewItem = {
   splits: SplitsSummary | null;
   /** The other briefs this same track went to, this one included. */
   sends: ReviewSend[];
+  /** Sonant scouted it to the house rather than it coming in on one of the house's briefs. */
+  scouted: boolean;
+  /** The track's DNA, in the same shape composers see in My music. The house edits it once accepted. */
+  dna: TrackInfo;
 };
 
 function isClientBrief(briefType: string | null | undefined, content: BriefContent) {
@@ -146,7 +156,6 @@ export async function loadReviewItems(admin: Admin, opts: { ids?: string[]; part
       : Promise.resolve({ data: [] }),
   ]);
 
-  const scoped = opts.partnerId ? rows.filter((r) => briefMap[r.brief_id]?.catalogId === opts.partnerId) : rows;
 
   const profileMap = Object.fromEntries(
     ((profiles ?? []) as { id: string; full_name: string | null; email: string | null }[]).map((p) => [
@@ -166,11 +175,15 @@ export async function loadReviewItems(admin: Admin, opts: { ids?: string[]; part
     return same[0] ?? null;
   }
 
-  const owners = [...new Set(scoped.filter((r) => r.status !== 'not_accepted').map((r) => r.user_id))];
-  const allOwners = [...new Set(scoped.map((r) => r.user_id))];
+  const owners = [...new Set(rows.filter((r) => r.status !== 'not_accepted').map((r) => r.user_id))];
   const authUsers = Object.fromEntries(
     await Promise.all(owners.map(async (id) => [id, (await admin.auth.admin.getUserById(id)).data?.user ?? null] as const)),
   );
+  // The house a track belongs to: the one it signs with, or else the brief's.
+  const houseOf = (r: SubmissionRow) =>
+    catalogPartnerById(readHandoffs(authUsers[r.user_id]?.app_metadata)[r.id]?.catalogId)?.id ?? briefMap[r.brief_id]?.catalogId ?? 'sonant';
+  const scoped = opts.partnerId ? rows.filter((r) => houseOf(r) === opts.partnerId) : rows;
+  const allOwners = [...new Set(scoped.map((r) => r.user_id))];
   function handoffFor(sub: SubmissionRow): AdminHandoff | null {
     if (sub.status !== 'accepted') return null;
     const owner = authUsers[sub.user_id];
@@ -229,17 +242,31 @@ export async function loadReviewItems(admin: Admin, opts: { ids?: string[]; part
   }
   const missingBriefs = [...rowById.values()].map((r) => r.brief_id).filter((id) => !briefMap[id]);
   Object.assign(briefMap, await loadBriefs(admin, [...new Set(missingBriefs)]));
+  // Custom brief versions are named by their file.
+  const clientSendIds = [...rowById.values()].filter((r) => briefMap[r.brief_id]?.isClient).map((r) => r.id);
+  const versionNames = Object.fromEntries(
+    await Promise.all(
+      clientSendIds.map(async (id) => {
+        if (audioBySubmission[id]) return [id, audioBySubmission[id]!.name] as const;
+        const { data: objects } = await admin.storage.from(SUBMISSION_BUCKET).list(id, { limit: 5 });
+        return [id, (objects ?? []).find((o) => o.name && !o.name.endsWith('/'))?.name ?? null] as const;
+      }),
+    ),
+  );
+  const isScouted = (r: SubmissionRow) => houseOf(r) !== (briefMap[r.brief_id]?.catalogId ?? 'sonant');
   function sendsFor(sub: SubmissionRow): ReviewSend[] {
     const ids = fromLibrary.get(sub.id)?.sent.map((s) => s.submissionId) ?? [sub.id];
     return ids
       .map((id) => rowById.get(id))
       .filter((r): r is SubmissionRow => !!r && r.status !== 'withdrawn')
-      .filter((r) => !opts.partnerId || briefMap[r.brief_id]?.catalogId === opts.partnerId)
+      .filter((r) => !opts.partnerId || houseOf(r) === opts.partnerId)
       .map((r) => ({
         submissionId: r.id,
         briefId: r.brief_id,
-        briefName: briefMap[r.brief_id]?.name ?? 'Untitled',
+        briefName: isScouted(r) ? 'Scouted by Sonant' : (briefMap[r.brief_id]?.name ?? 'Untitled'),
         isClient: !!briefMap[r.brief_id]?.isClient,
+        scouted: isScouted(r),
+        version: versionNames[r.id]?.replace(/\.[^/.]+$/, '') ?? null,
         status: r.status,
         at: r.created_at,
       }))
@@ -253,16 +280,22 @@ export async function loadReviewItems(admin: Admin, opts: { ids?: string[]; part
     const playlistHit = matchPlaylist(sub.user_id, sub.brief_id, signed?.name);
     const handoff = handoffFor(sub);
     const audioName = signed?.name || playlistHit?.file_name || null;
+    const info = composerInfoFor(sub, handoff);
+    const savedTags = readTrackTags(authUsers[sub.user_id]?.app_metadata)[sub.id] ?? null;
+    const lib = fromLibrary.get(sub.id);
+    const trackTitle = lib?.title || audioName?.replace(/\.[^/.]+$/, '') || (delivery === 'disco' ? 'Disco delivery' : 'Untitled track');
+    const scouted = isScouted(sub);
+    const stems = { stemsUrl: info?.stemsUrl ?? null, noStems: info?.noStems ?? false };
     return {
       id: sub.id,
       briefId: sub.brief_id,
-      projectName: brief.name,
+      projectName: scouted ? 'Scouted by Sonant' : brief.name,
       isClient: brief.isClient,
-      catalogId: catalogPartnerById(readHandoffs(authUsers[sub.user_id]?.app_metadata)[sub.id]?.catalogId)?.id ?? brief.catalogId,
+      catalogId: houseOf(sub),
       composerId: sub.user_id,
       composerEmail: profileMap[sub.user_id]?.email ?? 'unknown',
       composerName: profileMap[sub.user_id]?.name ?? '',
-      trackTitle: fromLibrary.get(sub.id)?.title || audioName?.replace(/\.[^/.]+$/, '') || (delivery === 'disco' ? 'Disco delivery' : 'Untitled track'),
+      trackTitle,
       status: sub.status,
       feedback: sub.feedback ?? null,
       createdAt: sub.created_at,
@@ -275,13 +308,32 @@ export async function loadReviewItems(admin: Admin, opts: { ids?: string[]; part
       downloadHref: signed ? `/api/admin/submissions/${sub.id}/download` : (playlistHit?.file_url ?? null),
       playlistHref: playlistHit ? `/briefs/${sub.brief_id}#playlist` : null,
       handoff,
-      composerInfo: composerInfoFor(sub, handoff),
+      composerInfo: info,
       briefGenres: brief.genres,
       briefMoods: brief.moods,
-      savedTags: readTrackTags(authUsers[sub.user_id]?.app_metadata)[sub.id] ?? null,
+      savedTags,
       catalogLink: catalogLinks[sub.id]?.url ?? null,
       splits: summarizeSplits(splitsBySubmission.get(sub.id)),
       sends: sendsFor(sub),
+      scouted,
+      dna: {
+        endpoint: `/api/admin/track-dna/${sub.id}`,
+        pageHref: null,
+        title: trackTitle,
+        genres: savedTags?.genres ?? info?.genres ?? [],
+        moods: savedTags?.moods ?? info?.moods ?? [],
+        taggedBy: null,
+        vocals: info?.vocals ?? null,
+        bpm: info?.bpm ?? null,
+        key: info?.key ?? '',
+        notes: info?.notes ?? '',
+        stems: stemsState(stems),
+        stemsUrl: stems.stemsUrl,
+        rights: rightsList(lib?.rights),
+        fileName: audioName,
+        addedAt: sub.created_at,
+        lockedNote: sub.status === 'accepted' ? null : 'What the composer gave. Accept the track to edit it.',
+      },
     };
   });
 }

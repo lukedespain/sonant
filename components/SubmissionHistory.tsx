@@ -39,6 +39,8 @@ export type SubmissionItem = {
   createdAt: string;
   /** Accepted, but the composer still has to sign on. */
   needsSignature?: boolean;
+  /** Signed to this house on exclusive terms. */
+  lockedTo?: string | null;
   /** Where the house put it in their catalog, once they share the link. */
   catalogLink?: string | null;
   /** The track's own record, for a track sent straight to a request. */
@@ -550,7 +552,7 @@ async function saveTrack(endpoint: string, body: Record<string, unknown>) {
 }
 
 /** Whether the stems are in, not needed, or missing, and a quick way to fix it. */
-function StemsStrip({ info }: { info: TrackInfo }) {
+export function StemsStrip({ info, onSaved }: { info: TrackInfo; onSaved?: () => void }) {
   const router = useRouter();
   const [editing, setEditing] = useState(false);
   const [url, setUrl] = useState(info.stemsUrl ?? '');
@@ -564,6 +566,7 @@ function StemsStrip({ info }: { info: TrackInfo }) {
       await saveTrack(info.endpoint, body);
       setEditing(false);
       router.refresh();
+      onSaved?.();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not save that.');
     } finally {
@@ -605,7 +608,7 @@ function StemsStrip({ info }: { info: TrackInfo }) {
             </span>
           </span>
         </div>
-        {!editing && (
+        {!editing && (!info.lockedNote || missing) && (
           <button type="button" onClick={() => setEditing(true)} className={btn(missing ? 'primary' : 'ghost', 'sm', 'shrink-0')}>
             {missing ? 'Add stems' : 'Change'}
           </button>
@@ -654,7 +657,7 @@ export function Chips({ items }: { items: string[] }) {
 }
 
 /** The track as one record: its sound and the facts a house asks for, editable in one go. */
-function AboutTrack({ info }: { info: TrackInfo }) {
+export function AboutTrack({ info, onSaved }: { info: TrackInfo; onSaved?: () => void }) {
   const router = useRouter();
   const [editing, setEditing] = useState(false);
   const [title, setTitle] = useState(info.title);
@@ -676,6 +679,7 @@ function AboutTrack({ info }: { info: TrackInfo }) {
       await saveTrack(info.endpoint, body);
       setEditing(false);
       router.refresh();
+      onSaved?.();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not save that.');
     } finally {
@@ -701,10 +705,10 @@ function AboutTrack({ info }: { info: TrackInfo }) {
     <section className="mt-8">
       <div className="flex items-baseline justify-between gap-3 mb-3">
         <h3 className="text-[15px] font-semibold tracking-[-0.01em]">
-          About this track
-          {!editing && missingCount > 0 && <span className="ml-2 text-[12px] font-normal text-[var(--text-dim)]">{missingCount} to fill in</span>}
+          Track DNA
+          {!editing && !info.lockedNote && missingCount > 0 && <span className="ml-2 text-[12px] font-normal text-[var(--text-dim)]">{missingCount} to fill in</span>}
         </h3>
-        {!editing && (
+        {!editing && !info.lockedNote && (
           <button type="button" onClick={() => setEditing(true)} className="text-[13px] text-[var(--text-muted)] hover:text-[var(--text-primary)]">
             Edit
           </button>
@@ -772,7 +776,8 @@ function AboutTrack({ info }: { info: TrackInfo }) {
               <dd className="min-w-0 text-[var(--text-secondary)]">{f.value}</dd>
             </div>
           ))}
-          {info.taggedBy && (
+          {info.lockedNote && <p className="px-4 py-2.5 text-[12px] text-[var(--text-dim)]">{info.lockedNote}</p>}
+          {info.taggedBy && !info.lockedNote && (
             <p className="px-4 py-2.5 text-[12px] text-[var(--text-dim)]">Genres and moods were tagged by {info.taggedBy}. Edit them to make them yours.</p>
           )}
         </dl>
