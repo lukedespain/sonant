@@ -224,7 +224,7 @@ export default async function DashboardPage({
 
   return (
     <DashboardView
-      initialTab={tab === 'settings' || tab === 'info' || tab === 'profile' ? 'profile' : 'submissions'}
+      initialTab={tab === 'settings' || tab === 'info' || tab === 'profile' ? 'profile' : tab === 'submissions' ? 'submissions' : 'music'}
       rights={readRights(user.user_metadata)}
       offers={offers}
       name={p?.full_name ?? ''}

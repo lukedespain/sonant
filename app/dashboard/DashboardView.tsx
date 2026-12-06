@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { signOut } from '@/app/auth/actions';
@@ -35,7 +35,7 @@ export type LibraryRow = {
   /** Everything about the track, for the side panel. */
   info: TrackInfo;
 };
-type Tab = 'submissions' | 'profile';
+type Tab = 'music' | 'submissions' | 'profile';
 
 
 export default function DashboardView({
@@ -83,9 +83,18 @@ export default function DashboardView({
   const tab: Tab =
     tabParam === 'profile' || tabParam === 'info' || tabParam === 'settings'
       ? 'profile'
-      : tabParam === null
-        ? initialTab
-        : 'submissions';
+      : tabParam === 'submissions'
+        ? 'submissions'
+        : tabParam === null
+          ? initialTab
+          : 'music';
+
+  // Older links point at offers and alerts on /dashboard: those live in Submissions now.
+  useEffect(() => {
+    if (tab !== 'music') return;
+    const hash = window.location.hash;
+    if (hash === '#offers' || hash === '#alerts' || hash === '#submissions') router.replace(`/dashboard?tab=submissions${hash}`);
+  }, [tab, router]);
   const [rights, setRights] = useState(initialRights);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -322,12 +331,56 @@ export default function DashboardView({
     );
   }
 
+  if (tab === 'submissions') {
+    return (
+      <AppPage>
+        <AppHeader
+          eyebrow={firstName ? `Hi ${firstName}` : undefined}
+          title="Submissions"
+          description="Everything you sent, and where it stands."
+          actions={
+            <Link href="/briefs" className={btn('secondary', 'md')}>
+              Find a request
+            </Link>
+          }
+        />
+
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-8">
+          <Stat label="Submitted" value={String(sentTracks)} hint="Tracks you have sent" />
+          <Stat label="In review" value={String(inReview)} hint="Waiting on a decision" />
+          <Stat label="Accepted" value={String(acceptedCount)} hint="In a house catalog" />
+          <Stat
+            label="Houses"
+            value={String(houses.length)}
+            hint={houses.length ? `Have taken your music: ${houses.join(', ')}` : 'Get a track accepted to join a house'}
+          />
+        </div>
+
+        {offers.length > 0 && (
+          <section id="offers" className="mb-10 scroll-mt-24 flex flex-col gap-4">
+            {offers.map((offer) => (
+              <OfferCard key={offer.submissionId} offer={offer} rights={rights} onRightsSaved={setRights} />
+            ))}
+          </section>
+        )}
+
+        <section id="submissions" className="scroll-mt-24">
+          <SubmissionHistory items={submissions} tracks={tracks} view="submissions" />
+        </section>
+
+        <section className="mt-12" id="alerts">
+          <AlertsPanel initialItems={notifications} />
+        </section>
+      </AppPage>
+    );
+  }
+
   return (
     <AppPage>
       <AppHeader
         eyebrow={firstName ? `Hi ${firstName}` : undefined}
         title="My music"
-        description="Every track you have uploaded or sent, where it went, and where it stands."
+        description="Every track you have, its DNA, and where it went."
         actions={
           <>
             <Link href="/briefs" className={btn('secondary', 'md')}>
@@ -338,36 +391,19 @@ export default function DashboardView({
         }
       />
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-8">
-        <Stat label="Submitted" value={String(sentTracks)} hint="Tracks you have sent" />
-        <Stat label="In review" value={String(inReview)} hint="Waiting on a decision" />
-        <Stat label="Accepted" value={String(acceptedCount)} hint="In a house catalog" />
-        <Stat
-          label="Houses"
-          value={String(houses.length)}
-          hint={houses.length ? `Have taken your music: ${houses.join(', ')}` : 'Get a track accepted to join a house'}
-        />
-      </div>
-
       {offers.length > 0 && (
-        <section id="offers" className="mb-10 scroll-mt-24 flex flex-col gap-4">
-          {offers.map((offer) => (
-            <OfferCard key={offer.submissionId} offer={offer} rights={rights} onRightsSaved={setRights} />
-          ))}
-        </section>
+        <Link
+          href="/dashboard?tab=submissions#offers"
+          className="mb-6 flex items-center justify-between gap-4 rounded-2xl border border-[var(--signal-line)] bg-[var(--signal-soft)] px-5 py-3.5 text-[14px] hover:border-[var(--signal)] transition-colors"
+        >
+          <span>
+            {offers.length} accepted {offers.length === 1 ? 'track is' : 'tracks are'} waiting for you to sign on
+          </span>
+          <span className="text-[var(--signal)] shrink-0">Open submissions →</span>
+        </Link>
       )}
 
-      <section id="submissions" className="scroll-mt-24">
-        <div className="flex items-baseline justify-between gap-4 mb-3">
-          <h2 className="text-[17px] font-semibold tracking-[-0.02em]">Your tracks</h2>
-          <span className="hidden sm:block text-[13px] text-[var(--text-dim)]">Everything you uploaded or sent, and where it stands.</span>
-        </div>
-        <SubmissionHistory items={submissions} tracks={tracks} />
-      </section>
-
-      <section className="mt-12">
-        <AlertsPanel initialItems={notifications} />
-      </section>
+      <SubmissionHistory items={submissions} tracks={tracks} view="music" />
     </AppPage>
   );
 }

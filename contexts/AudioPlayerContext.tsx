@@ -9,6 +9,8 @@ export interface TrackInfo {
   briefName: string;
   /** A submitted track: the player can open its track panel. */
   submissionId?: string;
+  /** A composer's own track: the anchor on /dashboard that opens its DNA. */
+  dnaAnchor?: string;
 }
 
 interface ContextValue {

@@ -4,9 +4,12 @@ import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { EmptyState, StatusPill, btn, inputClass, textareaClass } from '@/components/ui';
+import { EmptyState, SectionHeader, StatusPill, btn, inputClass, textareaClass } from '@/components/ui';
+import FilterMenu from '@/components/FilterMenu';
+import QueueKeys from '@/components/QueueKeys';
+import { BpmMenu, Dot, NO_BPM, bpmMatches, type Bpm, type Light } from '@/components/TrackFilters';
 import TagPicker from '@/components/TagPicker';
-import { GENRE_OPTIONS, MOOD_OPTIONS } from '@/lib/sound';
+import { GENRE_OPTIONS, MOOD_OPTIONS, norm, titleCase } from '@/lib/sound';
 import type { TrackInfo } from '@/lib/track-info';
 import BriefArt from '@/components/BriefArt';
 import type { SplitsSummary } from '@/lib/splits';
@@ -15,11 +18,11 @@ import {
   IconBriefs,
   IconCheck,
   IconChevronLeft,
-  IconChevronRight,
   IconClose,
   IconArrowUpRight,
   IconDownload,
   IconMessage,
+  IconSearch,
   IconWaveform,
 } from '@/components/shell/icons';
 
@@ -114,6 +117,8 @@ type Row = {
   open: OpenTarget;
   /** A track with no stems yet: where to save them. */
   needsStems: { endpoint: string } | null;
+  /** The track's DNA, for the sound column and filters. */
+  info: TrackInfo | null;
 };
 
 /** What the side panel shows: a track in My music, one of its sends, or a track sent straight to a request. */
@@ -126,7 +131,7 @@ function bucketFor(status: string): Row['bucket'] {
 }
 
 /** A track's play button. Fetches a fresh link, then plays in the player bar. */
-function PlayButton({ play, size = 40 }: { play: NonNullable<Row['play']>; size?: number }) {
+function PlayButton({ play, size = 40, anchor, action }: { play: NonNullable<Row['play']>; size?: number; anchor?: string; action?: string }) {
   const { track, isPlaying, play: start, pause } = useAudioPlayer();
   const [url, setUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -154,12 +159,13 @@ function PlayButton({ play, size = 40 }: { play: NonNullable<Row['play']>; size?
         setLoading(false);
       }
     }
-    start({ url: next, fileName: play.name, briefId: play.briefId, briefName: play.briefName });
+    start({ url: next, fileName: play.name, briefId: play.briefId, briefName: play.briefName, dnaAnchor: anchor });
   }
 
   return (
     <button
       type="button"
+      data-action={action}
       onClick={(e) => void toggle(e)}
       aria-label={on ? `Pause ${play.name}` : `Play ${play.name}`}
       title={error ?? undefined}
@@ -248,8 +254,15 @@ function libraryStatus(t: LibraryRow): Status {
   return { label: 'Not sent yet', tone: 'muted' };
 }
 
-export default function SubmissionHistory({ items, tracks = [] }: { items: SubmissionItem[]; tracks?: LibraryRow[] }) {
-  const [filter, setFilter] = useState<Filter>('all');
+export default function SubmissionHistory({
+  items,
+  tracks = [],
+  view = 'music',
+}: {
+  items: SubmissionItem[];
+  tracks?: LibraryRow[];
+  view?: 'music' | 'submissions';
+}) {
   const [openTarget, setOpenTarget] = useState<OpenTarget | null>(null);
   const [stemsFor, setStemsFor] = useState<{ endpoint: string; title: string } | null>(null);
 
@@ -273,6 +286,7 @@ export default function SubmissionHistory({ items, tracks = [] }: { items: Submi
         play: { query: `track=${encodeURIComponent(t.id)}`, name: t.title, briefId: latest?.briefId ?? '', briefName: latest?.briefTitle ?? 'My music' },
         open: { track: t.id, sub: t.submissionIds.length === 1 ? t.submissionIds[0] : null },
         needsStems: t.info.stems === 'missing' ? { endpoint: t.info.endpoint } : null,
+        info: t.info,
       };
     });
     const sent: Row[] = items
@@ -291,6 +305,7 @@ export default function SubmissionHistory({ items, tracks = [] }: { items: Submi
         play: sub.delivery === 'disco' ? null : { query: `submission=${encodeURIComponent(sub.id)}`, name: trackTitle(sub), briefId: sub.briefId, briefName: sub.briefCodename },
         open: { track: null, sub: sub.id },
         needsStems: wantsStems(sub) && sub.info?.stems === 'missing' ? { endpoint: sub.info.endpoint } : null,
+        info: sub.info ?? null,
       }));
     return [...library, ...sent].sort((a, b) => b.date.localeCompare(a.date));
   }, [items, tracks]);
@@ -301,7 +316,6 @@ export default function SubmissionHistory({ items, tracks = [] }: { items: Submi
     return c;
   }, [rows]);
 
-  const visible = filter === 'all' ? rows : rows.filter((r) => r.bucket === filter);
   const openTrack = openTarget?.track ? tracks.find((t) => t.id === openTarget.track) ?? null : null;
   const openSub = openTarget?.sub ? items.find((s) => s.id === openTarget.sub) ?? null : null;
 
@@ -327,6 +341,31 @@ export default function SubmissionHistory({ items, tracks = [] }: { items: Submi
     };
   }, [items, tracks]);
 
+  const sheet = (
+    <>
+      {openTarget && (openTrack || openSub) && (
+        <TrackSheet
+          key={`${openTarget.track ?? ''}-${openTarget.sub ?? ''}`}
+          track={openTrack}
+          sub={openSub}
+          sends={openTrack ? items.filter((s) => openTrack.submissionIds.includes(s.id)) : []}
+          onPick={(sub) => setOpenTarget({ track: openTarget.track, sub })}
+          onClose={() => setOpenTarget(null)}
+        />
+      )}
+      {stemsFor && <AddStemsDialog endpoint={stemsFor.endpoint} trackTitle={stemsFor.title} onClose={() => setStemsFor(null)} />}
+    </>
+  );
+
+  if (view === 'submissions') {
+    return (
+      <>
+        <SubmissionQueue items={items} tracks={tracks} onOpen={setOpenTarget} />
+        {sheet}
+      </>
+    );
+  }
+
   if (rows.length === 0) {
     return (
       <EmptyState
@@ -342,122 +381,268 @@ export default function SubmissionHistory({ items, tracks = [] }: { items: Submi
     );
   }
 
-  const FILTERS: { id: Filter; label: string }[] = [
-    { id: 'all', label: 'All' },
-    { id: 'unsent', label: 'Not sent' },
-    { id: 'review', label: 'In review' },
-    { id: 'accepted', label: 'Accepted' },
-    { id: 'closed', label: 'Not selected' },
-  ];
+  return (
+    <>
+      <MusicList rows={rows} counts={counts} onOpen={setOpenTarget} />
+      {sheet}
+    </>
+  );
+}
 
+const BUCKET_LABEL: Record<Exclude<Filter, 'all'>, string> = {
+  unsent: 'Not sent',
+  review: 'In review',
+  accepted: 'Accepted',
+  closed: 'Not selected',
+};
+
+/** Every track, the way a house sees its catalog: sound, where it went, and stems. */
+function MusicList({ rows, counts, onOpen }: { rows: Row[]; counts: Record<Filter, number>; onOpen: (t: OpenTarget) => void }) {
+  const [query, setQuery] = useState('');
+  const [genres, setGenres] = useState<string[]>([]);
+  const [moods, setMoods] = useState<string[]>([]);
+  const [keys, setKeys] = useState<string[]>([]);
+  const [statuses, setStatuses] = useState<string[]>([]);
+  const [houses, setHouses] = useState<string[]>([]);
+  const [bpm, setBpm] = useState<Bpm>(NO_BPM);
+
+  const options = useMemo(() => {
+    const count = (pick: (r: Row) => string[]) => {
+      const m = new Map<string, { label: string; n: number }>();
+      for (const r of rows)
+        for (const v of new Set(pick(r).filter(Boolean).map(norm))) {
+          const label = m.get(v)?.label ?? titleCase(pick(r).find((x) => norm(x) === v) ?? v);
+          m.set(v, { label, n: (m.get(v)?.n ?? 0) + 1 });
+        }
+      return [...m.values()].sort((a, b) => b.n - a.n || a.label.localeCompare(b.label));
+    };
+    return {
+      genres: count((r) => r.info?.genres ?? []),
+      moods: count((r) => r.info?.moods ?? []),
+      keys: count((r) => (r.info?.key ? [r.info.key] : [])),
+      houses: count((r) => (r.house ? [r.house] : [])),
+      statuses: (Object.keys(BUCKET_LABEL) as Exclude<Filter, 'all'>[])
+        .filter((b) => counts[b] > 0)
+        .map((b) => ({ label: BUCKET_LABEL[b], n: counts[b] })),
+    };
+  }, [rows, counts]);
+  const bpms = rows.map((r) => r.info?.bpm).filter((b): b is number => !!b);
+
+  const shown = rows.filter((r) => {
+    const q = query.trim().toLowerCase();
+    if (q && !`${r.title} ${r.house ?? ''} ${r.brief?.title ?? ''}`.toLowerCase().includes(q)) return false;
+    const g = new Set((r.info?.genres ?? []).map(norm));
+    const m = new Set((r.info?.moods ?? []).map(norm));
+    if (!genres.every((x) => g.has(norm(x))) || !moods.every((x) => m.has(norm(x)))) return false;
+    if (keys.length && !keys.some((k) => norm(k) === norm(r.info?.key ?? ''))) return false;
+    if (houses.length && !houses.some((h) => norm(h) === norm(r.house ?? ''))) return false;
+    if (statuses.length && !statuses.some((x) => norm(x) === norm(BUCKET_LABEL[r.bucket]))) return false;
+    return bpmMatches(bpm, r.info?.bpm);
+  });
+
+  const cols = 'md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.1fr)_150px_40px]';
   return (
     <div>
-      <div className="flex items-center gap-1 mb-4 overflow-x-auto [scrollbar-width:none] -mx-1 px-1" role="tablist">
-        {FILTERS.filter((f) => f.id === 'all' || counts[f.id] > 0 || f.id === 'review' || f.id === 'accepted').map((f) => {
-          const active = filter === f.id;
-          return (
-            <button
-              key={f.id}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() => setFilter(f.id)}
-              className={`h-8 px-3 rounded-full text-[13px] whitespace-nowrap flex items-center gap-1.5 transition-colors ${
-                active
-                  ? 'bg-[var(--accent)] text-[#0A0A0A] font-medium'
-                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--accent-soft)]'
-              }`}
-            >
-              {f.label}
-              <span className={`tabular-nums text-[12px] ${active ? 'text-[#0A0A0A]/60' : 'text-[var(--text-dimmer)]'}`}>
-                {counts[f.id]}
-              </span>
-            </button>
-          );
-        })}
+      <label className="flex items-center gap-2.5 h-11 px-4 mb-3 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-input)] focus-within:border-[var(--signal-line)]">
+        <IconSearch size={15} className="text-[var(--text-dim)] shrink-0" />
+        <span className="sr-only">Search your music</span>
+        <input
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Search track, house, or brief"
+          className="flex-1 min-w-0 bg-transparent border-0 outline-none text-[16px] sm:text-[14px] text-[var(--text-primary)] placeholder:text-[var(--text-dimmer)]"
+        />
+      </label>
+      <div className="flex flex-wrap items-center gap-2 mb-5">
+        <FilterMenu label="Status" options={options.statuses} value={statuses} onChange={setStatuses} />
+        <FilterMenu label="Genre" options={options.genres} value={genres} onChange={setGenres} searchable />
+        <FilterMenu label="Mood" options={options.moods} value={moods} onChange={setMoods} searchable />
+        {bpms.length > 0 && <BpmMenu value={bpm} onChange={setBpm} low={Math.min(...bpms)} high={Math.max(...bpms)} />}
+        <FilterMenu label="Key" options={options.keys} value={keys} onChange={setKeys} />
+        <FilterMenu label="House" options={options.houses} value={houses} onChange={setHouses} />
       </div>
 
-      <div className="rounded-2xl border border-[var(--border-card)] bg-[var(--bg-card)] overflow-hidden">
-        {visible.length === 0 ? (
-          <p className="px-5 py-10 text-center text-[14px] text-[var(--text-muted)]">Nothing here yet.</p>
-        ) : (
-          <ul className="divide-y divide-[var(--border-base)]">
-            {visible.map((row) => {
-              const sent = !!row.house || !!row.brief;
-              return (
-                <li key={row.key} id={row.open.sub && !row.open.track ? `submission-${row.open.sub}` : undefined} className="scroll-mt-28">
-                  <div
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => setOpenTarget(row.open)}
-                    onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setOpenTarget(row.open)}
-                    className="row-hover w-full text-left px-4 md:px-5 py-3.5 flex items-center gap-3 md:gap-4 cursor-pointer"
-                  >
-                    <span className="relative shrink-0">
-                      <Artwork seed={row.artSeed} text={row.artText} />
-                      {row.play && <PlayButton play={row.play} />}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-[14px] font-medium leading-snug truncate">{row.title}</span>
-                      <span className="block mt-0.5 text-[13px] text-[var(--text-dim)] truncate">
-                        {sent ? (
-                          <>
-                            {[row.house, row.brief?.title].filter(Boolean).join(' · ')}
-                            {row.brief && row.brief.more > 0 ? ` and ${row.brief.more} more` : ''}
-                          </>
+      <div className="mb-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-[12px] text-[var(--text-dim)]">
+        <span className="tabular-nums text-[13px]">
+          {shown.length === rows.length ? `${rows.length} ${rows.length === 1 ? 'track' : 'tracks'}` : `${shown.length} of ${rows.length} tracks`}
+        </span>
+        <span className="ml-auto inline-flex items-center gap-1.5">
+          <span className="w-2 h-2 rounded-full bg-[var(--positive)]" /> Stems added
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="w-2 h-2 rounded-full bg-[var(--warning)]" /> Stems missing
+        </span>
+      </div>
+
+      {shown.length === 0 ? (
+        <p className="rounded-2xl border border-dashed border-[var(--border-subtle)] px-6 py-14 text-center text-[14px] text-[var(--text-muted)]">Nothing matches that.</p>
+      ) : (
+        <ul className="rounded-2xl border border-[var(--border-card)] bg-[var(--bg-card)] divide-y divide-[var(--border-base)] overflow-hidden">
+          <li className="hidden md:flex items-center gap-4 px-4 h-9 text-[12px] text-[var(--text-dim)]" aria-hidden="true">
+            <span className="w-10 shrink-0" />
+            <span className={`min-w-0 flex-1 grid ${cols} gap-x-4`}>
+              <span>Track</span>
+              <span>Where it went</span>
+              <span>Sound</span>
+              <span>Status</span>
+              <span className="text-center">Stems</span>
+            </span>
+          </li>
+          {shown.map((row) => {
+            const facts = [row.info?.bpm ? `${row.info.bpm} BPM` : null, row.info?.key || null].filter(Boolean).join(' · ');
+            const tags = [...(row.info?.genres ?? []), ...(row.info?.moods ?? [])];
+            const where = row.house || row.brief ? `${[row.house, row.brief?.title].filter(Boolean).join(' · ')}${row.brief && row.brief.more > 0 ? ` and ${row.brief.more} more` : ''}` : null;
+            const stems: Light | null = !row.info ? null : row.info.stems === 'link' ? 'on' : row.info.stems === 'none' ? 'na' : 'off';
+            return (
+              <li key={row.key} id={row.open.sub && !row.open.track ? `submission-${row.open.sub}` : undefined} className="scroll-mt-28">
+                <div
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => onOpen(row.open)}
+                  onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onOpen(row.open)}
+                  className="row-hover w-full text-left px-3 md:px-4 py-3 flex items-center gap-3 md:gap-4 cursor-pointer"
+                >
+                  <span className="relative shrink-0">
+                    <Artwork seed={row.artSeed} text={row.artText} />
+                    {row.play && <PlayButton play={row.play} anchor={anchorFor(row.open)} />}
+                  </span>
+                  <span className={`min-w-0 flex-1 grid grid-cols-[minmax(0,1fr)_auto] ${cols} gap-x-4 items-center`}>
+                    <span className="min-w-0">
+                      <span className="block text-[14px] font-medium truncate">{row.title}</span>
+                      <span className="block text-[12px] text-[var(--text-dim)] truncate">
+                        {where ? (
+                          <span className="md:hidden">{where}</span>
                         ) : (
                           <>
-                            Not submitted
+                            Not sent
                             {row.fits > 0 && <span className="text-[var(--signal)]"> · Fits {row.fits} open {row.fits === 1 ? 'request' : 'requests'}</span>}
                           </>
                         )}
+                        {where && facts && <span className="hidden md:inline">{facts}</span>}
                       </span>
                     </span>
-                    {row.needsStems && (
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.preventDefault();
-                          e.stopPropagation();
-                          setStemsFor({ endpoint: row.needsStems!.endpoint, title: row.title });
-                        }}
-                        className="hidden sm:inline-flex shrink-0 items-center h-6 px-2.5 rounded-full border border-dashed border-[var(--border-card)] text-[12px] text-[var(--text-muted)] hover:text-[var(--signal)] hover:border-[var(--signal)] transition-colors"
-                      >
-                        + Add stems
-                      </button>
-                    )}
-                    {sent && (
-                      <span className="shrink-0">
+                    <span className="hidden md:block min-w-0 text-[13px] text-[var(--text-secondary)] truncate">{where ?? <span className="text-[var(--text-dimmer)]">·</span>}</span>
+                    <span className="hidden md:block min-w-0">
+                      <span className="block text-[13px] text-[var(--text-secondary)] truncate">{tags.map(titleCase).join(', ') || <span className="text-[var(--text-dimmer)]">No tags yet</span>}</span>
+                      {facts && <span className="block text-[12px] text-[var(--text-dim)] truncate tabular-nums">{facts}</span>}
+                    </span>
+                    <span className="justify-self-end md:justify-self-start min-w-0">
+                      {where ? (
                         <StatusPill tone={row.status.tone} pulse={row.status.pulse}>
                           {row.status.label}
                         </StatusPill>
-                      </span>
-                    )}
-                    <span className="hidden md:flex shrink-0 items-center gap-1 text-[var(--text-dimmer)]">
-                      {row.play && <DownloadButton query={row.play.query} name={row.title} />}
-                      <IconChevronRight size={14} />
+                      ) : (
+                        <span className="text-[12px] text-[var(--text-dim)]">Not sent</span>
+                      )}
                     </span>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </div>
-
-      {openTarget && (openTrack || openSub) && (
-        <TrackSheet
-          key={`${openTarget.track ?? ''}-${openTarget.sub ?? ''}`}
-          track={openTrack}
-          sub={openSub}
-          sends={openTrack ? items.filter((s) => openTrack.submissionIds.includes(s.id)) : []}
-          onPick={(sub) => setOpenTarget({ track: openTarget.track, sub })}
-          onClose={() => setOpenTarget(null)}
-        />
+                    <span className="hidden md:flex justify-center">{stems ? <Dot light={stems} label={stems === 'on' ? 'Stems added' : stems === 'na' ? 'No stems needed' : 'Stems missing'} /> : null}</span>
+                  </span>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
       )}
-      {stemsFor && <AddStemsDialog endpoint={stemsFor.endpoint} trackTitle={stemsFor.title} onClose={() => setStemsFor(null)} />}
     </div>
   );
+}
+
+function anchorFor(open: OpenTarget) {
+  return open.track ? `track-${open.track}` : open.sub ? `submission-${open.sub}` : undefined;
+}
+
+/**
+ * Everything a composer sent, one row per send, grouped the way a house
+ * sees its own queue: what needs them, what is with a house, and what was decided.
+ */
+function SubmissionQueue({ items, tracks, onOpen }: { items: SubmissionItem[]; tracks: LibraryRow[]; onOpen: (t: OpenTarget) => void }) {
+  const parentOf = (id: string) => tracks.find((t) => t.submissionIds.includes(id))?.id ?? null;
+  const group = (sub: SubmissionItem) => {
+    if (sub.needsSignature || splitsState(sub.splits) === 'flagged') return 'you';
+    if (sub.status === 'accepted') return wantsStems(sub) && sub.info?.stems === 'missing' ? 'you' : 'accepted';
+    if (sub.status === 'not_accepted' || sub.status === 'withdrawn') return 'closed';
+    return 'review';
+  };
+  const groups = [
+    { id: 'you', title: 'Needs you', description: 'Sign on, add stems, or sort out a split so the house can use the track.' },
+    { id: 'review', title: 'With the house', description: 'Waiting on a decision, or out with a client.' },
+    { id: 'accepted', title: 'Accepted', description: undefined },
+    { id: 'closed', title: 'Not selected', description: 'Still yours. Send them somewhere else from My music.' },
+  ];
+
+  if (items.length === 0) {
+    return (
+      <EmptyState
+        icon={<IconWaveform size={18} />}
+        title="Nothing sent yet"
+        body="When you send a track to a brief, it shows up here with where it stands."
+        action={
+          <Link href="/briefs" className={btn('primary', 'md')}>
+            See library briefs
+          </Link>
+        }
+      />
+    );
+  }
+
+  return (
+    <QueueKeys actions={false}>
+      <div className="flex flex-col gap-10">
+        {groups.map((g) => {
+          const list = items.filter((s) => group(s) === g.id);
+          if (!list.length) return null;
+          return (
+            <section key={g.id}>
+              <SectionHeader title={g.title} count={list.length} description={g.description} />
+              <div className="flex flex-col gap-2">
+                {list.map((sub) => {
+                  const st = splitsState(sub.splits) === 'flagged' ? SPLIT_FLAGGED : composerStatus(sub);
+                  const open = { track: parentOf(sub.id), sub: sub.id };
+                  const play =
+                    sub.delivery === 'disco'
+                      ? null
+                      : { query: `submission=${encodeURIComponent(sub.id)}`, name: trackTitle(sub), briefId: sub.briefId, briefName: sub.briefCodename };
+                  return (
+                    <div
+                      key={sub.id}
+                      data-queue-row
+                      className="rounded-2xl border border-[var(--border-card)] bg-[var(--bg-card)] transition-colors hover:border-[var(--border-hover)] data-[active=true]:border-[var(--signal-line)] data-[active=true]:shadow-[0_0_0_3px_var(--signal-soft)]"
+                    >
+                      <div className="flex items-center gap-3 md:gap-4 px-3 md:px-4 py-3">
+                        <span className="relative shrink-0">
+                          <Artwork seed={sub.briefId} text={sub.briefArtText} />
+                          {play && <PlayButton play={play} anchor={anchorFor(open)} action="play" />}
+                        </span>
+                        <button
+                          type="button"
+                          data-action="toggle"
+                          onClick={() => onOpen(open)}
+                          className="min-w-0 flex-1 grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_110px_auto] gap-x-4 items-center text-left"
+                        >
+                          <span className="min-w-0">
+                            <span className="block text-[14px] font-medium truncate">{trackTitle(sub)}</span>
+                            <span className="block text-[12px] text-[var(--text-dim)] truncate">{kindLabel(sub)}</span>
+                          </span>
+                          <span className="hidden md:block min-w-0 text-[14px] text-[var(--text-secondary)] truncate">{sub.briefCodename}</span>
+                          <span className="hidden md:block text-[13px] text-[var(--text-muted)] tabular-nums">{shortDate(sub.createdAt)}</span>
+                          <span className="justify-self-end">
+                            <StatusPill tone={st.tone} pulse={st.pulse}>
+                              {st.label}
+                            </StatusPill>
+                          </span>
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          );
+        })}
+      </div>
+    </QueueKeys>
+  );
+
 }
 
 export type Step = { label: string; detail?: string; state: 'done' | 'current' | 'upcoming' | 'stopped'; href?: string };

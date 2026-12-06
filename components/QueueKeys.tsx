@@ -7,7 +7,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
  * A accepts, P passes, Enter opens. Rows mark themselves with data-queue-row and their
  * buttons with data-action.
  */
-export default function QueueKeys({ children }: { children: ReactNode }) {
+export default function QueueKeys({ children, actions = true }: { children: ReactNode; actions?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(-1);
 
@@ -42,9 +42,9 @@ export default function QueueKeys({ children }: { children: ReactNode }) {
       if (key === ' ') {
         e.preventDefault();
         click('play');
-      } else if (key === 'a') {
+      } else if (key === 'a' && actions) {
         click('accept');
-      } else if (key === 'p' || key === 'x') {
+      } else if ((key === 'p' || key === 'x') && actions) {
         click('pass');
       } else if (key === 'enter') {
         click('toggle');
@@ -52,7 +52,7 @@ export default function QueueKeys({ children }: { children: ReactNode }) {
     }
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [index]);
+  }, [index, actions]);
 
   return (
     <div ref={ref}>
@@ -61,8 +61,12 @@ export default function QueueKeys({ children }: { children: ReactNode }) {
           ['↑', '↓', 'move'],
           ['Space', '', 'play'],
           ['Enter', '', 'open'],
-          ['A', '', 'accept'],
-          ['P', '', 'pass'],
+          ...(actions
+            ? [
+                ['A', '', 'accept'],
+                ['P', '', 'pass'],
+              ]
+            : []),
         ].map(([a, b, label]) => (
           <span key={label} className="inline-flex items-center gap-1">
             <kbd className="min-w-5 h-5 px-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[11px] text-[var(--text-secondary)] font-sans inline-flex items-center justify-center">{a}</kbd>

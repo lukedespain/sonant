@@ -90,15 +90,20 @@ function briefItems(data: ShellData): NavItem[] {
 
 function youItems(data: ShellData): NavItem[] {
   return [
-    ...([
+    {
+      href: '/dashboard?tab=submissions',
+      label: 'Submissions',
+      icon: IconInbox,
+      badge: data.offersWaiting,
+      match: (p, tab) => p === '/dashboard' && tab === 'submissions',
+    },
     {
       href: '/dashboard',
       label: 'My music',
       icon: IconNote,
-      badge: data.offersWaiting,
       flow: 'music',
-      match: (p, tab) => p === '/dashboard' && !isProfileTab(tab),
-    }] as NavItem[]),
+      match: (p, tab) => p === '/dashboard' && !isProfileTab(tab) && tab !== 'submissions',
+    },
     {
       href: '/dashboard?tab=profile',
       label: 'Profile',

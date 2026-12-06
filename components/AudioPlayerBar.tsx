@@ -110,8 +110,22 @@ export default function AudioPlayerBar() {
                 >
                   Track DNA →
                 </button>
+              ) : track.dnaAnchor ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    // A composer's track: open its sheet in My music or Submissions.
+                    const hash = `#${track.dnaAnchor}`;
+                    if (window.location.pathname !== '/dashboard') return router.push(`/dashboard${hash}`);
+                    if (window.location.hash === hash) window.dispatchEvent(new HashChangeEvent('hashchange'));
+                    else window.location.hash = hash;
+                  }}
+                  className="text-[9px] tracking-[0.2em] uppercase text-[var(--accent)] hover:underline shrink-0 whitespace-nowrap"
+                >
+                  Track DNA →
+                </button>
               ) : (
-                            <Link
+              <Link
                 href={`/briefs/${track.briefId}`}
                 className="text-[9px] tracking-[0.2em] uppercase text-[var(--accent)] hover:underline shrink-0 whitespace-nowrap"
                 onClick={(e) => e.stopPropagation()}
