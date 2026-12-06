@@ -25,7 +25,7 @@ const SAMPLES: { title: string; genres: string[]; moods: string[] }[] = [
   { title: 'Carnival', genres: ['Latin', 'Afrobeat', 'Percussion'], moods: ['Energetic', 'Playful', 'Uplifting'] },
 ];
 
-function Tile({ genres, moods, seed, size = 72, variant = 'washes' }: { genres: string[]; moods: string[]; seed: string; size?: number; variant?: 'washes' | 'diamond' }) {
+function Tile({ genres, moods, seed, size = 72, variant = 'washes' }: { genres: string[]; moods: string[]; seed: string; size?: number; variant?: 'washes' | 'diamond' | 'hybrid' }) {
   return (
     <span className={`relative block ${size > 48 ? 'rounded-xl' : 'rounded-lg'} overflow-hidden border border-[var(--border-card)] shrink-0`} style={{ width: size, height: size }}>
       <TrackArt genres={genres} moods={moods} seed={seed} size={size > 64 ? 'md' : 'sm'} variant={variant} />
@@ -62,19 +62,21 @@ export default async function SoundColorsPage() {
       />
 
       <section className="mb-12">
-        <h2 className="text-[17px] font-semibold tracking-[-0.015em] mb-1">Washes or diamond</h2>
+        <h2 className="text-[17px] font-semibold tracking-[-0.015em] mb-1">Washes, diamond, or both</h2>
         <p className="text-[13px] text-[var(--text-muted)] mb-4">
-          The same tags both ways. Left: mood shapes washed over the genres. Right: genres behind, moods blended inside the diamond. The small pair is the size in a list.
+          The same tags three ways. 1: mood shapes washed over the genres. 2: genres behind, moods blended inside the diamond. 3: the diamond with the mood shapes painted inside. The small column is the size in a list.
         </p>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {SAMPLES.map((s) => (
             <div key={s.title} className="rounded-2xl border border-[var(--border-card)] bg-[var(--bg-card)] p-3">
               <div className="flex items-end gap-3">
                 <Tile genres={s.genres} moods={s.moods} seed={s.title} size={96} />
                 <Tile genres={s.genres} moods={s.moods} seed={s.title} size={96} variant="diamond" />
-                <span className="flex flex-col gap-2 ml-auto">
+                <Tile genres={s.genres} moods={s.moods} seed={s.title} size={96} variant="hybrid" />
+                <span className="flex flex-col gap-1.5 ml-auto">
                   <Tile genres={s.genres} moods={s.moods} seed={s.title} size={40} />
                   <Tile genres={s.genres} moods={s.moods} seed={s.title} size={40} variant="diamond" />
+                  <Tile genres={s.genres} moods={s.moods} seed={s.title} size={40} variant="hybrid" />
                 </span>
               </div>
               <p className="mt-3 text-[14px] font-medium truncate">{s.title}</p>
@@ -88,12 +90,13 @@ export default async function SoundColorsPage() {
       {briefs.length > 0 && (
         <section className="mb-12">
           <h2 className="text-[17px] font-semibold tracking-[-0.015em] mb-1">Library briefs, painted from their tags</h2>
-          <p className="text-[13px] text-[var(--text-muted)] mb-4">The latest library briefs, from the genres and moods they already carry. Washes on top, diamond below.</p>
+          <p className="text-[13px] text-[var(--text-muted)] mb-4">The latest library briefs, from the genres and moods they already carry. Washes, diamond, then both.</p>
           <div className="grid grid-cols-4 sm:grid-cols-6 lg:grid-cols-8 gap-4">
             {briefs.map((b) => (
               <div key={b.id} className="flex flex-col items-center gap-2 min-w-0">
                 <Tile genres={b.genres} moods={b.moods} seed={b.title} size={80} />
                 <Tile genres={b.genres} moods={b.moods} seed={b.title} size={80} variant="diamond" />
+                <Tile genres={b.genres} moods={b.moods} seed={b.title} size={80} variant="hybrid" />
                 <span className="text-[12px] text-[var(--text-secondary)] text-center truncate w-full">{b.title}</span>
               </div>
             ))}

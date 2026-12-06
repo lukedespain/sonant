@@ -28,51 +28,19 @@ export default function TrackArt({
   moods?: string[];
   seed?: string;
   size?: 'sm' | 'md' | 'lg';
-  /** washes: mood shapes painted over the genres. diamond: moods blended inside a diamond. */
-  variant?: 'washes' | 'diamond';
+  /** washes: mood shapes over the genres. diamond: moods blended inside a diamond. hybrid: mood shapes painted inside the diamond. */
+  variant?: 'washes' | 'diamond' | 'hybrid';
 }) {
   const art = trackArt(genres, moods, seed);
   if (variant === 'diamond') return <DiamondArt genres={genres} moods={moods} seed={seed} size={size} />;
+  if (variant === 'hybrid') return <HybridArt genres={genres} moods={moods} seed={seed} size={size} />;
   const blur = size === 'sm' ? 4 : size === 'lg' ? 30 : 14;
   // Same inputs, same picture, so a shared id between identical tiles is harmless.
   const id = `wash-${hashId(`${seed}|${genres.join(',')}|${moods.join(',')}|${size}`)}`;
   return (
     <span aria-hidden className="absolute inset-0 block overflow-hidden" style={{ background: art.base }}>
       <span className="absolute block" style={{ inset: '-18%', backgroundImage: art.fields, filter: `blur(${blur}px)` }} />
-      {art.washes.length > 0 && (
-        <svg className="absolute inset-0 w-full h-full" viewBox="0 0 100 100" preserveAspectRatio="none">
-          <defs>
-            <filter id={id} x="-30%" y="-30%" width="160%" height="160%">
-              {/* Low, layered noise pushes the edges around like water carrying pigment. */}
-              <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="3" seed={art.grain} result="flow" />
-              <feDisplacementMap in="SourceGraphic" in2="flow" scale="30" xChannelSelector="R" yChannelSelector="G" result="wet" />
-              <feGaussianBlur in="wet" stdDeviation={size === 'sm' ? 3.4 : 4.2} />
-            </filter>
-            {art.washes.map((w, i) =>
-              w.fade ? (
-                <linearGradient key={i} id={`${id}-${i}`} gradientUnits="userSpaceOnUse" x1={w.fade.x1} y1={w.fade.y1} x2={w.fade.x2} y2={w.fade.y2}>
-                  <stop offset="0" stopColor={w.fill} stopOpacity={w.fade.band ? 0 : 1} />
-                  {w.fade.band && <stop offset="0.3" stopColor={w.fill} stopOpacity="1" />}
-                  <stop offset="0.7" stopColor={w.fill} stopOpacity={w.fade.band ? 1 : 0.5} />
-                  <stop offset="1" stopColor={w.fill} stopOpacity="0" />
-                </linearGradient>
-              ) : null,
-            )}
-          </defs>
-          <g filter={`url(#${id})`}>
-            {art.washes.map((w, i) => {
-              const paint = w.fade ? `url(#${id}-${i})` : w.fill;
-              return (
-                <g key={i} transform={`rotate(${w.rotate} 50 50)`}>
-                  <path d={w.d} fill={paint} fillOpacity={w.opacity} />
-                  {/* Pigment gathers at the rim as it dries. */}
-                  <path d={w.d} fill="none" stroke={paint} strokeWidth={1.4} strokeOpacity={0.4} style={{ mixBlendMode: 'multiply' }} />
-                </g>
-              );
-            })}
-          </g>
-        </svg>
-      )}
+      <MoodWashes art={art} id={id} size={size} />
       <span className="absolute inset-0 block mix-blend-screen" style={{ backgroundImage: art.sheen }} />
       <span className="absolute inset-0 block opacity-[0.14] mix-blend-overlay" style={{ backgroundImage: GRAIN }} />
     </span>
@@ -101,6 +69,78 @@ function DiamondArt({ genres, moods, seed, size }: { genres: string[]; moods: st
         </span>
       ) : (
         // No moods yet: an empty pane of glass where they will go.
+        <span className="absolute inset-0 block" style={{ clipPath: DIAMOND, background: 'rgba(255,255,255,0.07)' }} />
+      )}
+    </span>
+  );
+}
+
+type Art = ReturnType<typeof trackArt>;
+
+/** The moods as soft shapes, roughened by noise and blurred together like wet paint. */
+function MoodWashes({ art, id, size, boost = 1 }: { art: Art; id: string; size: 'sm' | 'md' | 'lg'; boost?: number }) {
+  if (art.washes.length === 0) return null;
+  return (
+    <svg className="absolute inset-0 w-full h-full" viewBox="0 0 100 100" preserveAspectRatio="none">
+      <defs>
+        <filter id={id} x="-30%" y="-30%" width="160%" height="160%">
+          {/* Low, layered noise pushes the edges around like water carrying pigment. */}
+          <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="3" seed={art.grain} result="flow" />
+          <feDisplacementMap in="SourceGraphic" in2="flow" scale="30" xChannelSelector="R" yChannelSelector="G" result="wet" />
+          <feGaussianBlur in="wet" stdDeviation={size === 'sm' ? 3.4 : 4.2} />
+        </filter>
+        {art.washes.map((w, i) =>
+          w.fade ? (
+            <linearGradient key={i} id={`${id}-${i}`} gradientUnits="userSpaceOnUse" x1={w.fade.x1} y1={w.fade.y1} x2={w.fade.x2} y2={w.fade.y2}>
+              <stop offset="0" stopColor={w.fill} stopOpacity={w.fade.band ? 0 : 1} />
+              {w.fade.band && <stop offset="0.3" stopColor={w.fill} stopOpacity="1" />}
+              <stop offset="0.7" stopColor={w.fill} stopOpacity={w.fade.band ? 1 : 0.5} />
+              <stop offset="1" stopColor={w.fill} stopOpacity="0" />
+            </linearGradient>
+          ) : null,
+        )}
+      </defs>
+      <g filter={`url(#${id})`}>
+        {art.washes.map((w, i) => {
+          const paint = w.fade ? `url(#${id}-${i})` : w.fill;
+          return (
+            <g key={i} transform={`rotate(${w.rotate} 50 50)`}>
+              <path d={w.d} fill={paint} fillOpacity={Math.min(0.85, w.opacity * boost)} />
+              {/* Pigment gathers at the rim as it dries. */}
+              <path d={w.d} fill="none" stroke={paint} strokeWidth={1.4} strokeOpacity={0.4} style={{ mixBlendMode: 'multiply' }} />
+            </g>
+          );
+        })}
+      </g>
+    </svg>
+  );
+}
+
+/** The diamond with the mood shapes painted inside it: the brand mark, and each song still its own print. */
+function HybridArt({ genres, moods, seed, size }: { genres: string[]; moods: string[]; seed: string; size: 'sm' | 'md' | 'lg' }) {
+  const art = trackArt(genres, moods, seed);
+  const d = diamondArt(moods, seed);
+  const blur = size === 'sm' ? 4 : size === 'lg' ? 30 : 14;
+  const innerBlur = size === 'sm' ? 3 : size === 'lg' ? 18 : 9;
+  const id = `hyb-${hashId(`${seed}|${genres.join(',')}|${moods.join(',')}|${size}`)}`;
+  return (
+    <span aria-hidden className="absolute inset-0 block overflow-hidden" style={{ background: art.base }}>
+      {/* Outside: the genres, set back a little so the diamond leads. */}
+      <span className="absolute block" style={{ inset: '-18%', backgroundImage: art.fields, filter: `blur(${blur}px)` }} />
+      <span className="absolute inset-0 block bg-black/25" />
+      <span className="absolute inset-0 block opacity-[0.12] mix-blend-overlay" style={{ backgroundImage: GRAIN }} />
+      {d ? (
+        <span className="absolute inset-0 block" style={{ filter: 'drop-shadow(0 2px 6px rgba(0,0,0,0.4))' }}>
+          <span className="absolute inset-0 block overflow-hidden" style={{ clipPath: DIAMOND, background: art.base }}>
+            {/* Inside: the same genre colour, lit up, with the moods' blend and shapes painted in. */}
+            <span className="absolute block" style={{ inset: '-18%', backgroundImage: art.fields, filter: `blur(${blur}px) brightness(1.2) saturate(1.1)` }} />
+            <span className="absolute block opacity-60" style={{ inset: '-15%', backgroundImage: d.inner, filter: `blur(${innerBlur}px)` }} />
+            <MoodWashes art={art} id={id} size={size} boost={1.5} />
+            <span className="absolute inset-0 block" style={{ backgroundImage: d.gloss }} />
+            <span className="absolute inset-0 block opacity-[0.12] mix-blend-overlay" style={{ backgroundImage: GRAIN }} />
+          </span>
+        </span>
+      ) : (
         <span className="absolute inset-0 block" style={{ clipPath: DIAMOND, background: 'rgba(255,255,255,0.07)' }} />
       )}
     </span>
