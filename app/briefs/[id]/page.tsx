@@ -9,6 +9,8 @@ import { composerHasClientAccess } from '@/lib/verification';
 import { resolveDiscoInboxUrl } from '@/lib/disco';
 import DiscoInboxInput from '@/components/DiscoInboxInput';
 import BriefDocument, { type Brief } from '@/components/BriefDocument';
+import { BriefEditProvider } from '@/components/BriefEdit';
+import { draftFromBrief } from '@/lib/brief-edit';
 import ShareBriefButton from '@/components/ShareBriefButton';
 import SunoPromptModal from '@/components/SunoPromptModal';
 import DeleteBriefButton from '@/components/DeleteBriefButton';
@@ -37,10 +39,12 @@ import { CATALOG_PARTNERS, catalogPartnerFromBrief } from '@/lib/partners';
 
 interface PageProps {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ edit?: string }>;
 }
 
-export default async function BrowseBriefPage({ params }: PageProps) {
+export default async function BrowseBriefPage({ params, searchParams }: PageProps) {
   const { id } = await params;
+  const { edit } = await searchParams;
 
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -78,6 +82,8 @@ export default async function BrowseBriefPage({ params }: PageProps) {
   if (isClientBrief) redirect(`/projects/${id}`);
   const isFeatured = kind === 'catalog';
   const isAdmin = await isAdminView(user);
+  const canEdit = isFeatured && canManageBrief(user, brief, 'catalog');
+  const editing = canEdit && edit === '1';
   const catalogPartner = isFeatured ? catalogPartnerFromBrief(brief) ?? CATALOG_PARTNERS.sonant : null;
 
   let canViewClient = isAdmin;
@@ -229,8 +235,8 @@ export default async function BrowseBriefPage({ params }: PageProps) {
           <IconChevronLeft size={14} /> {isFeatured ? 'All requests' : 'Practice briefs'}
         </Link>
         <div className="flex items-center gap-2">
-          {isFeatured && canManageBrief(user, brief, 'catalog') && (
-            <Link href={`/briefs/${briefRow.id}/edit`} className={btn('secondary', 'sm')}>
+          {canEdit && !editing && (
+            <Link href={`/briefs/${briefRow.id}?edit=1`} className={btn('secondary', 'sm')}>
               <IconPen size={13} /> Edit request
             </Link>
           )}
@@ -276,7 +282,13 @@ export default async function BrowseBriefPage({ params }: PageProps) {
             </div>
           )}
 
-          <BriefDocument brief={brief} isFeatured={isFeatured} artSeed={briefRow.id} />
+          {editing ? (
+            <BriefEditProvider briefId={briefRow.id} initial={draftFromBrief(brief)}>
+              <BriefDocument brief={brief} isFeatured={isFeatured} artSeed={briefRow.id} editing />
+            </BriefEditProvider>
+          ) : (
+            <BriefDocument brief={brief} isFeatured={isFeatured} artSeed={briefRow.id} />
+          )}
 
           <div className="no-print xl:hidden mt-12">
             <BriefPanel {...panel} />

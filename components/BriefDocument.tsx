@@ -3,7 +3,7 @@ import { catalogPartnerFromBrief } from '@/lib/partners';
 import HouseMark from '@/components/HouseMark';
 import { SONANT_HOUSE, houseForBrief } from '@/lib/houses';
 import BriefArt from '@/components/BriefArt';
-import ReferenceList from '@/components/ReferenceList';
+import { EditDirection, EditReferences, EditText } from '@/components/BriefEdit';
 import { BriefHero, ReferencePlaybackProvider } from '@/components/ReferencePlayback';
 import { MAX_REFERENCES } from '@/lib/request-form';
 import { briefArtText } from '@/lib/brief-art';
@@ -106,9 +106,12 @@ export default function BriefDocument({
   brief,
   isFeatured = false,
   artSeed,
+  editing = false,
 }: {
   brief: Brief;
   isFeatured?: boolean;
+  /** Inside the brief editor: show every editable part, even empty ones. */
+  editing?: boolean;
   /** The brief's id. When set, the generated artwork replaces the stored image. */
   artSeed?: string;
 }) {
@@ -137,16 +140,24 @@ export default function BriefDocument({
           </span>
           <span style={{ color: 'var(--brief-text-meta)' }}>{kindLabel}</span>
         </div>
-        <h1
+        <EditText
+          field="projectTitle"
+          value={title}
+          as="h1"
+          singleLine
+          label="Title"
           className="font-semibold tracking-[-0.04em] leading-[1] text-[2.5rem] sm:text-[3.25rem] 2xl:text-[4rem] text-balance"
           style={{ fontFamily: 'var(--brand-display)' }}
-        >
-          {title}
-        </h1>
-        {!isClient && brief.project && (
-          <p className="mt-5 text-[18px] md:text-[19px] leading-[1.5] tracking-[-0.01em] max-w-3xl" style={{ color: 'var(--brief-text-body)' }}>
-            {brief.project}
-          </p>
+        />
+        {!isClient && (brief.project || editing) && (
+          <EditText
+            field="project"
+            value={brief.project}
+            label="Summary"
+            placeholder="One or two lines on what this brief is for"
+            className="mt-5 text-[18px] md:text-[19px] leading-[1.5] tracking-[-0.01em] max-w-3xl"
+            style={{ color: 'var(--brief-text-body)' }}
+          />
         )}
         <p className="mt-4 text-[14px] tabular-nums" style={{ color: 'var(--brief-text-meta)' }}>
           {[brief.client && isClient ? brief.client : null, ...meta].filter(Boolean).join(' · ')}
@@ -156,21 +167,27 @@ export default function BriefDocument({
       <dl className="print:hidden grid grid-cols-2 md:grid-cols-3 gap-px rounded-2xl overflow-hidden border border-[var(--border-card)] bg-[var(--border-base)] mb-6">
         {(
           [
-            ['Genre', brief.genrePalette],
-            ['Mood', brief.emotionalArc],
-            ['Tempo', brief.tempo],
-            ['Key', brief.key],
-            ['Length', brief.length],
-            ['Vocals', brief.vocals],
+            ['Genre', 'genrePalette', brief.genrePalette],
+            ['Mood', 'emotionalArc', brief.emotionalArc],
+            ['Tempo', 'tempo', brief.tempo],
+            ['Key', 'key', brief.key],
+            ['Length', 'length', brief.length],
+            ['Vocals', 'vocals', brief.vocals],
           ] as const
         )
-          .filter(([, v]) => !!v)
-          .map(([label, value]) => (
+          .filter(([, , v]) => editing || !!v)
+          .map(([label, field, value]) => (
             <div key={label} className="bg-[var(--bg-card)] px-4 py-3.5 min-w-0">
               <dt className="text-[12px] text-[var(--text-dim)]">{label}</dt>
-              <dd className="mt-1 text-[14px] leading-snug text-[var(--text-primary)] line-clamp-3" title={value}>
-                {value}
-              </dd>
+              <EditText
+                field={field}
+                value={value}
+                as="dd"
+                singleLine={field !== 'length' && field !== 'vocals'}
+                label={label}
+                title={value}
+                className="mt-1 text-[14px] leading-snug text-[var(--text-primary)] line-clamp-3"
+              />
             </div>
           ))}
       </dl>
@@ -184,34 +201,29 @@ export default function BriefDocument({
         ) : null}
       </BriefHero>
 
-      {brief.references.length > 0 && (
+      {(brief.references.length > 0 || editing) && (
         <Row label="References">
-          <ReferenceList references={brief.references.slice(0, MAX_REFERENCES)} searchLinks={!!partner} />
+          <EditReferences references={brief.references.slice(0, MAX_REFERENCES)} searchLinks={!!partner} />
         </Row>
       )}
 
       <Row label="The scene">
-        <p className="text-[20px] md:text-[23px] leading-[1.45] tracking-[-0.02em] max-w-3xl">{brief.story}</p>
+        <EditText field="story" value={brief.story} label="The scene" className="text-[20px] md:text-[23px] leading-[1.45] tracking-[-0.02em] max-w-3xl" />
       </Row>
 
       <Row label="The music">
-        <p className="text-[17px] leading-relaxed max-w-3xl" style={{ color: 'var(--brief-text-body)' }}>{brief.ask}</p>
+        <EditText
+          field="ask"
+          value={brief.ask}
+          label="The music"
+          className="text-[17px] leading-relaxed max-w-3xl"
+          style={{ color: 'var(--brief-text-body)' }}
+        />
       </Row>
 
-      {brief.direction.length > 0 && (
+      {(brief.direction.length > 0 || editing) && (
         <Row label="Direction">
-          <ol className="max-w-3xl">
-            {brief.direction.map((d, i) => (
-              <li
-                key={i}
-                className="grid grid-cols-[32px_1fr] py-3 text-[17px] leading-snug"
-                style={{ borderTop: i === 0 ? undefined : '1px solid var(--brief-divider)', color: 'var(--brief-text-body)' }}
-              >
-                <span className="tabular-nums text-[15px]" style={{ color: 'var(--brief-text-meta)' }}>{String(i + 1).padStart(2, '0')}</span>
-                <span>{d}</span>
-              </li>
-            ))}
-          </ol>
+          <EditDirection items={brief.direction} />
         </Row>
       )}
 
@@ -251,6 +263,11 @@ export default function BriefDocument({
             Accepted tracks go into the {house.name} catalog{partner.exclusive ? ' exclusively' : ''}, and they pitch them to agencies and brands. If one places, the sync fee splits {partner.split}.
             {partner.humanMadeOnly ? ' Human-made only: no AI-generated music, stems, or vocals.' : ''}
           </p>
+          {editing && (
+            <p className="no-print mt-4 rounded-xl border border-dashed border-[var(--border-subtle)] px-4 py-3 text-[13px] text-[var(--text-muted)] max-w-2xl">
+              These are {house.name}&apos;s standing terms, the same on every library brief, so they are not changed here. To change them, ask the Sonant team.
+            </p>
+          )}
         </Row>
       )}
 
