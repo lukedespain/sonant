@@ -6,7 +6,7 @@ import TrackArt from '@/components/TrackArt';
 import { GENRE_HUES, moodTone } from '@/lib/track-art';
 import { GENRE_OPTIONS, MOOD_OPTIONS } from '@/lib/sound';
 
-export const metadata: Metadata = { title: 'Sound colours', robots: { index: false } };
+export const metadata: Metadata = { title: 'Sound colors', robots: { index: false } };
 
 // Real tag sets, to see how mixes feel next to each other.
 const SAMPLES: { title: string; genres: string[]; moods: string[] }[] = [
@@ -32,7 +32,7 @@ function Tile({ genres, moods, seed, size = 72 }: { genres: string[]; moods: str
   );
 }
 
-export default async function SoundColoursPage() {
+export default async function SoundColorsPage() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect('/login?redirect=/sound-colors');
@@ -43,8 +43,8 @@ export default async function SoundColoursPage() {
     <AppPage>
       <AppHeader
         eyebrow="Test page"
-        title="Sound colours"
-        description="Genres set the colour, moods lay stripes over it and push it brighter or darker. Same tags, same look, wherever the track shows up."
+        title="Sound colors"
+        description="Genres set the color, moods lay stripes over it and push it brighter or darker. Same tags, same look, wherever the track shows up."
       />
 
       <section className="mb-12">
