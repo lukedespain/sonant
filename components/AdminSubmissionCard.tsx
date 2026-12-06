@@ -330,7 +330,7 @@ export function status_(
   // The same words the composer sees in My music.
   if (status === 'accepted') {
     if (handoff && !handoff.agreedAt) return { label: 'Awaiting signature', tone: 'signal' };
-    if (handoff && exclusive) return { label: `Exclusive to ${catalogName}`, tone: 'positive' };
+    if (handoff && exclusive) return { label: 'Exclusive', tone: 'positive' };
     return { label: 'Accepted', tone: 'positive' };
   }
   if (status === 'not_accepted') return { label: 'Not accepted', tone: 'muted' };

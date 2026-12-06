@@ -337,7 +337,7 @@ export default function DashboardView({
         <AppHeader
           eyebrow={firstName ? `Hi ${firstName}` : undefined}
           title="Submissions"
-          description="Everything you sent, and where it stands."
+          description="Songs you sent to library and custom briefs."
           actions={
             <Link href="/briefs" className={btn('secondary', 'md')}>
               Find a request
@@ -380,7 +380,7 @@ export default function DashboardView({
       <AppHeader
         eyebrow={firstName ? `Hi ${firstName}` : undefined}
         title="My music"
-        description="Every track you have, its DNA, and where it went."
+        description="Every song you have uploaded."
         actions={
           <>
             <Link href="/briefs" className={btn('secondary', 'md')}>

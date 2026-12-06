@@ -25,7 +25,7 @@ export function composerStatus(
   }
   if (sub.status === 'accepted') {
     if (sub.needsSignature) return { label: 'Sign to finish', tone: 'signal', pulse: true };
-    return sub.lockedTo ? { label: `Exclusive to ${sub.lockedTo}`, tone: 'positive' } : { label: 'Accepted', tone: 'positive' };
+    return sub.lockedTo ? { label: 'Exclusive', tone: 'positive' } : { label: 'Accepted', tone: 'positive' };
   }
   if (sub.status === 'not_accepted') return { label: 'Not selected', tone: 'muted' };
   if (sub.status === 'withdrawn') return { label: 'Withdrawn', tone: 'muted' };

@@ -119,7 +119,30 @@ type Row = {
   needsStems: { endpoint: string } | null;
   /** The track's DNA, for the sound column and filters. */
   info: TrackInfo | null;
+  /** Where it lives: houses that hold it, every house it went to, and how many briefs of each kind. */
+  lives: Lives;
 };
+
+type Lives = { houses: string[]; sentTo: string[]; library: number; custom: number; practice: number };
+
+function livesOf(sends: SubmissionItem[], lockedTo?: string | null): Lives {
+  const uniq = (xs: string[]) => [...new Set(xs)];
+  const briefs = (pick: (s: SubmissionItem) => boolean) => new Set(sends.filter(pick).map((s) => s.briefId)).size;
+  const houseOf = (s: SubmissionItem) => (s.houseName && s.houseName !== 'Sonant' ? s.houseName : 'Sonant');
+  const held = sends.filter((s) => s.status === 'accepted' && !isProject(s) && s.briefType !== 'community' && !s.needsSignature).map(houseOf);
+  return {
+    houses: lockedTo ? [lockedTo] : uniq(held),
+    sentTo: uniq(sends.filter((s) => s.briefType !== 'community').map(houseOf)),
+    library: briefs((s) => !isProject(s) && s.briefType !== 'community'),
+    custom: briefs(isProject),
+    practice: briefs((s) => s.briefType === 'community'),
+  };
+}
+
+function briefCount(l: Lives) {
+  const n = (count: number, word: string) => (count ? `${count} ${word}${count === 1 ? '' : 's'}` : null);
+  return [n(l.library, 'library brief'), n(l.custom, 'custom brief'), n(l.practice, 'practice brief')].filter(Boolean).join(' · ');
+}
 
 /** What the side panel shows: a track in My music, one of its sends, or a track sent straight to a request. */
 type OpenTarget = { track: string | null; sub: string | null };
@@ -243,7 +266,7 @@ function DownloadButton({ query, name, variant = 'icon' }: { query: string; name
 const SPLIT_FLAGGED: Status = { label: 'Split flagged', tone: 'warning' };
 
 function libraryStatus(t: LibraryRow): Status {
-  if (t.lockedTo) return { label: `Exclusive to ${t.lockedTo}`, tone: 'positive' };
+  if (t.lockedTo) return { label: 'Exclusive', tone: 'positive' };
   if (t.latest?.project) {
     // Being worked on for a client: say so until the client decides.
     const s = composerStatus({ status: t.latest.status, briefType: 'client' });
@@ -287,6 +310,7 @@ export default function SubmissionHistory({
         open: { track: t.id, sub: t.submissionIds.length === 1 ? t.submissionIds[0] : null },
         needsStems: t.info.stems === 'missing' ? { endpoint: t.info.endpoint } : null,
         info: t.info,
+        lives: livesOf(items.filter((s) => t.submissionIds.includes(s.id)), t.lockedTo),
       };
     });
     const sent: Row[] = items
@@ -306,6 +330,7 @@ export default function SubmissionHistory({
         open: { track: null, sub: sub.id },
         needsStems: wantsStems(sub) && sub.info?.stems === 'missing' ? { endpoint: sub.info.endpoint } : null,
         info: sub.info ?? null,
+        lives: livesOf([sub], sub.lockedTo),
       }));
     return [...library, ...sent].sort((a, b) => b.date.localeCompare(a.date));
   }, [items, tracks]);
@@ -420,7 +445,7 @@ function MusicList({ rows, counts, onOpen }: { rows: Row[]; counts: Record<Filte
       genres: count((r) => r.info?.genres ?? []),
       moods: count((r) => r.info?.moods ?? []),
       keys: count((r) => (r.info?.key ? [r.info.key] : [])),
-      houses: count((r) => (r.house ? [r.house] : [])),
+      houses: count((r) => r.lives.sentTo),
       statuses: (Object.keys(BUCKET_LABEL) as Exclude<Filter, 'all'>[])
         .filter((b) => counts[b] > 0)
         .map((b) => ({ label: BUCKET_LABEL[b], n: counts[b] })),
@@ -430,17 +455,17 @@ function MusicList({ rows, counts, onOpen }: { rows: Row[]; counts: Record<Filte
 
   const shown = rows.filter((r) => {
     const q = query.trim().toLowerCase();
-    if (q && !`${r.title} ${r.house ?? ''} ${r.brief?.title ?? ''}`.toLowerCase().includes(q)) return false;
+    if (q && !`${r.title} ${r.lives.sentTo.join(' ')} ${r.brief?.title ?? ''}`.toLowerCase().includes(q)) return false;
     const g = new Set((r.info?.genres ?? []).map(norm));
     const m = new Set((r.info?.moods ?? []).map(norm));
     if (!genres.every((x) => g.has(norm(x))) || !moods.every((x) => m.has(norm(x)))) return false;
     if (keys.length && !keys.some((k) => norm(k) === norm(r.info?.key ?? ''))) return false;
-    if (houses.length && !houses.some((h) => norm(h) === norm(r.house ?? ''))) return false;
+    if (houses.length && !houses.some((h) => r.lives.sentTo.some((x) => norm(x) === norm(h)))) return false;
     if (statuses.length && !statuses.some((x) => norm(x) === norm(BUCKET_LABEL[r.bucket]))) return false;
     return bpmMatches(bpm, r.info?.bpm);
   });
 
-  const cols = 'md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.1fr)_224px_40px]';
+  const cols = 'md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)_minmax(0,1fr)_170px_40px]';
   return (
     <div>
       <label className="flex items-center gap-2.5 h-11 px-4 mb-3 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-input)] focus-within:border-[var(--signal-line)]">
@@ -482,8 +507,8 @@ function MusicList({ rows, counts, onOpen }: { rows: Row[]; counts: Record<Filte
             <span className="w-10 shrink-0" />
             <span className={`min-w-0 flex-1 grid ${cols} gap-x-4`}>
               <span>Track</span>
-              <span>Where it went</span>
               <span>Sound</span>
+              <span>Where it lives</span>
               <span>Status</span>
               <span className="text-center">Stems</span>
             </span>
@@ -491,7 +516,8 @@ function MusicList({ rows, counts, onOpen }: { rows: Row[]; counts: Record<Filte
           {shown.map((row) => {
             const facts = [row.info?.bpm ? `${row.info.bpm} BPM` : null, row.info?.key || null].filter(Boolean).join(' · ');
             const tags = [...(row.info?.genres ?? []), ...(row.info?.moods ?? [])];
-            const where = row.house || row.brief ? `${[row.house, row.brief?.title].filter(Boolean).join(' · ')}${row.brief && row.brief.more > 0 ? ` and ${row.brief.more} more` : ''}` : null;
+            const sent = briefCount(row.lives);
+            const fits = row.fits > 0 ? `Fits ${row.fits} open ${row.fits === 1 ? 'request' : 'requests'}` : null;
             const stems: Light | null = !row.info ? null : row.info.stems === 'link' ? 'on' : row.info.stems === 'none' ? 'na' : 'off';
             return (
               <li key={row.key} id={row.open.sub && !row.open.track ? `submission-${row.open.sub}` : undefined} className="scroll-mt-28">
@@ -508,25 +534,25 @@ function MusicList({ rows, counts, onOpen }: { rows: Row[]; counts: Record<Filte
                   </span>
                   <span className={`min-w-0 flex-1 grid grid-cols-[minmax(0,1fr)_auto] ${cols} gap-x-4 items-center`}>
                     <span className="min-w-0">
-                      <span className="block text-[14px] font-medium truncate">{row.title}</span>
-                      <span className="block text-[12px] text-[var(--text-dim)] truncate">
-                        {where ? (
-                          <span className="md:hidden">{where}</span>
-                        ) : (
-                          <>
-                            Not sent
-                            {row.fits > 0 && <span className="text-[var(--signal)]"> · Fits {row.fits} open {row.fits === 1 ? 'request' : 'requests'}</span>}
-                          </>
-                        )}
+                      <span className="block text-[15px] font-medium truncate">{row.title}</span>
+                      <span className="md:hidden block text-[12px] text-[var(--text-dim)] truncate">
+                        {[row.lives.houses.join(', '), sent || 'Not sent'].filter(Boolean).join(' · ')}
                       </span>
                     </span>
-                    <span className="hidden md:block min-w-0 text-[13px] text-[var(--text-secondary)] truncate">{where ?? <span className="text-[var(--text-dimmer)]">·</span>}</span>
                     <span className="hidden md:block min-w-0">
                       <span className="block text-[13px] text-[var(--text-secondary)] truncate">{tags.map(titleCase).join(', ') || <span className="text-[var(--text-dimmer)]">No tags yet</span>}</span>
                       {facts && <span className="block text-[12px] text-[var(--text-dim)] truncate tabular-nums">{facts}</span>}
                     </span>
+                    <span className="hidden md:block min-w-0">
+                      <span className="block text-[13px] text-[var(--text-secondary)] truncate">
+                        {row.lives.houses.length ? row.lives.houses.join(', ') : <span className="text-[var(--text-dimmer)]">Not in a library</span>}
+                      </span>
+                      <span className="block text-[12px] text-[var(--text-dim)] truncate">
+                        {sent || (fits ? <span className="text-[var(--signal)]">{fits}</span> : 'Not sent')}
+                      </span>
+                    </span>
                     <span className="justify-self-end md:justify-self-start min-w-0">
-                      {where ? (
+                      {sent ? (
                         <StatusPill tone={row.status.tone} pulse={row.status.pulse}>
                           {row.status.label}
                         </StatusPill>
@@ -1060,6 +1086,8 @@ function TrackSheet({
   const status = flagged ? SPLIT_FLAGGED : sub ? composerStatus(sub) : track ? libraryStatus(track) : null;
   const title = info?.title ?? (sub ? trackTitle(sub) : 'Track');
   const showStems = !!info && (track ? true : !!sub && wantsStems(sub));
+  // Writers come with signing on, so a track sent several times shows the signed send's.
+  const writers = sub?.splits ?? sends.find((s) => s.splits)?.splits ?? null;
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -1178,7 +1206,7 @@ function TrackSheet({
             )}
           </section>
 
-          {sub?.splits && <WritersSection splits={sub.splits} />}
+          {writers && <WritersSection splits={writers} />}
 
           {sub?.feedback && (
             <div className="mt-9">
