@@ -20,7 +20,7 @@ Font.register({
 Font.registerHyphenationCallback((word) => [word]);
 
 export const TC_MARK_PATH = path.join(process.cwd(), 'public/brand/thought-collective-mark.png');
-export const SONANT_MARK_PATH = path.join(process.cwd(), 'public/brand/sonant-mark.png');
+export const SONANT_MARK_PATH = path.join(process.cwd(), 'public/brand/sonant-mark-light.png');
 
 // Printed spec sheet: white paper, black ink, grey for labels.
 const C = {

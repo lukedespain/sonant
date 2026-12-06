@@ -1,11 +1,11 @@
 /**
- * The Sonant mark's colours: a muted colour wheel, red round to purple, the same order the
- * genres take in track art. The tile sweeps through them; the diamond in the middle is black.
+ * The Sonant mark: an orange tile blended with red-orange and yellow-orange, like album art,
+ * with a diamond cut through it in the colour of the page (black on dark, white on white).
  */
-export const MARK_WHEEL = ['#B55966', '#C17C53', '#C3A85E', '#509B82', '#5175B6', '#745BAD'] as const;
+export const MARK_ORANGES = ['#DA4A2E', '#EC6A30', '#F59A3E', '#F2B04C', '#EE7A33', '#E0532E'] as const;
 
-/** The tile: the wheel swept around the centre, starting so each point of the diamond sits in its own colour. */
-export const MARK_GRADIENT = `conic-gradient(from 200deg at 50% 50%, ${[...MARK_WHEEL, MARK_WHEEL[0]].join(', ')})`;
+/** The tile: the oranges swept around the centre, yellow-orange up top, red-orange low. */
+export const MARK_GRADIENT = `conic-gradient(from 200deg at 50% 50%, ${[...MARK_ORANGES, MARK_ORANGES[0]].join(', ')})`;
 
-/** For the dot in "Sonant.": a small piece of the same wheel. */
-export const DOT_GRADIENT = `linear-gradient(135deg, ${MARK_WHEEL[1]}, ${MARK_WHEEL[3]}, ${MARK_WHEEL[4]}, ${MARK_WHEEL[5]})`;
+/** For the dot in "Sonant.": the same oranges. */
+export const DOT_GRADIENT = 'linear-gradient(135deg, #F59A3E, #EC6A30, #DA4A2E)';

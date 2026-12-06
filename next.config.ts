@@ -5,7 +5,7 @@ const nextConfig: NextConfig = {
   env: { DEPLOY_CONTEXT: process.env.CONTEXT ?? 'dev' },
   serverExternalPackages: ['@react-pdf/renderer'],
   outputFileTracingIncludes: {
-    '/api/briefs/[id]/pdf': ['./lib/pdf/fonts/**/*', './public/brand/thought-collective-mark.png', './public/brand/sonant-mark.png'],
+    '/api/briefs/[id]/pdf': ['./lib/pdf/fonts/**/*', './public/brand/thought-collective-mark.png', './public/brand/sonant-mark-light.png'],
   },
   experimental: {
     serverActions: {
