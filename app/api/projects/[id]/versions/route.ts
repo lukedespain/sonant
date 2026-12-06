@@ -4,7 +4,7 @@ import { sendProjectUploadEmail } from '@/lib/email';
 import { ndaBlocks } from '@/lib/nda';
 import { isBriefClosed } from '@/lib/brief-status';
 import { houseForBrief } from '@/lib/houses';
-import { addProjectVersionFromTrack } from '@/lib/tracks';
+import { addProjectVersionFromTrack, deleteProjectVersion } from '@/lib/tracks';
 import { displayName, loadProjectContext } from '../_shared';
 
 /**
@@ -55,4 +55,23 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   revalidatePath('/dashboard');
   revalidatePath(`/tracks/${trackId}`);
   return NextResponse.json({ success: true, submissionId: result.submissionId });
+}
+
+/** A composer deletes their own demo, as long as the house has not sent it to the client yet. */
+export async function DELETE(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const ctx = await loadProjectContext(id);
+  if (!ctx.user) return NextResponse.json({ error: 'Sign in first.' }, { status: 401 });
+  if (!ctx.project) return NextResponse.json({ error: 'Project not found.' }, { status: 404 });
+
+  const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
+  const submissionId = typeof body.submissionId === 'string' ? body.submissionId : '';
+  if (!submissionId) return NextResponse.json({ error: 'Pick a demo.' }, { status: 400 });
+
+  const result = await deleteProjectVersion(ctx.admin, { userId: ctx.user.id, projectId: id, submissionId });
+  if ('error' in result) return NextResponse.json({ error: result.error }, { status: result.status });
+
+  revalidatePath(`/projects/${id}`);
+  revalidatePath('/dashboard');
+  return NextResponse.json({ success: true });
 }

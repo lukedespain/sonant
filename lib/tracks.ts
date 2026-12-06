@@ -5,9 +5,9 @@ import { catalogPartnerFromBrief } from '@/lib/partners';
 import { houseForBrief } from '@/lib/houses';
 import { normalizeSound } from '@/lib/sound';
 import { joinHouseForBrief } from '@/lib/house-membership';
-import { cleanBpm, cleanKey, writeSubmissionDetails } from '@/lib/submission-details';
+import { cleanBpm, cleanKey, removeSubmissionDetails, writeSubmissionDetails } from '@/lib/submission-details';
 import { freshDownload } from '@/lib/storage-fresh';
-import { writeVersionSource } from '@/lib/version-source';
+import { removeVersionSource, writeVersionSource } from '@/lib/version-source';
 import { isOpenCatalog } from '@/lib/open-catalog';
 
 type AdminClient = ReturnType<typeof createAdminClient>;
@@ -438,6 +438,47 @@ export async function addProjectVersionFromTrack(
     console.error('Recording project version on the track failed', error);
   }
   return { submissionId, fileName: storagePath.slice(submissionId.length + 1), track };
+}
+
+/**
+ * A composer takes back a demo on a custom brief before the house sends it to
+ * the client: the file, the record, and the send on the track in My music.
+ */
+export async function deleteProjectVersion(
+  admin: AdminClient,
+  params: { userId: string; projectId: string; submissionId: string },
+): Promise<{ ok: true } | { error: string; status: number }> {
+  const { data: row } = await admin
+    .from('submissions')
+    .select('id, user_id, brief_id, status')
+    .eq('id', params.submissionId)
+    .maybeSingle();
+  const sub = row as { id: string; user_id: string; brief_id: string; status: string } | null;
+  if (!sub || sub.user_id !== params.userId || sub.brief_id !== params.projectId) return { error: 'Demo not found.', status: 404 };
+  if (sub.status !== 'received') return { error: 'The house already sent this demo to the client, so it stays.', status: 400 };
+
+  const { error } = await admin.from('submissions').delete().eq('id', sub.id);
+  if (error) {
+    console.error('Deleting project version failed', error);
+    return { error: 'Could not delete the demo. Try again.', status: 500 };
+  }
+
+  const { data: objects } = await admin.storage.from(SUBMISSION_BUCKET).list(sub.id, { limit: 100 });
+  const files = (objects ?? []).filter((o) => o.name).map((o) => `${sub.id}/${o.name}`);
+  if (files.length) await admin.storage.from(SUBMISSION_BUCKET).remove(files);
+  await Promise.all([removeSubmissionDetails(admin, sub.id), removeVersionSource(admin, sub.id)]).catch((e) =>
+    console.error('Cleaning up a deleted version failed', e),
+  );
+
+  const library = await readLibrary(admin, params.userId);
+  if (library.some((t) => t.sent.some((x) => x.submissionId === sub.id))) {
+    await writeLibrary(
+      admin,
+      params.userId,
+      library.map((t) => ({ ...t, sent: t.sent.filter((x) => x.submissionId !== sub.id) })),
+    );
+  }
+  return { ok: true };
 }
 
 export type ScoutTrack = TrackView & { userId: string; composerName: string; composerEmail: string };

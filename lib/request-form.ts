@@ -26,7 +26,7 @@ export type RequestForm = {
   references: FormReference[];
 };
 
-export const MAX_REFERENCES = 4;
+export const MAX_REFERENCES = 5;
 export const REFERENCE_PREFIX = 'references';
 
 export const VOCAL_OPTIONS: { value: RequestForm['vocals']; label: string }[] = [

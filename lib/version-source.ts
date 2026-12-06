@@ -35,3 +35,8 @@ export async function writeVersionSource(admin: AdminClient, submissionId: strin
     .upload(key(submissionId), JSON.stringify(source), { upsert: true, contentType: 'application/json', cacheControl: '0' });
   if (error) throw new Error(error.message);
 }
+
+/** Forget where a version came from, when the version is deleted. */
+export async function removeVersionSource(admin: AdminClient, submissionId: string) {
+  await admin.storage.from(BUCKET).remove([key(submissionId)]);
+}

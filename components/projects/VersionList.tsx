@@ -7,7 +7,7 @@ import PlayPauseIcon from '@/components/PlayPauseIcon';
 import Link from 'next/link';
 import { StatusPill } from '@/components/ui';
 import { composerStatus } from '@/lib/submission-status';
-import { IconArrowUpRight, IconDownload, IconMore } from '@/components/shell/icons';
+import { IconArrowUpRight, IconDownload, IconMore, IconTrash } from '@/components/shell/icons';
 import type { ProjectVersion } from '@/lib/projects';
 import DemoSheet from './DemoSheet';
 import PlayOriginal from './PlayOriginal';
@@ -45,6 +45,28 @@ export default function VersionList({
   const [error, setError] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
   const opened = versions.find((v) => v.id === openId) ?? null;
+
+  // Composers can take a demo back until the house sends it to the client.
+  async function remove(v: ProjectVersion) {
+    if (!window.confirm(`Delete ${v.trackName}? The house will not see it any more. The track stays in My music.`)) return;
+    setBusy(v.id);
+    setError(null);
+    try {
+      const res = await fetch(`/api/projects/${projectId}/versions`, {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ submissionId: v.id }),
+        signal: AbortSignal.timeout(30000),
+      });
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) setError(data.error ?? 'Could not delete the demo.');
+      else router.refresh();
+    } catch {
+      setError('Could not delete the demo. Check your connection and try again.');
+    } finally {
+      setBusy(null);
+    }
+  }
 
   async function setStatus(submissionId: string, status: string) {
     setBusy(submissionId);
@@ -177,6 +199,11 @@ export default function VersionList({
             <a href={v.downloadHref} download className={DROP_ITEM}>
               <IconDownload size={14} /> Download
             </a>
+          )}
+          {!admin && v.status === 'received' && (
+            <button type="button" disabled={busy === v.id} onClick={() => void remove(v)} className={`${DROP_ITEM} text-[var(--signal)]`}>
+              <IconTrash size={14} /> Delete demo
+            </button>
           )}
         </DropMenu>
         </div>

@@ -3,7 +3,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import type { Brief, Reference } from '@/components/BriefDocument';
 import { DEFAULT_CATALOG_PARTNER_ID, catalogPartnerById } from '@/lib/partners';
 import { youtubeSearchUrlForTrack } from '@/lib/youtube-search';
-import { youtubeIdFrom, type FormReference } from '@/lib/request-form';
+import { MAX_REFERENCES, youtubeIdFrom, type FormReference } from '@/lib/request-form';
 
 export type CatalogBriefInput = {
   sourceText: string;
@@ -117,7 +117,7 @@ Use these names exactly:
 
 Do not include a files or links section. Do not use Spotify URLs.
 
-For each named reference, describe only what is on that exact recording. You cannot hear any of them, so be careful: notes about an artist in general, or about their other songs, do not describe this recording. Many references are instrumentals, remixes, or score cues with no vocals at all. Never mention vocals, lyrics, or a specific instrument for a reference unless the notes say so about that exact track. When you are not sure what is on it, write "like" and "avoid" about the job it does in the house's notes (the energy, the build, the production feel, the size), which cannot be wrong. Leave reference urls empty. They will be filled with YouTube searches. Return at most 4 references. If the notes list references in order, return exactly those, in that order. You cannot hear an uploaded audio file: for one, leave "like" and "avoid" empty unless the house said what to take from it. Write "like" and "avoid" for every other reference, including ones the notes do not describe, following the rules above. Never leave them empty.
+For each named reference, describe only what is on that exact recording. You cannot hear any of them, so be careful: notes about an artist in general, or about their other songs, do not describe this recording. Many references are instrumentals, remixes, or score cues with no vocals at all. Never mention vocals, lyrics, or a specific instrument for a reference unless the notes say so about that exact track. When you are not sure what is on it, write "like" and "avoid" about the job it does in the house's notes (the energy, the build, the production feel, the size), which cannot be wrong. Leave reference urls empty. They will be filled with YouTube searches. Return at most ${MAX_REFERENCES} references. If the notes list references in order, return exactly those, in that order. You cannot hear an uploaded audio file: for one, leave "like" and "avoid" empty unless the house said what to take from it. Write "like" and "avoid" for every other reference, including ones the notes do not describe, following the rules above. Never leave them empty.
 
 Write in the Sonant voice: specific, human, concise. No AI filler. No em dashes.
 
@@ -201,7 +201,7 @@ ${sourceNotes ? `\n${sourceNotes}` : ''}`;
 
     const p = parsed ?? {};
     const mode = ['brand', 'film', 'games'].includes(p.mode as string) ? (p.mode as Brief['mode']) : 'brand';
-    const written = asReferences(p.references).slice(0, 4);
+    const written = asReferences(p.references).slice(0, MAX_REFERENCES);
     const references: Reference[] = input.references?.length
       ? // The house picked these. Keep their names and order, and their own note on what to take.
         input.references.map((ref, i) => {

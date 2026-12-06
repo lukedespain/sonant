@@ -1,4 +1,5 @@
 import type React from 'react';
+import { MAX_REFERENCES } from '@/lib/request-form';
 import path from 'node:path';
 import { Document, Font, Image, Link, Page, Path, Rect, StyleSheet, Svg, Text, View } from '@react-pdf/renderer';
 import type { Brief } from '@/components/BriefDocument';
@@ -130,7 +131,7 @@ export default function BriefPdf({
   ].filter(Boolean).join('  ·  ');
   const direction = brief.direction ?? [];
   // Four at most, the same as the page.
-  const references = (brief.references ?? []).slice(0, 4);
+  const references = (brief.references ?? []).slice(0, MAX_REFERENCES);
 
   return (
     <Document title={title} author={house.name} creator={house.name} producer="Sonant">

@@ -48,6 +48,11 @@ export async function writeSubmissionDetails(admin: AdminClient, submissionId: s
   if (error) throw new Error(error.message);
 }
 
+/** Drop a submission's saved details, when the submission is deleted. */
+export async function removeSubmissionDetails(admin: AdminClient, submissionId: string) {
+  await admin.storage.from(BUCKET).remove([path(submissionId)]);
+}
+
 /** The stems that count: the signed hand-off first, then what the composer added before. */
 export function stemsFor(handoff: Handoff | undefined, saved: SubmissionDetails | undefined) {
   if (handoff?.agreedAt) return { stemsUrl: handoff.stemsUrl, noStems: handoff.noStems };
