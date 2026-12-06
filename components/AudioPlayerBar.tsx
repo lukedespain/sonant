@@ -140,7 +140,7 @@ export default function AudioPlayerBar() {
                 >
                   Track DNA →
                 </button>
-              ) : (
+              ) : track.briefId ? (
               <Link
                 href={`/briefs/${track.briefId}`}
                 className="text-[9px] tracking-[0.2em] uppercase text-[var(--accent)] hover:underline shrink-0 whitespace-nowrap"
@@ -148,7 +148,7 @@ export default function AudioPlayerBar() {
               >
                 {track.briefName} →
               </Link>
-              )}
+              ) : null}
             </div>
             <span className="text-[10px] text-[var(--text-dimmer)] shrink-0 tabular-nums">
               {fmt(displayTime)} / {fmt(duration)}

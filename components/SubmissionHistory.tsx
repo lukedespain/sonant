@@ -1159,7 +1159,7 @@ function TrackSheet({
           <div className="flex items-start gap-4">
             <span className="relative shrink-0">
               <Artwork dna={info} seed={title} size={56} />
-              {play && <PlayButton play={play} size={56} art={{ genres: info?.genres, moods: info?.moods, seed: title }} />}
+              {play && <PlayButton play={play} size={56} anchor={track ? `track-${track.id}` : sub ? `submission-${sub.id}` : undefined} art={{ genres: info?.genres, moods: info?.moods, seed: title }} />}
             </span>
             <div className="min-w-0">
               <h2 className="text-[20px] font-semibold tracking-[-0.02em] leading-snug break-words">{title}</h2>
