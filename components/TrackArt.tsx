@@ -3,9 +3,19 @@ import { trackArt } from '@/lib/track-art';
 const GRAIN =
   "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E\")";
 
+function hashId(input: string) {
+  let h = 2166136261;
+  for (let i = 0; i < input.length; i++) {
+    h ^= input.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return (h >>> 0).toString(36);
+}
+
 /**
  * A track's artwork, painted from its DNA: genres are the colour fields, moods
- * the stripes. Fills its parent, which must be positioned and clip overflow.
+ * soft washes of paint over them. Fills its parent, which must be positioned
+ * and clip overflow.
  */
 export default function TrackArt({
   genres = [],
@@ -20,14 +30,33 @@ export default function TrackArt({
 }) {
   const art = trackArt(genres, moods, seed);
   const blur = size === 'sm' ? 4 : size === 'lg' ? 30 : 14;
+  // Same inputs, same picture, so a shared id between identical tiles is harmless.
+  const id = `wash-${hashId(`${seed}|${genres.join(',')}|${moods.join(',')}|${size}`)}`;
   return (
     <span aria-hidden className="absolute inset-0 block overflow-hidden" style={{ background: art.base }}>
       <span className="absolute block" style={{ inset: '-18%', backgroundImage: art.fields, filter: `blur(${blur}px)` }} />
-      {art.stripes && (
-        <span className="absolute inset-0 block" style={{ backgroundImage: art.stripes, filter: `blur(${size === 'sm' ? 0.4 : 1.2}px)` }} />
+      {art.washes.length > 0 && (
+        <svg className="absolute inset-0 w-full h-full" viewBox="0 0 100 100" preserveAspectRatio="none">
+          <defs>
+            <filter id={id} x="-30%" y="-30%" width="160%" height="160%">
+              {/* Low, layered noise pushes the edges around like water carrying pigment. */}
+              <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="3" seed={art.grain} result="flow" />
+              <feDisplacementMap in="SourceGraphic" in2="flow" scale="26" xChannelSelector="R" yChannelSelector="G" result="wet" />
+              <feGaussianBlur in="wet" stdDeviation={size === 'sm' ? 1.4 : 1.8} />
+            </filter>
+          </defs>
+          <g filter={`url(#${id})`}>
+            {art.washes.map((w, i) => (
+              <g key={i} transform={`rotate(${w.rotate} 50 50)`}>
+                <path d={w.d} fill={w.fill} fillOpacity={0.34} />
+                <path d={w.d} fill="none" stroke={w.edge} strokeWidth={1.6} strokeOpacity={0.35} />
+              </g>
+            ))}
+          </g>
+        </svg>
       )}
       <span className="absolute inset-0 block mix-blend-screen" style={{ backgroundImage: art.sheen }} />
-      <span className="absolute inset-0 block opacity-[0.12] mix-blend-overlay" style={{ backgroundImage: GRAIN }} />
+      <span className="absolute inset-0 block opacity-[0.14] mix-blend-overlay" style={{ backgroundImage: GRAIN }} />
     </span>
   );
 }

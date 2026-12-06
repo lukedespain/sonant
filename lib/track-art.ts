@@ -1,6 +1,6 @@
 /**
  * A track's colours come from its DNA: genres set the colour fields, moods lay
- * stripes over them and nudge how bright or dark the whole thing feels. Two
+ * washes of paint over them and nudge how bright or dark the whole thing feels. Two
  * tracks with the same tags look alike, so a list reads as vibes at a glance.
  * Pure functions, safe on server and client.
  */
@@ -40,7 +40,7 @@ export const GENRE_HUES: Record<string, number> = {
 
 type Tint = { hue: number; sat: number; light: number };
 
-// Each mood is a stripe colour, plus how it pushes the whole tile:
+// Each mood is a wash colour, plus how it pushes the whole tile:
 // lift (brighter or darker) and charge (more or less saturated).
 type MoodTone = Tint & { lift: number; charge: number };
 
@@ -145,7 +145,10 @@ export function moodTone(mood: string): MoodTone {
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
 const hsla = (h: number, s: number, l: number, a: number) => `hsla(${Math.round((h + 360) % 360)}, ${Math.round(s)}%, ${Math.round(l)}%, ${a})`;
 
-export type TrackArtLayers = { base: string; fields: string; stripes: string; sheen: string; empty: boolean };
+/** One mood, painted as a loose wash: a wavy band the renderer roughens like wet paint. */
+export type Wash = { d: string; fill: string; edge: string; rotate: number };
+
+export type TrackArtLayers = { base: string; fields: string; washes: Wash[]; grain: number; sheen: string; empty: boolean };
 
 /**
  * The picture for a track. `seed` (its id) only jitters the layout, so tracks
@@ -164,8 +167,11 @@ export function trackArt(genres: string[], moods: string[], seed = ''): TrackArt
   const lift = tones.length ? tones.reduce((n, t) => n + t.lift, 0) / tones.length : 0;
   const charge = tones.length ? tones.reduce((n, t) => n + t.charge, 0) / tones.length : 0;
   // Kept muted on purpose: colour is a hint, not the loudest thing on the page.
-  const sat = empty ? 0 : clamp(52 + charge, 26, 70);
-  const light = clamp(44 + lift, 28, 58);
+  // Warm hues go brown when they are dark, so they get a little more light and colour.
+  const lead = hues[0] ?? tones[0]?.hue ?? 220;
+  const warm = lead >= 14 && lead <= 80 ? 1 : 0;
+  const sat = empty ? 0 : clamp(52 + charge + warm * 8, 26, 74);
+  const light = clamp(46 + lift + warm * 7, 30, 62);
 
   // With no genre, the leading mood sets the field colour.
   const fieldHues = hues.length ? hues : tones.length ? [tones[0].hue] : [220];
@@ -181,20 +187,34 @@ export function trackArt(genres: string[], moods: string[], seed = ''): TrackArt
     );
   }
 
-  // Up to three moods become thin bands across the tile, all at one angle.
-  const angle = Math.round(between(100, 160));
-  const bands = tones.slice(0, 3).map((t, i, all) => {
-    const centre = ((i + 1) / (all.length + 1)) * 100 + between(-6, 6);
-    const width = 5 + between(0, 3);
-    const c = hsla(t.hue, Math.min(t.sat, sat + 18), t.light, 0.5);
-    return `linear-gradient(${angle}deg, transparent ${(centre - width / 2).toFixed(1)}%, ${c} ${(centre - width / 2).toFixed(1)}%, ${c} ${(centre + width / 2).toFixed(1)}%, transparent ${(centre + width / 2).toFixed(1)}%)`;
+  // Up to three moods become washes: soft bands of paint that drift across the
+  // tile at slightly different angles, like colour bleeding on wet paper.
+  const tilt = between(-35, 35);
+  const washes: Wash[] = tones.slice(0, 3).map((t, i, all) => {
+    const centre = ((i + 1) / (all.length + 1)) * 100 + between(-8, 8);
+    const thick = between(16, 26);
+    const wave = () => centre + between(-14, 14);
+    const [a, b, c, d] = [wave(), wave(), wave(), wave()];
+    const swell = () => thick * between(0.6, 1.3);
+    const path =
+      `M -20 ${a.toFixed(1)} C 15 ${b.toFixed(1)}, 55 ${c.toFixed(1)}, 120 ${d.toFixed(1)} ` +
+      `L 120 ${(d + swell()).toFixed(1)} C 55 ${(c + swell()).toFixed(1)}, 15 ${(b + swell()).toFixed(1)}, -20 ${(a + swell()).toFixed(1)} Z`;
+    const s2 = Math.min(t.sat, sat + 16);
+    return {
+      d: path,
+      fill: hsla(t.hue, s2, t.light, 1),
+      // Pigment pools at the edge of a wash, a shade darker.
+      edge: hsla(t.hue, s2, Math.max(18, t.light - 20), 1),
+      rotate: Math.round(tilt + between(-14, 14)),
+    };
   });
 
   return {
     base: hsla(fieldHues[0], empty ? 0 : 28, 8, 1),
     fields: blobs.join(', '),
-    stripes: bands.join(', '),
-    sheen: `linear-gradient(${angle - 90}deg, transparent 30%, ${hsla(fieldHues[0], sat, 88, 0.12)} 50%, transparent 70%)`,
+    washes,
+    grain: Math.floor(rand() * 1000),
+    sheen: `linear-gradient(${Math.round(tilt + 90)}deg, transparent 30%, ${hsla(fieldHues[0], sat, 88, 0.12)} 50%, transparent 70%)`,
     empty,
   };
 }

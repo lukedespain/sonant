@@ -44,7 +44,7 @@ export default async function SoundColorsPage() {
       <AppHeader
         eyebrow="Test page"
         title="Sound colors"
-        description="Genres set the color, moods lay stripes over it and push it brighter or darker. Same tags, same look, wherever the track shows up."
+        description="Genres set the color, moods wash over it like paint and push it brighter or darker. Same tags, same look, wherever the track shows up."
       />
 
       <section className="mb-12">
@@ -78,7 +78,7 @@ export default async function SoundColorsPage() {
 
       <section className="mb-12">
         <h2 className="text-[17px] font-semibold tracking-[-0.015em] mb-1">Moods</h2>
-        <p className="text-[13px] text-[var(--text-muted)] mb-4">Each mood as a stripe over Electronic, so you can see how it shifts the tile.</p>
+        <p className="text-[13px] text-[var(--text-muted)] mb-4">Each mood washed over Electronic, so you can see how it shifts the tile.</p>
         <div className="grid grid-cols-4 sm:grid-cols-6 lg:grid-cols-9 gap-4">
           {MOOD_OPTIONS.map((m) => {
             const t = moodTone(m);
