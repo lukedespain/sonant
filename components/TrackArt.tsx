@@ -23,13 +23,13 @@ export default function TrackArt({
   moods = [],
   seed = '',
   size = 'sm',
-  variant = 'hybrid',
+  variant = 'diamond',
 }: {
   genres?: string[];
   moods?: string[];
   seed?: string;
   size?: 'sm' | 'md' | 'lg';
-  /** washes: mood shapes over the genres. diamond: moods blended inside a diamond. hybrid: mood shapes painted inside the diamond. */
+  /** diamond (default): genres behind, moods blended inside the diamond. washes: mood shapes over the genres. hybrid: mood shapes painted inside the diamond. */
   variant?: 'washes' | 'diamond' | 'hybrid';
 }) {
   const art = trackArt(genres, moods, seed);
@@ -48,21 +48,31 @@ export default function TrackArt({
   );
 }
 
-const DIAMOND = 'polygon(50% 13%, 87% 50%, 50% 87%, 13% 50%)';
+/** The diamond, sized from the tile's shorter side so it stays a true diamond on wide cards. */
+const DIAMOND_BOX: CSSProperties = {
+  position: 'absolute',
+  left: '50%',
+  top: '50%',
+  width: '74cqmin',
+  height: '74cqmin',
+  transform: 'translate(-50%, -50%)',
+  clipPath: 'polygon(50% 0, 100% 50%, 50% 100%, 0 50%)',
+};
 
+/** Genres behind, the moods blended inside a hard-edged Sonant diamond. The house style. */
 function DiamondArt({ genres, moods, seed, size }: { genres: string[]; moods: string[]; seed: string; size: 'sm' | 'md' | 'lg' }) {
-  // The genre field, with no mood shapes and a gentler sheen: the diamond carries the moods.
+  // The genre field, with no mood shapes: the diamond carries the moods.
   const art = trackArt(genres, [], seed);
   const d = diamondArt(moods, seed);
   const blur = size === 'sm' ? 4 : size === 'lg' ? 30 : 14;
   const innerBlur = size === 'sm' ? 3 : size === 'lg' ? 18 : 9;
   return (
-    <span aria-hidden className="absolute inset-0 block overflow-hidden" style={{ background: art.base }}>
+    <span aria-hidden className="absolute inset-0 block overflow-hidden" style={{ background: art.base, containerType: 'size' }}>
       <span className="absolute block" style={{ inset: '-18%', backgroundImage: art.fields, filter: `blur(${blur}px)` }} />
       <span className="absolute inset-0 block opacity-[0.12] mix-blend-overlay" style={{ backgroundImage: GRAIN }} />
       {d ? (
         <span className="absolute inset-0 block" style={{ filter: 'drop-shadow(0 2px 6px rgba(0,0,0,0.4))' }}>
-          <span className="absolute inset-0 block overflow-hidden" style={{ clipPath: DIAMOND, background: d.innerBase }}>
+          <span className="block overflow-hidden" style={{ ...DIAMOND_BOX, background: d.innerBase }}>
             <span className="absolute block" style={{ inset: '-15%', backgroundImage: d.inner, filter: `blur(${innerBlur}px) saturate(1.1)` }} />
             <span className="absolute inset-0 block" style={{ backgroundImage: d.gloss }} />
             <span className="absolute inset-0 block opacity-[0.1] mix-blend-overlay" style={{ backgroundImage: GRAIN }} />
@@ -70,7 +80,7 @@ function DiamondArt({ genres, moods, seed, size }: { genres: string[]; moods: st
         </span>
       ) : (
         // No moods yet: an empty pane of glass where they will go.
-        <span className="absolute inset-0 block" style={{ clipPath: DIAMOND, background: 'rgba(255,255,255,0.07)' }} />
+        <span className="block" style={{ ...DIAMOND_BOX, background: 'rgba(255,255,255,0.07)' }} />
       )}
     </span>
   );
@@ -125,15 +135,7 @@ function HybridArt({ genres, moods, seed, size }: { genres: string[]; moods: str
   const innerBlur = size === 'sm' ? 3 : size === 'lg' ? 18 : 9;
   const id = `hyb-${hashId(`${seed}|${genres.join(',')}|${moods.join(',')}|${size}`)}`;
   // The diamond is sized from the tile's shorter side, so it stays a true diamond on wide cards.
-  const box: CSSProperties = {
-    position: 'absolute',
-    left: '50%',
-    top: '50%',
-    width: '74cqmin',
-    height: '74cqmin',
-    transform: 'translate(-50%, -50%)',
-    clipPath: SQUARE_DIAMOND,
-  };
+  const box = DIAMOND_BOX;
   return (
     <span aria-hidden className="absolute inset-0 block overflow-hidden" style={{ background: art.base, containerType: 'size' }}>
       {/* Outside: the genres, set back a little so the diamond leads. */}
@@ -158,5 +160,3 @@ function HybridArt({ genres, moods, seed, size }: { genres: string[]; moods: str
     </span>
   );
 }
-
-const SQUARE_DIAMOND = 'polygon(50% 0, 100% 50%, 50% 100%, 0 50%)';
