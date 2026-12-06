@@ -189,7 +189,7 @@ export default async function HousePage({ params }: Props) {
             )}
             {all.length > shown.length && (
               <Link
-                href={`/briefs?house=${house.slug}`}
+                href={isAdmin || ownTeam ? '/admin?tab=briefs' : `/briefs?house=${house.slug}`}
                 className="self-start inline-flex items-center gap-1.5 text-[14px] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
               >
                 View all {all.length} library briefs →
