@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { recordDecision, type SubmissionDecision } from '@/app/briefs/actions';
 import { useAudioPlayer } from '@/contexts/AudioPlayerContext';
-import BriefArt from '@/components/BriefArt';
+import TrackArt from '@/components/TrackArt';
 import PlayPauseIcon from '@/components/PlayPauseIcon';
 import TagPicker from '@/components/TagPicker';
 import { CatalogLinkField, HandoffPanel, status_ } from '@/components/AdminSubmissionCard';
@@ -156,7 +156,7 @@ export function HouseTrackPanel({ item, onClose, onChanged }: { item: ReviewItem
         <div className="flex-1 overflow-y-auto app-scroll px-6 py-7">
           <div className="flex items-start gap-4">
             <span className="relative w-14 h-14 rounded-xl overflow-hidden shrink-0 bg-[var(--bg-elevated)]">
-              <BriefArt seed={item.briefId} size="sm" />
+              <TrackArt genres={tags.genres} moods={tags.moods} seed={item.trackTitle} size="md" />
               {item.audioUrl && (
                 <button
                   type="button"

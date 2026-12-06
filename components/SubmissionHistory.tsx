@@ -11,7 +11,7 @@ import { BpmMenu, Dot, NO_BPM, bpmMatches, type Bpm, type Light } from '@/compon
 import TagPicker from '@/components/TagPicker';
 import { GENRE_OPTIONS, MOOD_OPTIONS, norm, titleCase } from '@/lib/sound';
 import type { TrackInfo } from '@/lib/track-info';
-import BriefArt from '@/components/BriefArt';
+import TrackArt from '@/components/TrackArt';
 import type { SplitsSummary } from '@/lib/splits';
 import SplitsTable, { codesLine, splitsState, writerNames } from '@/components/SplitsTable';
 import {
@@ -79,13 +79,14 @@ function shortDate(iso: string) {
   return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 }
 
-function Artwork({ seed, text, size = 40 }: { seed: string; text?: string; size?: number }) {
+/** A track's tile, painted from its genres and moods. */
+function Artwork({ dna, seed, size = 40 }: { dna: { genres: string[]; moods: string[] } | null | undefined; seed: string; size?: number }) {
   return (
     <span
       className="relative shrink-0 rounded-lg overflow-hidden bg-[var(--bg-elevated)] border border-[var(--border-card)] flex items-center justify-center text-[var(--text-dim)]"
       style={{ width: size, height: size }}
     >
-      <BriefArt seed={seed} text={text} size="sm" />
+      <TrackArt genres={dna?.genres} moods={dna?.moods} seed={seed} size={size > 48 ? 'md' : 'sm'} />
     </span>
   );
 }
@@ -533,7 +534,7 @@ function MusicList({ rows, counts, onOpen, composerName }: { rows: Row[]; counts
                   className="row-hover w-full text-left px-3 md:px-4 py-3 flex items-center gap-3 md:gap-4 cursor-pointer"
                 >
                   <span className="relative shrink-0">
-                    <Artwork seed={row.artSeed} text={row.artText} />
+                    <Artwork dna={row.info} seed={row.title} />
                     {row.play && <PlayButton play={row.play} anchor={anchorFor(row.open)} />}
                   </span>
                   <span className={`min-w-0 flex-1 grid grid-cols-[minmax(0,1fr)_auto] ${cols} gap-x-4 items-center`}>
@@ -633,7 +634,7 @@ function SubmissionQueue({ items, tracks, onOpen }: { items: SubmissionItem[]; t
                     >
                       <div className="flex items-center gap-3 md:gap-4 px-3 md:px-4 py-3">
                         <span className="relative shrink-0">
-                          <Artwork seed={sub.briefId} text={sub.briefArtText} />
+                          <Artwork dna={tracks.find((t) => t.submissionIds.includes(sub.id))?.info ?? sub.info} seed={tracks.find((t) => t.submissionIds.includes(sub.id))?.title ?? trackTitle(sub)} />
                           {play && <PlayButton play={play} anchor={anchorFor(open)} action="play" />}
                         </span>
                         <button
@@ -1137,7 +1138,7 @@ function TrackSheet({
         <div className="flex-1 overflow-y-auto app-scroll px-6 py-7">
           <div className="flex items-start gap-4">
             <span className="relative shrink-0">
-              <Artwork seed={sub?.briefId ?? track?.id ?? 'track'} text={sub?.briefArtText} size={56} />
+              <Artwork dna={info} seed={title} size={56} />
               {play && <PlayButton play={play} size={56} />}
             </span>
             <div className="min-w-0">

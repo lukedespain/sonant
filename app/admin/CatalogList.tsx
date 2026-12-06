@@ -5,7 +5,7 @@ import { BpmMenu, Dot, NO_BPM, bpmMatches, type Bpm, type Light } from '@/compon
 import { useAudioPlayer } from '@/contexts/AudioPlayerContext';
 import FilterMenu from '@/components/FilterMenu';
 import PlayPauseIcon from '@/components/PlayPauseIcon';
-import BriefArt from '@/components/BriefArt';
+import TrackArt from '@/components/TrackArt';
 import { IconSearch } from '@/components/shell/icons';
 import { catalogPartnerById } from '@/lib/partners';
 import { norm, titleCase } from '@/lib/sound';
@@ -141,7 +141,7 @@ export default function CatalogList({ items, showHouse }: { items: ReviewItem[];
             return (
               <li key={i.id} className="flex items-center gap-3 md:gap-4 px-3 md:px-4 py-3 row-hover">
                 <span className="relative shrink-0 w-10 h-10 rounded-lg overflow-hidden bg-[var(--bg-elevated)] border border-[var(--border-card)]">
-                  <BriefArt seed={i.briefId} size="sm" />
+                  <TrackArt genres={t.genres} moods={t.moods} seed={i.trackTitle} />
                   <button
                     type="button"
                     disabled={!i.audioUrl}
