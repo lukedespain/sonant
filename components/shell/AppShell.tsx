@@ -5,7 +5,7 @@ import { Suspense, useEffect, useState, useTransition, type ReactNode } from 're
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { setSiteView } from '@/app/auth/view-actions';
 import { signOut } from '@/app/auth/actions';
-import SonantMark from '@/components/SonantMark';
+import SonantMark, { SonantDot } from '@/components/SonantMark';
 import HouseMark from '@/components/HouseMark';
 import HouseTrackHost from '@/components/HouseTrackPanel';
 import { btn } from '@/components/ui';
@@ -320,7 +320,7 @@ function HomeLink({ onNavigate }: { onNavigate?: () => void }) {
       <SonantMark size={26} />
       <span className="min-w-0">
         <span className="block text-[16px] font-semibold tracking-[-0.02em] leading-tight">
-          Sonant<span className="text-[var(--signal)]">.</span>
+          Sonant<SonantDot />
         </span>
         <span className={`block text-[12px] leading-tight ${active ? 'text-[var(--signal)]' : 'text-[var(--text-dim)]'}`}>Write to spec</span>
       </span>
@@ -496,7 +496,7 @@ export default function AppShell({ data, children }: { data: ShellData; children
           <Link href="/" className="flex items-center gap-2.5">
             <SonantMark size={22} />
             <span className="text-[15px] font-semibold tracking-[-0.02em]">
-              Sonant<span className="text-[var(--signal)]">.</span>
+              Sonant<SonantDot />
             </span>
           </Link>
           <button

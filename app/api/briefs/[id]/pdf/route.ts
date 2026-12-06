@@ -9,7 +9,7 @@ import { ndaBlocks } from '@/lib/nda';
 import { CATALOG_PARTNERS, catalogPartnerFromBrief } from '@/lib/partners';
 import { readFile } from 'node:fs/promises';
 import { briefKindLabel, type Brief } from '@/components/BriefDocument';
-import BriefPdf, { TC_MARK_PATH } from '@/lib/pdf/BriefPdf';
+import BriefPdf, { SONANT_MARK_PATH, TC_MARK_PATH } from '@/lib/pdf/BriefPdf';
 import { SONANT_HOUSE, houseForBrief } from '@/lib/houses';
 
 export const runtime = 'nodejs';
@@ -49,7 +49,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   const image = null;
   const house = kind === 'community' ? SONANT_HOUSE : houseForBrief(brief, kind);
   const sonant = house.mark === 'sonant';
-  const mark = sonant ? null : await readFile(TC_MARK_PATH).catch(() => null);
+  const mark = await readFile(sonant ? SONANT_MARK_PATH : TC_MARK_PATH).catch(() => null);
   const site = house.site ? house.site.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '') : 'sonant.ac';
   const pdf = await renderToBuffer(
     createElement(BriefPdf, { brief, partner, kindLabel, image, mark, house: { name: house.name, site, sonant } }) as Parameters<

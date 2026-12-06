@@ -1,7 +1,7 @@
 import type React from 'react';
 import { MAX_REFERENCES } from '@/lib/request-form';
 import path from 'node:path';
-import { Document, Font, Image, Link, Page, Path, Rect, StyleSheet, Svg, Text, View } from '@react-pdf/renderer';
+import { Document, Font, Image, Link, Page, StyleSheet, Text, View } from '@react-pdf/renderer';
 import type { Brief } from '@/components/BriefDocument';
 import type { CatalogPartner } from '@/lib/partners';
 import { youtubeSearchUrlForTrack } from '@/lib/youtube-search';
@@ -20,6 +20,7 @@ Font.register({
 Font.registerHyphenationCallback((word) => [word]);
 
 export const TC_MARK_PATH = path.join(process.cwd(), 'public/brand/thought-collective-mark.png');
+export const SONANT_MARK_PATH = path.join(process.cwd(), 'public/brand/sonant-mark.png');
 
 // Printed spec sheet: white paper, black ink, grey for labels.
 const C = {
@@ -118,7 +119,7 @@ export default function BriefPdf({
   kindLabel: string;
   image: Buffer | null;
   mark: Buffer | null;
-  /** The house the brief is from. Sonant gets its own drawn mark. */
+  /** The house the brief is from. */
   house: { name: string; site: string; sonant: boolean };
 }) {
   const title = brief.projectTitle || brief.codename;
@@ -139,14 +140,7 @@ export default function BriefPdf({
         <View style={s.masthead}>
           <View style={s.brand}>
             {/* eslint-disable-next-line jsx-a11y/alt-text -- react-pdf Image, not an HTML img */}
-            {house.sonant ? (
-              <Svg viewBox="0 0 48 48" style={s.mark}>
-                <Rect x={0} y={0} width={48} height={48} rx={11} fill="#E85D2F" />
-                <Path d="M24 13.5 34.5 24 24 34.5 13.5 24z" fill="#0A0A0A" />
-              </Svg>
-            ) : (
-              mark && <Image src={mark} style={s.mark} />
-            )}
+            {mark && <Image src={mark} style={s.mark} />}
             <Text style={s.brandName}>{house.name}</Text>
           </View>
           <Text style={s.kind}>{kindLabel}</Text>
