@@ -5,6 +5,7 @@ import { BpmMenu, Dot, NO_BPM, bpmMatches, type Bpm, type Light } from '@/compon
 import { useAudioPlayer } from '@/contexts/AudioPlayerContext';
 import FilterMenu from '@/components/FilterMenu';
 import PlayPauseIcon from '@/components/PlayPauseIcon';
+import BriefArt from '@/components/BriefArt';
 import { IconSearch } from '@/components/shell/icons';
 import { catalogPartnerById } from '@/lib/partners';
 import { norm, titleCase } from '@/lib/sound';
@@ -139,24 +140,29 @@ export default function CatalogList({ items, showHouse }: { items: ReviewItem[];
             const facts = [i.composerInfo?.bpm ? `${i.composerInfo.bpm} BPM` : null, i.composerInfo?.key || null].filter(Boolean).join(' · ');
             return (
               <li key={i.id} className="flex items-center gap-3 md:gap-4 px-3 md:px-4 py-3 row-hover">
-                <button
-                  type="button"
-                  disabled={!i.audioUrl}
-                  onClick={() =>
-                    playing
-                      ? player.pause()
-                      : i.audioUrl &&
-                        (rememberTrack(i), player.play({ url: i.audioUrl, fileName: i.trackTitle, briefId: i.briefId, briefName: i.projectName, submissionId: i.id }))
-                  }
-                  aria-label={playing ? 'Pause' : `Play ${i.trackTitle}`}
-                  className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 transition-colors disabled:opacity-30 ${
-                    playing
-                      ? 'bg-[var(--signal)] text-[#0A0A0A]'
-                      : 'bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-[var(--border-hover)]'
-                  }`}
-                >
-                  <PlayPauseIcon playing={playing} size={11} />
-                </button>
+                <span className="relative shrink-0 w-10 h-10 rounded-lg overflow-hidden bg-[var(--bg-elevated)] border border-[var(--border-card)]">
+                  <BriefArt seed={i.briefId} size="sm" />
+                  <button
+                    type="button"
+                    disabled={!i.audioUrl}
+                    onClick={() =>
+                      playing
+                        ? player.pause()
+                        : i.audioUrl &&
+                          (rememberTrack(i), player.play({ url: i.audioUrl, fileName: i.trackTitle, briefId: i.briefId, briefName: i.projectName, submissionId: i.id }))
+                    }
+                    aria-label={playing ? `Pause ${i.trackTitle}` : `Play ${i.trackTitle}`}
+                    className="group/play absolute inset-0 flex items-center justify-center disabled:opacity-40"
+                  >
+                    <span
+                      className={`w-6 h-6 flex items-center justify-center rounded-full shadow-[0_2px_8px_rgba(0,0,0,0.45)] transition-transform group-hover/play:scale-110 ${
+                        playing ? 'bg-[var(--signal)] text-[#0A0A0A]' : 'bg-black/60 text-white group-hover/play:bg-[var(--accent)] group-hover/play:text-[#0A0A0A]'
+                      }`}
+                    >
+                      <PlayPauseIcon playing={playing} size={10} />
+                    </span>
+                  </button>
+                </span>
                 <button
                   type="button"
                   onClick={() => openTrackPanel(i.id, i)}
