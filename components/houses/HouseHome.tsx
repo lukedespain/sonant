@@ -22,7 +22,7 @@ export default async function HouseHome({ house }: { house: House }) {
       title: 'Post your first library brief',
       body: 'Tell composers what your catalog wants more of. Every composer on Sonant can answer it.',
       flow: 'requests',
-      href: '/admin?tab=briefs',
+      href: '/admin?tab=briefs&new=1',
       done: progress.requests.length > 0,
     },
     {
@@ -62,7 +62,7 @@ export default async function HouseHome({ house }: { house: House }) {
               <IconInbox size={15} /> Open the review queue
             </Link>
           ) : (
-            <Link href="/admin?tab=briefs" className={btn('primary', 'lg')}>
+            <Link href="/admin?tab=briefs&new=1" className={btn('primary', 'lg')}>
               <IconPen size={15} /> New library brief
             </Link>
           )}
@@ -101,9 +101,9 @@ export default async function HouseHome({ house }: { house: House }) {
 
       <section className="mt-14">
         <div className="flex items-baseline justify-between gap-4 mb-5">
-          <h2 className="text-[20px] font-semibold tracking-[-0.02em]">Open requests</h2>
+          <h2 className="text-[20px] font-semibold tracking-[-0.02em]">Open library briefs</h2>
           <Link href="/admin?tab=briefs" className="text-[13px] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors">
-            All requests →
+            All library briefs →
           </Link>
         </div>
         {openRequests.length > 0 ? (

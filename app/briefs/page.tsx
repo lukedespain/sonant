@@ -62,8 +62,8 @@ export default async function BriefsPage({ searchParams }: { searchParams: Promi
         description="What the houses on Sonant want more of. No deadline. The best tracks join their catalogs."
         actions={
           isAdmin ? (
-            <Link href="/admin?tab=briefs" className={btn('secondary', 'md')}>
-              <IconPlus size={14} /> New request
+            <Link href="/admin?tab=briefs&new=1" className={btn('secondary', 'md')}>
+              <IconPlus size={14} /> New library brief
             </Link>
           ) : !user ? (
             <Link href="/signup" className={btn('primary', 'md')}>

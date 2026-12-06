@@ -18,8 +18,6 @@ import {
   IconInbox,
   IconMenu,
   IconNote,
-  IconPen,
-  IconPlus,
   IconSearch,
   IconSignOut,
   IconSpark,
@@ -117,75 +115,95 @@ function Section({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
+type NavGroup = { label: string; items: NavItem[] };
+
+const account: NavItem = {
+  href: '/dashboard?tab=profile',
+  label: 'Account',
+  icon: IconUser,
+  match: (p, tab) => p === '/dashboard' && isProfileTab(tab),
+};
+
 /**
- * A house's own team: their public page first (what composers see), then the
- * work waiting on them, then what they post. The flow keys light up from the
+ * A house's own team: their briefs (with the public page composers see), then
+ * the composers they work with. The flow keys light up from the
  * getting-started steps on their home.
  */
-function staffItems(data: ShellData): NavItem[] {
+function staffGroups(data: ShellData): NavGroup[] {
   const slug = data.staffHouse?.slug ?? '';
   const tabIs = (id: string) => (p: string, tab: string | null) => p === '/admin' && tab === id;
   return [
     {
-      href: `/${slug}`,
-      label: 'House page',
-      icon: IconBuilding,
-      flow: 'house',
-      match: (p, tab) => p === `/${slug}` || (p === '/admin' && tab === 'profile'),
+      label: 'Briefs',
+      items: [
+        {
+          href: `/${slug}`,
+          label: 'House page',
+          icon: IconBuilding,
+          flow: 'house',
+          match: (p, tab) => p === `/${slug}` || (p === '/admin' && tab === 'profile'),
+        },
+        {
+          href: '/admin?tab=briefs',
+          label: 'Library briefs',
+          icon: IconBriefs,
+          flow: 'requests',
+          match: (p, tab) => (p === '/admin' && tab === 'briefs') || p.startsWith('/briefs/'),
+        },
+        {
+          href: '/projects',
+          label: 'Custom briefs',
+          icon: IconBriefcase,
+          badge: data.projectUnread,
+          flow: 'projects',
+          match: (p, tab) => p === '/projects' || p.startsWith('/projects/') || (p === '/admin' && tab === 'projects'),
+        },
+      ],
     },
-    { href: '/admin', label: 'Review queue', icon: IconInbox, badge: data.reviewQueue, flow: 'queue', match: (p, tab) => p === '/admin' && !tab },
     {
-      href: '/admin?tab=briefs',
-      label: 'Library briefs',
-      icon: IconBriefs,
-      flow: 'requests',
-      match: (p, tab) => (p === '/admin' && tab === 'briefs') || p.startsWith('/briefs/'),
+      label: 'Composers',
+      items: [
+        { href: '/admin', label: 'Review queue', icon: IconInbox, badge: data.reviewQueue, flow: 'queue', match: (p, tab) => p === '/admin' && !tab },
+        { href: '/admin?tab=roster', label: 'Composer roster', icon: IconStar, match: tabIs('roster') },
+      ],
     },
-    {
-      href: '/projects',
-      label: 'Custom briefs',
-      icon: IconBriefcase,
-      badge: data.projectUnread,
-      flow: 'projects',
-      match: (p, tab) => p === '/projects' || p.startsWith('/projects/') || (p === '/admin' && tab === 'projects'),
-    },
-    { href: '/admin?tab=roster', label: 'Composer roster', icon: IconStar, match: tabIs('roster') },
-    {
-      href: '/dashboard?tab=profile',
-      label: 'Account',
-      icon: IconUser,
-      match: (p, tab) => p === '/dashboard' && isProfileTab(tab),
-    },
+    { label: data.staffHouse?.name ?? 'Your house', items: [account] },
   ];
 }
 
-function adminItems(data: ShellData): NavItem[] {
+/** The Sonant team: every house's briefs, the composers behind them, and Sonant's own tools. */
+function adminGroups(data: ShellData): NavGroup[] {
   const tabIs = (id: string) => (p: string, tab: string | null) => p === '/admin' && tab === id;
   return [
-    { href: '/admin?tab=briefs', label: 'New library brief', icon: IconPen, match: tabIs('briefs') },
-    { href: '/admin?tab=projects', label: 'New custom brief', icon: IconPlus, match: tabIs('projects') },
     {
-      href: '/projects',
-      label: 'Custom briefs',
-      icon: IconBriefcase,
-      badge: data.projectUnread,
-      match: (p) => p === '/projects' || p.startsWith('/projects/'),
+      label: 'Briefs',
+      items: [
+        {
+          href: '/admin?tab=briefs',
+          label: 'Library briefs',
+          icon: IconBriefs,
+          match: (p, tab) => (p === '/admin' && tab === 'briefs') || p.startsWith('/briefs/'),
+        },
+        {
+          href: '/projects',
+          label: 'Custom briefs',
+          icon: IconBriefcase,
+          badge: data.projectUnread,
+          match: (p, tab) => p === '/projects' || p.startsWith('/projects/') || (p === '/admin' && tab === 'projects'),
+        },
+      ],
     },
     {
-      href: '/admin',
-      label: 'Review queue',
-      icon: IconInbox,
-      badge: data.reviewQueue,
-      match: (p, tab) => p === '/admin' && !tab,
+      label: 'Composers',
+      items: [
+        { href: '/admin', label: 'Review queue', icon: IconInbox, badge: data.reviewQueue, match: (p, tab) => p === '/admin' && !tab },
+        { href: '/admin?tab=roster', label: 'Composer roster', icon: IconStar, match: tabIs('roster') },
+        { href: '/admin?tab=scout', label: 'Scout', icon: IconEye, match: tabIs('scout') },
+      ],
     },
-    { href: '/admin?tab=scout', label: 'Scout', icon: IconEye, match: tabIs('scout') },
-    { href: '/admin?tab=roster', label: 'Composer roster', icon: IconStar, match: tabIs('roster') },
-    { href: '/admin?tab=houses', label: 'Houses', icon: IconBuilding, match: tabIs('houses') },
     {
-      href: '/dashboard?tab=profile',
-      label: 'Account',
-      icon: IconUser,
-      match: (p, tab) => p === '/dashboard' && isProfileTab(tab),
+      label: 'Sonant',
+      items: [{ href: '/admin?tab=houses', label: 'Houses', icon: IconBuilding, match: tabIs('houses') }, account],
     },
   ];
 }
@@ -339,16 +357,22 @@ function SidebarContent({ data, onNavigate }: { data: ShellData; onNavigate?: ()
           {data.isAdmin ? (
             // The admin view is for running houses. Composer pages are one click away under View as a composer.
             <>
-              <Section label="Admin">
-                <NavLinks items={adminItems(data)} onNavigate={onNavigate} />
-              </Section>
+              {adminGroups(data).map((g) => (
+                <Section key={g.label} label={g.label}>
+                  <NavLinks items={g.items} onNavigate={onNavigate} />
+                </Section>
+              ))}
               {data.canSwitchView && <ViewSwitch asComposer={false} row />}
             </>
           ) : data.staffHouse ? (
             // A house's own team only needs their house. Composer sections stay out of the way.
-            <Section label={data.staffHouse.name}>
-              <NavLinks items={staffItems(data)} onNavigate={onNavigate} />
-            </Section>
+            <>
+              {staffGroups(data).map((g) => (
+                <Section key={g.label} label={g.label}>
+                  <NavLinks items={g.items} onNavigate={onNavigate} />
+                </Section>
+              ))}
+            </>
           ) : (
             <>
               <Section label="Briefs">

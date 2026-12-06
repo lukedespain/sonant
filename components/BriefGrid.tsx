@@ -23,6 +23,8 @@ export type BriefCard = {
   createdAt: string;
   closed?: boolean;
   featured?: boolean;
+  /** The one brief a house chose to lead its page with. */
+  houseFeatured?: boolean;
   vocals?: 'Instrumental' | 'Vocals' | 'Either' | null;
   /** The brief's tempo as written, like "120-160 BPM". */
   tempo?: string | null;
@@ -110,7 +112,7 @@ function Tags({ brief }: { brief: BriefCard }) {
   );
 }
 
-function FeatureCard({ brief, admin }: { brief: BriefCard; admin: boolean }) {
+export function FeatureCard({ brief, admin = false, label = 'Featured' }: { brief: BriefCard; admin?: boolean; label?: string }) {
   return (
     <Link
       href={`/briefs/${brief.id}`}
@@ -119,7 +121,7 @@ function FeatureCard({ brief, admin }: { brief: BriefCard; admin: boolean }) {
       <Cover brief={brief} admin={admin} className="aspect-[16/10] md:aspect-auto md:min-h-[320px]" />
       <div className="p-6 md:p-8 flex flex-col">
         <div className="flex items-center justify-between gap-3">
-          <span className="text-[13px] text-[var(--signal)] font-medium">Featured</span>
+          <span className="text-[13px] text-[var(--signal)] font-medium">{label}</span>
           <CardPill brief={brief} />
         </div>
         <h3 className="mt-4 text-[26px] md:text-[32px] font-semibold tracking-[-0.03em] leading-[1.08] text-balance">{brief.title}</h3>
@@ -142,7 +144,7 @@ function cardMeta(brief: BriefCard) {
   return [...parts, postedLabel(brief.createdAt)].filter(Boolean).join(' · ');
 }
 
-function Card({ brief, admin }: { brief: BriefCard; admin: boolean }) {
+export function Card({ brief, admin = false }: { brief: BriefCard; admin?: boolean }) {
   return (
     <Link
       href={`/briefs/${brief.id}`}

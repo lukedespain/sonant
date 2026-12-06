@@ -13,6 +13,7 @@ import { readHandoffs } from '@/lib/handoff';
 import { normalizeTagList, tagProblem, withTrackTags } from '@/lib/track-tags';
 import { canManageBrief, staffHouseFor } from '@/lib/house-staff';
 import { classifyBrief } from '@/lib/brief-kind';
+import { houseForBrief } from '@/lib/houses';
 
 type Mode = 'brand' | 'film' | 'games';
 
@@ -388,6 +389,38 @@ export async function setHomeFeatured(briefId: string, featured: boolean): Promi
   revalidatePath('/');
   revalidatePath('/briefs');
   revalidatePath(`/briefs/${briefId}`);
+  return {};
+}
+
+/**
+ * The library brief a house leads its page with. One per house: starring a
+ * brief clears the star from that house's others. Sonant admins and the
+ * house's own team can set it.
+ */
+export async function setHouseFeatured(briefId: string, featured: boolean): Promise<{ error?: string }> {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  const admin = createAdminClient();
+  const { data: target } = await admin.from('briefs').select('id, brief_type, generated_content').eq('id', briefId).maybeSingle();
+  if (!target || classifyBrief(target) !== 'catalog') return { error: 'Brief not found.' };
+  if (!canManageBrief(user, target.generated_content, 'catalog')) return { error: 'Not authorized.' };
+
+  const house = houseForBrief(target.generated_content, 'catalog').slug;
+  const { data: rows } = await admin.from('briefs').select('id, brief_type, generated_content').eq('brief_type', 'catalog');
+  for (const row of rows ?? []) {
+    if (houseForBrief(row.generated_content, 'catalog').slug !== house) continue;
+    const content = (row.generated_content ?? {}) as Record<string, unknown>;
+    const shouldFeature = featured && row.id === briefId;
+    if (!!content.houseFeatured === shouldFeature) continue;
+    const next = { ...content };
+    if (shouldFeature) next.houseFeatured = true;
+    else delete next.houseFeatured;
+    const { error } = await admin.from('briefs').update({ generated_content: next }).eq('id', row.id);
+    if (error) return { error: 'Could not update the featured brief.' };
+  }
+
+  revalidatePath(`/${house}`);
+  revalidatePath('/admin');
   return {};
 }
 

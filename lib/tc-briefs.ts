@@ -21,6 +21,7 @@ type Row = {
     project?: string;
     imageUrl?: string;
     homeFeatured?: boolean;
+    houseFeatured?: boolean;
     vocals?: string;
     tempo?: string;
     references?: { track?: string }[];
@@ -53,6 +54,7 @@ function toCard(row: Row, closed = false): BriefCard {
     createdAt: row.created_at,
     closed,
     featured: !!c.homeFeatured,
+    houseFeatured: !!c.houseFeatured,
     vocals: vocalKind(c.vocals),
     tempo: c.tempo ?? null,
     references: (c.references ?? []).map((r) => r.track ?? '').filter(Boolean),

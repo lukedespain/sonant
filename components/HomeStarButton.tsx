@@ -27,12 +27,12 @@ export default function HomeStarButton({
     });
   }
 
-  const label = featured ? 'Featured. Click to unfeature.' : 'Make this the featured brief';
+  const label = featured ? 'On the homepage. Click to take it off.' : 'Show this brief on the homepage';
 
   if (variant === 'menu') {
     return (
       <button type="button" onClick={toggle} disabled={pending} className={btn('secondary', 'sm')}>
-        {pending ? 'Saving…' : featured ? '★ Featured brief' : '☆ Make featured brief'}
+        {pending ? 'Saving…' : featured ? '★ On the homepage' : '☆ Show on the homepage'}
       </button>
     );
   }
