@@ -89,7 +89,15 @@ export function HouseTrackPanel({ item, onClose, onChanged }: { item: ReviewItem
   function togglePlay() {
     if (!item.audioUrl) return;
     if (playing) pause();
-    else play({ url: item.audioUrl, fileName: item.trackTitle, briefId: item.briefId, briefName: item.projectName, submissionId: item.id });
+    else
+      play({
+        url: item.audioUrl,
+        fileName: item.trackTitle,
+        briefId: item.briefId,
+        briefName: item.projectName,
+        submissionId: item.id,
+        art: { genres: (item.savedTags ?? item.composerInfo)?.genres ?? [], moods: (item.savedTags ?? item.composerInfo)?.moods ?? [], seed: item.trackTitle },
+      });
   }
 
   async function decide(decision: SubmissionDecision) {
@@ -162,9 +170,11 @@ export function HouseTrackPanel({ item, onClose, onChanged }: { item: ReviewItem
                   type="button"
                   onClick={togglePlay}
                   aria-label={playing ? 'Pause' : `Play ${item.trackTitle}`}
-                  className="absolute inset-0 flex items-center justify-center bg-black/25 hover:bg-black/40 text-white transition-colors"
+                  className="group/play absolute inset-0 flex items-center justify-center bg-black/15 hover:bg-black/30 text-white transition-colors"
                 >
-                  <PlayPauseIcon playing={playing} size={14} />
+                  <span className="drop-shadow-[0_1px_4px_rgba(0,0,0,0.6)] transition-transform group-hover/play:scale-110">
+                    <PlayPauseIcon playing={playing} size={14} />
+                  </span>
                 </button>
               )}
             </span>

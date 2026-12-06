@@ -149,17 +149,13 @@ export default function CatalogList({ items, showHouse }: { items: ReviewItem[];
                       playing
                         ? player.pause()
                         : i.audioUrl &&
-                          (rememberTrack(i), player.play({ url: i.audioUrl, fileName: i.trackTitle, briefId: i.briefId, briefName: i.projectName, submissionId: i.id }))
+                          (rememberTrack(i), player.play({ url: i.audioUrl, fileName: i.trackTitle, briefId: i.briefId, briefName: i.projectName, submissionId: i.id, art: { ...t, seed: i.trackTitle } }))
                     }
                     aria-label={playing ? `Pause ${i.trackTitle}` : `Play ${i.trackTitle}`}
-                    className="group/play absolute inset-0 flex items-center justify-center disabled:opacity-40"
+                    className="group/play absolute inset-0 flex items-center justify-center bg-black/15 hover:bg-black/30 text-white transition-colors disabled:opacity-40"
                   >
-                    <span
-                      className={`w-6 h-6 flex items-center justify-center rounded-full shadow-[0_2px_8px_rgba(0,0,0,0.45)] transition-transform group-hover/play:scale-110 ${
-                        playing ? 'bg-[var(--signal)] text-[#0A0A0A]' : 'bg-black/60 text-white group-hover/play:bg-[var(--accent)] group-hover/play:text-[#0A0A0A]'
-                      }`}
-                    >
-                      <PlayPauseIcon playing={playing} size={10} />
+                    <span className="flex items-center justify-center drop-shadow-[0_1px_4px_rgba(0,0,0,0.6)] transition-transform group-hover/play:scale-110">
+                      <PlayPauseIcon playing={playing} size={11} />
                     </span>
                   </button>
                 </span>

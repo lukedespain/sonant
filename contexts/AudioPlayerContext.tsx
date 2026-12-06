@@ -11,6 +11,8 @@ export interface TrackInfo {
   submissionId?: string;
   /** A composer's own track: the anchor on /dashboard that opens its DNA. */
   dnaAnchor?: string;
+  /** What paints its artwork in the player: the same tags and seed as its tile. */
+  art?: { genres: string[]; moods: string[]; seed: string };
 }
 
 interface ContextValue {

@@ -157,7 +157,19 @@ function bucketFor(status: string): Row['bucket'] {
 }
 
 /** A track's play button. Fetches a fresh link, then plays in the player bar. */
-function PlayButton({ play, size = 40, anchor, action }: { play: NonNullable<Row['play']>; size?: number; anchor?: string; action?: string }) {
+function PlayButton({
+  play,
+  size = 40,
+  anchor,
+  action,
+  art,
+}: {
+  play: NonNullable<Row['play']>;
+  size?: number;
+  anchor?: string;
+  action?: string;
+  art?: { genres?: string[]; moods?: string[]; seed: string };
+}) {
   const { track, isPlaying, play: start, pause } = useAudioPlayer();
   const [url, setUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -185,7 +197,14 @@ function PlayButton({ play, size = 40, anchor, action }: { play: NonNullable<Row
         setLoading(false);
       }
     }
-    start({ url: next, fileName: play.name, briefId: play.briefId, briefName: play.briefName, dnaAnchor: anchor });
+    start({
+      url: next,
+      fileName: play.name,
+      briefId: play.briefId,
+      briefName: play.briefName,
+      dnaAnchor: anchor,
+      art: art ? { genres: art.genres ?? [], moods: art.moods ?? [], seed: art.seed } : undefined,
+    });
   }
 
   return (
@@ -195,20 +214,15 @@ function PlayButton({ play, size = 40, anchor, action }: { play: NonNullable<Row
       onClick={(e) => void toggle(e)}
       aria-label={on ? `Pause ${play.name}` : `Play ${play.name}`}
       title={error ?? undefined}
-      className="group/play absolute inset-0 flex items-center justify-center rounded-lg"
+      className={`group/play absolute inset-0 flex items-center justify-center ${size > 48 ? 'rounded-xl' : 'rounded-lg'} bg-black/15 hover:bg-black/30 transition-colors ${error ? 'text-white/50' : 'text-white'}`}
       style={{ width: size, height: size }}
     >
-      {/* Always visible, so it reads as a play button at a glance. */}
-      <span
-        className={`flex items-center justify-center rounded-full shadow-[0_2px_8px_rgba(0,0,0,0.45)] transition-transform group-hover/play:scale-110 ${
-          on ? 'bg-[var(--signal)] text-[#0A0A0A]' : error ? 'bg-black/60 text-white/50' : 'bg-black/60 text-white group-hover/play:bg-[var(--accent)] group-hover/play:text-[#0A0A0A]'
-        }`}
-        style={{ width: Math.round(size * 0.6), height: Math.round(size * 0.6) }}
-      >
+      {/* Just the icon over the art, so the artwork stays in view, playing or not. */}
+      <span className="flex items-center justify-center drop-shadow-[0_1px_4px_rgba(0,0,0,0.6)] transition-transform group-hover/play:scale-110">
         {loading ? (
           <span className="w-3 h-3 rounded-full border-2 border-current border-t-transparent animate-spin" />
         ) : (
-          <PlayPauseIcon playing={on} size={size > 48 ? 13 : 10} />
+          <PlayPauseIcon playing={on} size={size > 48 ? 14 : 11} />
         )}
       </span>
     </button>
@@ -535,7 +549,7 @@ function MusicList({ rows, counts, onOpen, composerName }: { rows: Row[]; counts
                 >
                   <span className="relative shrink-0">
                     <Artwork dna={row.info} seed={row.title} />
-                    {row.play && <PlayButton play={row.play} anchor={anchorFor(row.open)} />}
+                    {row.play && <PlayButton play={row.play} anchor={anchorFor(row.open)} art={{ genres: row.info?.genres, moods: row.info?.moods, seed: row.title }} />}
                   </span>
                   <span className={`min-w-0 flex-1 grid grid-cols-[minmax(0,1fr)_auto] ${cols} gap-x-4 items-center`}>
                     <span className="min-w-0">
@@ -622,6 +636,9 @@ function SubmissionQueue({ items, tracks, onOpen }: { items: SubmissionItem[]; t
                 {list.map((sub) => {
                   const st = splitsState(sub.splits) === 'flagged' ? SPLIT_FLAGGED : composerStatus(sub);
                   const open = { track: parentOf(sub.id), sub: sub.id };
+                  const parent = tracks.find((t) => t.submissionIds.includes(sub.id));
+                  const dna = parent?.info ?? sub.info;
+                  const artSeed = parent?.title ?? trackTitle(sub);
                   const play =
                     sub.delivery === 'disco'
                       ? null
@@ -634,8 +651,8 @@ function SubmissionQueue({ items, tracks, onOpen }: { items: SubmissionItem[]; t
                     >
                       <div className="flex items-center gap-3 md:gap-4 px-3 md:px-4 py-3">
                         <span className="relative shrink-0">
-                          <Artwork dna={tracks.find((t) => t.submissionIds.includes(sub.id))?.info ?? sub.info} seed={tracks.find((t) => t.submissionIds.includes(sub.id))?.title ?? trackTitle(sub)} />
-                          {play && <PlayButton play={play} anchor={anchorFor(open)} action="play" />}
+                          <Artwork dna={dna} seed={artSeed} />
+                          {play && <PlayButton play={play} anchor={anchorFor(open)} action="play" art={{ genres: dna?.genres, moods: dna?.moods, seed: artSeed }} />}
                         </span>
                         <button
                           type="button"
@@ -1139,7 +1156,7 @@ function TrackSheet({
           <div className="flex items-start gap-4">
             <span className="relative shrink-0">
               <Artwork dna={info} seed={title} size={56} />
-              {play && <PlayButton play={play} size={56} />}
+              {play && <PlayButton play={play} size={56} art={{ genres: info?.genres, moods: info?.moods, seed: title }} />}
             </span>
             <div className="min-w-0">
               <h2 className="text-[20px] font-semibold tracking-[-0.02em] leading-snug break-words">{title}</h2>

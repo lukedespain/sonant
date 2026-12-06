@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useAudioPlayer } from '@/contexts/AudioPlayerContext';
+import TrackArt from '@/components/TrackArt';
 import PlayPauseIcon from './PlayPauseIcon';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -82,14 +83,29 @@ export default function AudioPlayerBar() {
       style={{ fontFamily: "var(--brand-mono)" }}
     >
       <div className="max-w-7xl mx-auto px-4 md:px-6 py-7 flex items-center gap-3 md:gap-4">
-        {/* Play/pause */}
-        <button
-          onClick={toggle}
-          className="w-9 h-9 rounded-full bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--bg-base)] flex items-center justify-center shrink-0 transition-colors"
-          aria-label={isPlaying ? 'Pause' : 'Play'}
-        >
-          <PlayPauseIcon playing={isPlaying} size={11} />
-        </button>
+        {/* Play/pause: on the track's artwork when it has some, the same as its tile. */}
+        {track.art ? (
+          <button
+            onClick={toggle}
+            className="group/play relative w-11 h-11 rounded-lg overflow-hidden shrink-0 border border-[var(--border-card)]"
+            aria-label={isPlaying ? 'Pause' : 'Play'}
+          >
+            <TrackArt genres={track.art.genres} moods={track.art.moods} seed={track.art.seed} />
+            <span className="absolute inset-0 flex items-center justify-center bg-black/15 group-hover/play:bg-black/30 text-white transition-colors">
+              <span className="drop-shadow-[0_1px_4px_rgba(0,0,0,0.6)] transition-transform group-hover/play:scale-110">
+                <PlayPauseIcon playing={isPlaying} size={12} />
+              </span>
+            </span>
+          </button>
+        ) : (
+          <button
+            onClick={toggle}
+            className="w-9 h-9 rounded-full bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--bg-base)] flex items-center justify-center shrink-0 transition-colors"
+            aria-label={isPlaying ? 'Pause' : 'Play'}
+          >
+            <PlayPauseIcon playing={isPlaying} size={11} />
+          </button>
+        )}
 
         {/* Track info + seekbar */}
         <div className="flex-1 min-w-0">

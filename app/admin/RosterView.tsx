@@ -312,7 +312,14 @@ export default function RosterView({ composers: initial }: { composers: RosterCo
   function togglePlay(track: RosterTrack) {
     if (!track.audioUrl) return;
     if (playingId === track.submissionId) return player.pause();
-    player.play({ url: track.audioUrl, fileName: track.trackName, briefId: track.briefId, briefName: track.briefTitle, submissionId: track.submissionId });
+    player.play({
+      url: track.audioUrl,
+      fileName: track.trackName,
+      briefId: track.briefId,
+      briefName: track.briefTitle,
+      submissionId: track.submissionId,
+      art: { genres: track.genres, moods: track.moods, seed: track.trackName },
+    });
   }
 
   function updateComposer(id: string, fn: (c: RosterComposer) => RosterComposer) {
