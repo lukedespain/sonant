@@ -41,15 +41,23 @@ export default function TrackArt({
             <filter id={id} x="-30%" y="-30%" width="160%" height="160%">
               {/* Low, layered noise pushes the edges around like water carrying pigment. */}
               <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="3" seed={art.grain} result="flow" />
-              <feDisplacementMap in="SourceGraphic" in2="flow" scale="26" xChannelSelector="R" yChannelSelector="G" result="wet" />
-              <feGaussianBlur in="wet" stdDeviation={size === 'sm' ? 1.4 : 1.8} />
+              <feDisplacementMap in="SourceGraphic" in2="flow" scale="24" xChannelSelector="R" yChannelSelector="G" result="wet" />
+              <feGaussianBlur in="wet" stdDeviation={size === 'sm' ? 2.4 : 3} />
             </filter>
+            {art.washes.map((w, i) => (
+              <linearGradient key={i} id={`${id}-${i}`} gradientUnits="userSpaceOnUse" x1={w.from} y1="0" x2={w.to} y2="0">
+                <stop offset="0" stopColor={w.fill} stopOpacity="0" />
+                <stop offset="0.3" stopColor={w.fill} stopOpacity="1" />
+                <stop offset="0.7" stopColor={w.fill} stopOpacity="1" />
+                <stop offset="1" stopColor={w.fill} stopOpacity="0" />
+              </linearGradient>
+            ))}
           </defs>
           <g filter={`url(#${id})`}>
             {art.washes.map((w, i) => (
               <g key={i} transform={`rotate(${w.rotate} 50 50)`}>
-                <path d={w.d} fill={w.fill} fillOpacity={0.34} />
-                <path d={w.d} fill="none" stroke={w.edge} strokeWidth={1.6} strokeOpacity={0.35} />
+                <path d={w.d} fill={`url(#${id}-${i})`} fillOpacity={0.3} />
+                <path d={w.d} fill="none" stroke={`url(#${id}-${i})`} strokeWidth={1.4} strokeOpacity={0.4} style={{ mixBlendMode: 'multiply' }} />
               </g>
             ))}
           </g>

@@ -146,7 +146,7 @@ const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n
 const hsla = (h: number, s: number, l: number, a: number) => `hsla(${Math.round((h + 360) % 360)}, ${Math.round(s)}%, ${Math.round(l)}%, ${a})`;
 
 /** One mood, painted as a loose wash: a wavy band the renderer roughens like wet paint. */
-export type Wash = { d: string; fill: string; edge: string; rotate: number };
+export type Wash = { d: string; fill: string; edge: string; rotate: number; from: number; to: number };
 
 export type TrackArtLayers = { base: string; fields: string; washes: Wash[]; grain: number; sheen: string; empty: boolean };
 
@@ -180,7 +180,7 @@ export function trackArt(genres: string[], moods: string[], seed = ''): TrackArt
   const blobs: string[] = [
     `radial-gradient(${between(22, 32).toFixed(0)}% ${between(26, 40).toFixed(0)}% at ${between(20, 80).toFixed(0)}% ${between(25, 75).toFixed(0)}%, ${field(0, light + 18, 0.7)} 0%, transparent 70%)`,
   ];
-  const count = Math.max(3, fieldHues.length + 1);
+  const count = Math.max(3, fieldHues.length + 1) + warm;
   for (let i = 0; i < count; i++) {
     blobs.push(
       `radial-gradient(${between(45, 80).toFixed(0)}% ${between(50, 90).toFixed(0)}% at ${between(0, 100).toFixed(0)}% ${between(0, 100).toFixed(0)}%, ${field(i, light + between(-6, 6), 0.85)} 0%, transparent 68%)`,
@@ -189,13 +189,13 @@ export function trackArt(genres: string[], moods: string[], seed = ''): TrackArt
 
   // Up to three moods become washes: soft bands of paint that drift across the
   // tile at slightly different angles, like colour bleeding on wet paper.
-  const tilt = between(-35, 35);
+  const tilt = between(-50, 50);
   const washes: Wash[] = tones.slice(0, 3).map((t, i, all) => {
     const centre = ((i + 1) / (all.length + 1)) * 100 + between(-8, 8);
     const thick = between(16, 26);
     const wave = () => centre + between(-14, 14);
     const [a, b, c, d] = [wave(), wave(), wave(), wave()];
-    const swell = () => thick * between(0.6, 1.3);
+    const swell = () => thick * between(0.4, 1.5);
     const path =
       `M -20 ${a.toFixed(1)} C 15 ${b.toFixed(1)}, 55 ${c.toFixed(1)}, 120 ${d.toFixed(1)} ` +
       `L 120 ${(d + swell()).toFixed(1)} C 55 ${(c + swell()).toFixed(1)}, 15 ${(b + swell()).toFixed(1)}, -20 ${(a + swell()).toFixed(1)} Z`;
@@ -205,12 +205,15 @@ export function trackArt(genres: string[], moods: string[], seed = ''): TrackArt
       fill: hsla(t.hue, s2, t.light, 1),
       // Pigment pools at the edge of a wash, a shade darker.
       edge: hsla(t.hue, s2, Math.max(18, t.light - 20), 1),
-      rotate: Math.round(tilt + between(-14, 14)),
+      rotate: Math.round(tilt + between(-24, 24)),
+      // Where the stroke comes in and fades out, so it reads as a brush mark, not a band.
+      from: Math.round(between(-10, 25)),
+      to: Math.round(between(75, 110)),
     };
   });
 
   return {
-    base: hsla(fieldHues[0], empty ? 0 : 28, 8, 1),
+    base: hsla(fieldHues[0], empty ? 0 : 28, 8 + warm * 5, 1),
     fields: blobs.join(', '),
     washes,
     grain: Math.floor(rand() * 1000),
