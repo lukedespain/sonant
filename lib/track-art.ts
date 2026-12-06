@@ -214,23 +214,23 @@ export function trackArt(genres: string[], moods: string[], seed = ''): TrackArt
     switch (t.shape) {
       case 'rise': {
         // A plume lifting from the bottom edge, thinning as it goes up.
-        const cx = spot, w = between(16, 24), top = between(8, 26);
+        const cx = spot, w = between(22, 30), top = between(10, 28);
         return {
           d: `M ${f(cx - w)} 115 C ${f(cx - w * 1.2)} 75, ${f(cx - w * 0.3)} ${f(top + 30)}, ${f(cx + between(-6, 6))} ${f(top)} C ${f(cx + w * 0.3)} ${f(top + 30)}, ${f(cx + w * 1.2)} 75, ${f(cx + w)} 115 Z`,
-          fill, opacity: 0.42, rotate: Math.round(between(-14, 14)),
+          fill, opacity: 0.36, rotate: Math.round(between(-14, 14)),
           fade: { x1: 0, y1: 110, x2: 0, y2: top, band: false },
         };
       }
       case 'burst': {
         // A splash from near the centre: big, uneven points, up front.
         const cx = 50 + between(-10, 10), cy = 50 + between(-10, 10);
-        const points = 7 + Math.floor(rand() * 3);
+        const points = 5 + Math.floor(rand() * 3);
         const pts = Array.from({ length: points * 2 }, (_, k) => {
           const a = (k / (points * 2)) * Math.PI * 2 + between(-0.12, 0.12);
-          const r = k % 2 === 0 ? between(30, 42) : between(12, 20);
+          const r = k % 2 === 0 ? between(30, 40) : between(20, 27);
           return `${f(cx + Math.cos(a) * r)} ${f(cy + Math.sin(a) * r)}`;
         });
-        return { d: `M ${pts.join(' L ')} Z`, fill, opacity: 0.4, rotate, fade: null };
+        return { d: `M ${pts.join(' L ')} Z`, fill, opacity: 0.34, rotate, fade: null };
       }
       case 'shard': {
         // A sharp sliver cutting across.
@@ -244,10 +244,10 @@ export function trackArt(genres: string[], moods: string[], seed = ''): TrackArt
         // A few drops bouncing around the tile.
         const n = 3 + Math.floor(rand() * 3);
         const d = Array.from({ length: n }, () => {
-          const r = between(5, 11), x = between(15, 85), y = between(15, 85);
+          const r = between(7, 13), x = between(15, 85), y = between(15, 85);
           return `M ${f(x - r)} ${f(y)} a ${f(r)} ${f(r)} 0 1 0 ${f(r * 2)} 0 a ${f(r)} ${f(r)} 0 1 0 ${f(-r * 2)} 0`;
         }).join(' ');
-        return { d, fill, opacity: 0.45, rotate: 0, fade: null };
+        return { d, fill, opacity: 0.36, rotate: 0, fade: null };
       }
       case 'glow': {
         // A soft light somewhere off centre.

@@ -41,8 +41,8 @@ export default function TrackArt({
             <filter id={id} x="-30%" y="-30%" width="160%" height="160%">
               {/* Low, layered noise pushes the edges around like water carrying pigment. */}
               <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="3" seed={art.grain} result="flow" />
-              <feDisplacementMap in="SourceGraphic" in2="flow" scale="24" xChannelSelector="R" yChannelSelector="G" result="wet" />
-              <feGaussianBlur in="wet" stdDeviation={size === 'sm' ? 2.4 : 3} />
+              <feDisplacementMap in="SourceGraphic" in2="flow" scale="30" xChannelSelector="R" yChannelSelector="G" result="wet" />
+              <feGaussianBlur in="wet" stdDeviation={size === 'sm' ? 3.4 : 4.2} />
             </filter>
             {art.washes.map((w, i) =>
               w.fade ? (
