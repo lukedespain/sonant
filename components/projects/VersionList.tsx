@@ -51,8 +51,13 @@ export default function VersionList({
   // Composers can take a demo back until the house sends it to the client.
   async function remove(v: ProjectVersion) {
     if (!window.confirm(`Delete ${v.trackName}? The house will not see it any more. The track stays in My music.`)) return;
-    setBusy(v.id);
     setError(null);
+    // Gone from the list at once. It comes back if the delete fails.
+    setGone((g) => [...g, v.id]);
+    const putBack = (message: string) => {
+      setGone((g) => g.filter((x) => x !== v.id));
+      setError(message);
+    };
     try {
       const res = await fetch(`/api/projects/${projectId}/versions`, {
         method: 'DELETE',
@@ -61,15 +66,10 @@ export default function VersionList({
         signal: AbortSignal.timeout(30000),
       });
       const data = (await res.json().catch(() => ({}))) as { error?: string };
-      if (!res.ok) setError(data.error ?? 'Could not delete the demo.');
-      else {
-        setGone((g) => [...g, v.id]);
-        router.refresh();
-      }
+      if (!res.ok) putBack(data.error ?? 'Could not delete the demo.');
+      else router.refresh();
     } catch {
-      setError('Could not delete the demo. Check your connection and try again.');
-    } finally {
-      setBusy(null);
+      putBack('Could not delete the demo. Check your connection and try again.');
     }
   }
 
@@ -207,7 +207,7 @@ export default function VersionList({
             </a>
           )}
           {!admin && v.status === 'received' && (
-            <button type="button" disabled={busy === v.id} onClick={() => void remove(v)} className={`${DROP_ITEM} text-[var(--signal)]`}>
+            <button type="button" onClick={() => void remove(v)} className={`${DROP_ITEM} text-[var(--signal)]`}>
               <IconTrash size={14} /> Delete demo
             </button>
           )}
