@@ -7,6 +7,8 @@ export interface TrackInfo {
   fileName: string;
   briefId: string;
   briefName: string;
+  /** A submitted track: the player can open its track panel. */
+  submissionId?: string;
 }
 
 interface ContextValue {

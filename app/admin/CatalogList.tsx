@@ -1,0 +1,167 @@
+'use client';
+
+import { useMemo, useState } from 'react';
+import { useAudioPlayer } from '@/contexts/AudioPlayerContext';
+import FilterMenu from '@/components/FilterMenu';
+import PlayPauseIcon from '@/components/PlayPauseIcon';
+import { StatusPill, type Tone } from '@/components/ui';
+import { IconBriefs, IconSearch } from '@/components/shell/icons';
+import { catalogPartnerById } from '@/lib/partners';
+import { norm, titleCase } from '@/lib/sound';
+import { openTrackPanel } from '@/lib/track-panel';
+import type { ReviewItem } from '@/lib/review-items';
+
+type State = 'signing' | 'link' | 'live';
+
+/** Where an accepted track is in getting into the catalog. */
+function stateOf(i: ReviewItem): State {
+  if (i.handoff && !i.handoff.agreedAt) return 'signing';
+  return i.catalogLink ? 'live' : 'link';
+}
+
+const STATE: Record<State, { label: string; tone: Tone }> = {
+  signing: { label: 'Awaiting signature', tone: 'signal' },
+  link: { label: 'Needs catalog link', tone: 'warning' },
+  live: { label: 'In the catalog', tone: 'positive' },
+};
+
+/** The house's tags, or the composer's own until the house sets some. */
+function tagsOf(i: ReviewItem) {
+  return i.savedTags ?? { genres: i.composerInfo?.genres ?? [], moods: i.composerInfo?.moods ?? [] };
+}
+
+function tally(items: ReviewItem[], pick: (i: ReviewItem) => string[]) {
+  const counts = new Map<string, { label: string; n: number }>();
+  for (const i of items)
+    for (const v of new Set(pick(i).map(norm))) {
+      const label = counts.get(v)?.label ?? titleCase(pick(i).find((x) => norm(x) === v) ?? v);
+      counts.set(v, { label, n: (counts.get(v)?.n ?? 0) + 1 });
+    }
+  return [...counts.values()].sort((a, b) => b.n - a.n || a.label.localeCompare(b.label));
+}
+
+export default function CatalogList({ items, showHouse }: { items: ReviewItem[]; showHouse: boolean }) {
+  const player = useAudioPlayer();
+  const [query, setQuery] = useState('');
+  const [genres, setGenres] = useState<string[]>([]);
+  const [moods, setMoods] = useState<string[]>([]);
+  const [briefs, setBriefs] = useState<string[]>([]);
+  const [states, setStates] = useState<string[]>([]);
+  const [vocals, setVocals] = useState<string[]>([]);
+
+  const genreOptions = useMemo(() => tally(items, (i) => tagsOf(i).genres), [items]);
+  const moodOptions = useMemo(() => tally(items, (i) => tagsOf(i).moods), [items]);
+  const briefOptions = useMemo(() => tally(items, (i) => [i.projectName]), [items]);
+  const stateOptions = useMemo(() => tally(items, (i) => [STATE[stateOf(i)].label]), [items]);
+  const vocalOptions = useMemo(() => tally(items, (i) => (i.composerInfo?.vocals ? [i.composerInfo.vocals] : [])), [items]);
+
+  const shown = items.filter((i) => {
+    const q = query.trim().toLowerCase();
+    if (q && !`${i.trackTitle} ${i.composerName} ${i.composerEmail} ${i.projectName}`.toLowerCase().includes(q)) return false;
+    const t = tagsOf(i);
+    const g = new Set(t.genres.map(norm));
+    const m = new Set(t.moods.map(norm));
+    if (!genres.every((x) => g.has(norm(x))) || !moods.every((x) => m.has(norm(x)))) return false;
+    if (briefs.length && !briefs.some((b) => norm(b) === norm(i.projectName))) return false;
+    if (states.length && !states.some((s) => norm(s) === norm(STATE[stateOf(i)].label))) return false;
+    if (vocals.length && !vocals.some((v) => norm(v) === norm(i.composerInfo?.vocals ?? ''))) return false;
+    return true;
+  });
+
+  if (items.length === 0) {
+    return (
+      <div className="rounded-2xl border border-dashed border-[var(--border-subtle)] px-6 py-16 text-center">
+        <p className="text-[17px] font-semibold tracking-[-0.015em]">Nothing accepted yet</p>
+        <p className="mt-2 text-[14px] text-[var(--text-muted)] max-w-sm mx-auto leading-relaxed">
+          Tracks you accept from the review queue collect here, with their stems, sign-on, and catalog link.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <div className="flex flex-wrap items-center gap-2 mb-4">
+        <label className="basis-full sm:basis-auto flex-1 min-w-[200px] flex items-center gap-2.5 h-10 px-3.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-input)] focus-within:border-[var(--signal-line)]">
+          <IconSearch size={15} className="text-[var(--text-dim)] shrink-0" />
+          <span className="sr-only">Search tracks</span>
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search track, composer, or brief"
+            className="flex-1 min-w-0 bg-transparent border-0 outline-none text-[16px] sm:text-[14px] text-[var(--text-primary)] placeholder:text-[var(--text-dimmer)]"
+          />
+        </label>
+        <FilterMenu label="Genre" options={genreOptions} value={genres} onChange={setGenres} searchable />
+        <FilterMenu label="Mood" options={moodOptions} value={moods} onChange={setMoods} searchable />
+        {vocalOptions.length > 1 && <FilterMenu label="Vocals" options={vocalOptions} value={vocals} onChange={setVocals} />}
+        <FilterMenu label="Brief" options={briefOptions} value={briefs} onChange={setBriefs} searchable />
+        <FilterMenu label="Status" options={stateOptions} value={states} onChange={setStates} alignEnd />
+      </div>
+
+      <p className="mb-3 text-[13px] text-[var(--text-dim)] tabular-nums">
+        {shown.length === items.length ? `${items.length} ${items.length === 1 ? 'track' : 'tracks'}` : `${shown.length} of ${items.length} tracks`}
+      </p>
+
+      {shown.length === 0 ? (
+        <p className="rounded-2xl border border-dashed border-[var(--border-subtle)] px-6 py-14 text-center text-[14px] text-[var(--text-muted)]">Nothing matches that.</p>
+      ) : (
+        <ul className="rounded-2xl border border-[var(--border-card)] bg-[var(--bg-card)] divide-y divide-[var(--border-base)] overflow-hidden">
+          {shown.map((i) => {
+            const playing = player.isPlaying && player.track?.submissionId === i.id;
+            const t = tagsOf(i);
+            const st = STATE[stateOf(i)];
+            const facts = [i.composerInfo?.bpm ? `${i.composerInfo.bpm} BPM` : null, i.composerInfo?.key || null].filter(Boolean).join(' · ');
+            return (
+              <li key={i.id} className="flex items-center gap-3 md:gap-4 px-3 md:px-4 py-3 row-hover">
+                <button
+                  type="button"
+                  disabled={!i.audioUrl}
+                  onClick={() =>
+                    playing
+                      ? player.pause()
+                      : i.audioUrl &&
+                        player.play({ url: i.audioUrl, fileName: i.trackTitle, briefId: i.briefId, briefName: i.projectName, submissionId: i.id })
+                  }
+                  aria-label={playing ? 'Pause' : `Play ${i.trackTitle}`}
+                  className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 transition-colors disabled:opacity-30 ${
+                    playing
+                      ? 'bg-[var(--signal)] text-[#0A0A0A]'
+                      : 'bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-[var(--border-hover)]'
+                  }`}
+                >
+                  <PlayPauseIcon playing={playing} size={11} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openTrackPanel(i.id, i)}
+                  className="min-w-0 flex-1 grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)_auto] gap-x-4 items-center text-left"
+                >
+                  <span className="min-w-0">
+                    <span className="block text-[14px] font-medium truncate">{i.trackTitle}</span>
+                    <span className="block text-[12px] text-[var(--text-dim)] truncate">
+                      {[i.composerName || i.composerEmail, facts].filter(Boolean).join(' · ')}
+                    </span>
+                  </span>
+                  <span className="hidden md:flex items-center gap-1.5 min-w-0 text-[13px] text-[var(--text-secondary)]">
+                    <IconBriefs size={13} className="shrink-0 text-[var(--text-dim)]" />
+                    <span className="truncate">
+                      {i.projectName}
+                      {showHouse ? <span className="text-[var(--text-dim)]"> · {catalogPartnerById(i.catalogId)?.name ?? 'Sonant'}</span> : null}
+                    </span>
+                  </span>
+                  <span className="hidden md:block min-w-0 text-[13px] text-[var(--text-muted)] truncate">
+                    {[...t.genres, ...t.moods].slice(0, 3).map(titleCase).join(', ') || '·'}
+                  </span>
+                  <span className="justify-self-end">
+                    <StatusPill tone={st.tone}>{st.label}</StatusPill>
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}

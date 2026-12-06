@@ -6,13 +6,14 @@ import { recordDecision, type SubmissionDecision } from '@/app/briefs/actions';
 import { useAudioPlayer } from '@/contexts/AudioPlayerContext';
 import PlayPauseIcon from '@/components/PlayPauseIcon';
 import { StatusPill, btn, inputClass, textareaClass, type Tone } from '@/components/ui';
-import { IconArrowUpRight, IconChevronRight, IconDownload } from '@/components/shell/icons';
+import { IconArrowUpRight, IconChevronRight } from '@/components/shell/icons';
 import { catalogPartnerById } from '@/lib/partners';
 import type { SplitsSummary } from '@/lib/splits';
 import SplitsTable, { codesLine } from '@/components/SplitsTable';
 import TagPicker from '@/components/TagPicker';
-import Link from 'next/link';
 import Modal from '@/components/Modal';
+import { openTrackPanel } from '@/lib/track-panel';
+import type { ReviewItem } from '@/lib/review-items';
 
 export type AdminHandoff = {
   agreedAt: string | null;
@@ -41,7 +42,7 @@ export type ComposerTrackInfo = {
 };
 
 /** The composer's own details, the way a house reads a track: sound, tempo, key, stems. */
-function TrackFacts({ info }: { info: ComposerTrackInfo }) {
+export function TrackFacts({ info }: { info: ComposerTrackInfo }) {
   const facts = [
     info.vocals === 'Vocals' ? 'With vocals' : info.vocals === 'Instrumental' ? 'Instrumental' : null,
     info.bpm ? `${info.bpm} BPM` : null,
@@ -78,36 +79,8 @@ function TrackFacts({ info }: { info: ComposerTrackInfo }) {
   );
 }
 
-type AdminSubmissionCardProps = {
-  submissionId: string;
-  briefId: string;
-  projectName: string;
-  composerEmail: string;
-  status: string;
-  existingFeedback: string | null;
-  submittedAt: string;
-  briefType?: 'client' | 'catalog';
-  delivery?: 'upload' | 'disco';
-  discoInboxUrl?: string | null;
-  deliveryConfirmedAt?: string | null;
-  audioUrl?: string | null;
-  audioName?: string | null;
-  downloadHref?: string | null;
-  playlistHref?: string | null;
-  catalogId?: string;
-  handoff?: AdminHandoff | null;
-  briefGenres?: string[];
-  briefMoods?: string[];
-  savedTags?: { genres: string[]; moods: string[] } | null;
-  /** The public link to this track in the house catalog, once added. */
-  catalogLink?: string | null;
-  composerInfo?: ComposerTrackInfo | null;
-  /** Writers, shares, and codes the composer gave at sign-on. */
-  splits?: SplitsSummary | null;
-};
-
 /** The last step after a track is accepted: where it lives in the house catalog. */
-function CatalogLinkField({ submissionId, catalogName, initial }: { submissionId: string; catalogName: string; initial: string | null }) {
+export function CatalogLinkField({ submissionId, catalogName, initial }: { submissionId: string; catalogName: string; initial: string | null }) {
   const router = useRouter();
   const [value, setValue] = useState(initial ?? '');
   const [saved, setSaved] = useState(initial);
@@ -167,54 +140,30 @@ function CatalogLinkField({ submissionId, catalogName, initial }: { submissionId
   );
 }
 
-export default function AdminSubmissionCard({
-  submissionId,
-  briefId,
-  projectName,
-  composerEmail,
-  status,
-  existingFeedback,
-  submittedAt,
-  delivery = 'upload',
-  discoInboxUrl = null,
-  deliveryConfirmedAt = null,
-  audioUrl = null,
-  audioName = null,
-  downloadHref = null,
-  playlistHref = null,
-  catalogId = 'sonant',
-  handoff = null,
-  briefGenres = [],
-  briefMoods = [],
-  savedTags = null,
-  catalogLink = null,
-  composerInfo = null,
-  splits = null,
-  briefType = 'catalog',
-}: AdminSubmissionCardProps) {
+/**
+ * A row in the review queue. Play and the quick Accept and Pass stay on the
+ * row for fast listening; everything else opens in the track panel.
+ */
+export default function AdminSubmissionCard({ item }: { item: ReviewItem }) {
   const router = useRouter();
   const { track: activeTrack, isPlaying, play, pause } = useAudioPlayer();
-  const isDisco = delivery === 'disco';
-  const isDecided = status === 'accepted' || status === 'not_accepted';
-  const isSent = status === 'sent_to_catalog';
-  const catalogName = catalogPartnerById(catalogId)?.name ?? 'Sonant';
-  const selectedCatalog = catalogId;
-  const canSend = selectedCatalog !== 'sonant';
-  const [open, setOpen] = useState(false);
-  const [feedback, setFeedback] = useState(existingFeedback ?? '');
+  const isDisco = item.delivery === 'disco';
+  const isDecided = item.status === 'accepted' || item.status === 'not_accepted';
+  const isSent = item.status === 'sent_to_catalog';
+  const catalogName = catalogPartnerById(item.catalogId)?.name ?? 'Sonant';
+  const [feedback, setFeedback] = useState(item.feedback ?? '');
   // Starts with everything on the brief ticked; untick what the track does not nail.
   // The composer's own tags come first when they gave some.
   const [tags, setTags] = useState(
-    savedTags ??
-      (composerInfo && composerInfo.genres.length + composerInfo.moods.length > 0
-        ? { genres: composerInfo.genres, moods: composerInfo.moods }
-        : { genres: briefGenres, moods: briefMoods }),
+    item.savedTags ??
+      (item.composerInfo && item.composerInfo.genres.length + item.composerInfo.moods.length > 0
+        ? { genres: item.composerInfo.genres, moods: item.composerInfo.moods }
+        : { genres: item.briefGenres, moods: item.briefMoods }),
   );
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [accepting, setAccepting] = useState(false);
   const [confirmPass, setConfirmPass] = useState(false);
-
 
   async function handleDecision(decision: SubmissionDecision): Promise<boolean> {
     if (decision === 'accepted' && (tags.genres.length === 0 || tags.moods.length === 0)) {
@@ -224,59 +173,37 @@ export default function AdminSubmissionCard({
     setSubmitting(true);
     setError(null);
     const result = await recordDecision({
-      submissionId,
+      submissionId: item.id,
       decision,
       feedback,
-      catalogId: selectedCatalog,
+      catalogId: item.catalogId,
       tags: decision === 'accepted' ? tags : undefined,
     });
     setSubmitting(false);
-
     if (result.error) {
       setError(result.error);
       return false;
     }
-    setOpen(false);
     router.refresh();
     return true;
   }
 
-  async function handleDelivered(confirmed: boolean) {
-    setSubmitting(true);
-    setError(null);
-    const res = await fetch('/api/admin/submissions/delivery', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ submissionId, confirmed }),
-    });
-    setSubmitting(false);
-    if (!res.ok) {
-      const json = await res.json().catch(() => ({}));
-      setError((json as { error?: string }).error ?? 'Could not update delivery.');
-      return;
-    }
-    router.refresh();
-  }
-
-  const isCurrentlyPlaying = !!audioUrl && activeTrack?.url === audioUrl && isPlaying;
+  const isCurrentlyPlaying = isPlaying && (activeTrack?.submissionId === item.id || (!!item.audioUrl && activeTrack?.url === item.audioUrl));
 
   function handlePlay(event?: React.MouseEvent) {
     event?.stopPropagation();
-    if (!audioUrl) return;
+    if (!item.audioUrl) return;
     if (isCurrentlyPlaying) pause();
-    else play({ url: audioUrl, fileName: audioName || 'Submission', briefId, briefName: projectName });
+    else play({ url: item.audioUrl, fileName: item.trackTitle, briefId: item.briefId, briefName: item.projectName, submissionId: item.id });
   }
 
   const pill: { label: string; tone: Tone } = isDisco
-    ? deliveryConfirmedAt
+    ? item.deliveryConfirmedAt
       ? { label: 'Delivered', tone: 'positive' }
       : { label: 'Clicked through', tone: 'warning' }
-    : status_(status, isSent, catalogName, handoff);
+    : status_(item.status, isSent, catalogName, item.handoff);
 
-  const [composerName, composerAddress] = composerEmail.includes(' · ')
-    ? composerEmail.split(' · ')
-    : ['', composerEmail];
-  const trackTitle = audioName?.replace(/\.[^/.]+$/, '') || (isDisco ? 'Disco delivery' : 'Untitled track');
+  const composer = item.composerName || item.composerEmail;
   const undecided = !isDisco && !isDecided;
 
   async function pass() {
@@ -292,40 +219,38 @@ export default function AdminSubmissionCard({
   return (
     <div
       data-queue-row
-      className={`rounded-2xl border bg-[var(--bg-card)] overflow-hidden transition-colors outline-none data-[active=true]:border-[var(--signal-line)] data-[active=true]:shadow-[0_0_0_3px_var(--signal-soft)] ${
-        open ? 'border-[var(--border-subtle)]' : 'border-[var(--border-card)]'
-      }`}
+      className="rounded-2xl border border-[var(--border-card)] bg-[var(--bg-card)] overflow-hidden transition-colors outline-none hover:border-[var(--border-hover)] data-[active=true]:border-[var(--signal-line)] data-[active=true]:shadow-[0_0_0_3px_var(--signal-soft)]"
     >
       <div className="flex items-center gap-3 md:gap-4 pl-3 pr-3 md:pl-4 py-3">
         <button
           type="button"
           data-action="play"
           onClick={handlePlay}
-          disabled={!audioUrl}
+          disabled={!item.audioUrl}
           className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 transition-colors disabled:opacity-30 ${
             isCurrentlyPlaying
               ? 'bg-[var(--signal)] text-[#0A0A0A]'
               : 'bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-primary)] hover:border-[var(--border-hover)]'
           }`}
-          aria-label={isCurrentlyPlaying ? 'Pause' : `Play ${trackTitle}`}
+          aria-label={isCurrentlyPlaying ? 'Pause' : `Play ${item.trackTitle}`}
         >
           <PlayPauseIcon playing={isCurrentlyPlaying} size={11} />
         </button>
         <button
           type="button"
           data-action="toggle"
-          onClick={() => setOpen((o) => !o)}
+          onClick={() => openTrackPanel(item.id, item)}
           className="min-w-0 flex-1 grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_auto] xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_96px_150px] gap-x-4 items-center text-left"
-          aria-expanded={open}
+          aria-label={`Open ${item.trackTitle}`}
         >
           <span className="min-w-0">
-            <span className="block text-[14px] font-medium truncate">{trackTitle}</span>
+            <span className="block text-[14px] font-medium truncate">{item.trackTitle}</span>
             <span className="block text-[12px] text-[var(--text-dim)] truncate">
-              {[composerName || composerAddress, composerInfo?.bpm ? `${composerInfo.bpm} BPM` : null, composerInfo?.key || null].filter(Boolean).join(' · ')}
+              {[composer, item.composerInfo?.bpm ? `${item.composerInfo.bpm} BPM` : null, item.composerInfo?.key || null].filter(Boolean).join(' · ')}
             </span>
           </span>
-          <span className="hidden md:block min-w-0 text-[14px] text-[var(--text-secondary)] truncate">{projectName}</span>
-          <span className="hidden xl:block text-[13px] text-[var(--text-muted)] tabular-nums">{submittedAt}</span>
+          <span className="hidden md:block min-w-0 text-[14px] text-[var(--text-secondary)] truncate">{item.projectName}</span>
+          <span className="hidden xl:block text-[13px] text-[var(--text-muted)] tabular-nums">{item.submittedAt}</span>
           <span className="justify-self-end md:justify-self-start">
             <StatusPill tone={pill.tone}>{pill.label}</StatusPill>
           </span>
@@ -340,131 +265,14 @@ export default function AdminSubmissionCard({
             </button>
           </div>
         ) : (
-          <span className={`hidden sm:block text-[var(--text-dimmer)] transition-transform ${open ? 'rotate-90' : ''}`} aria-hidden="true">
+          <span className="hidden sm:block text-[var(--text-dimmer)]" aria-hidden="true">
             <IconChevronRight size={14} />
           </span>
         )}
       </div>
 
-      {open && (
-        <div className="border-t border-[var(--border-base)] grid lg:grid-cols-[minmax(0,1fr)_260px]">
-          <div className="p-4 md:p-5 flex flex-col gap-4 min-w-0">
-            {isDisco ? (
-              <p className="text-[14px] text-[var(--text-muted)]">A click-through to Disco. Mark it delivered once it is in the inbox.</p>
-            ) : (
-              <>
-                {composerInfo && <TrackFacts info={composerInfo} />}
-                {handoff && <HandoffPanel handoff={handoff} catalogName={catalogName} splits={splits ?? null} />}
-                {status === 'accepted' && briefType !== 'client' && (!handoff || handoff.agreedAt) && (
-                  <CatalogLinkField submissionId={submissionId} catalogName={catalogName} initial={catalogLink} />
-                )}
-                <label className="block">
-                  <span className="block text-[13px] text-[var(--text-muted)] mb-1.5">Note to the composer (optional)</span>
-                  <textarea
-                    value={feedback}
-                    onChange={(e) => setFeedback(e.target.value)}
-                    placeholder="Sent with the decision email."
-                    rows={2}
-                    className={textareaClass}
-                  />
-                </label>
-                {status === 'accepted' && (
-                  <p className="text-[13px] text-[var(--text-muted)]">
-                    {savedTags ? <>Tagged {[...savedTags.genres, ...savedTags.moods].join(' · ')}. </> : <>Not tagged yet. </>}
-                    <Link href="/admin?tab=roster" className="underline underline-offset-4 hover:text-[var(--text-primary)]">
-                      Edit in roster
-                    </Link>
-                  </p>
-                )}
-              </>
-            )}
-
-            {error && (
-              <p role="alert" className="text-[13px] text-[var(--danger)]">
-                {error}
-              </p>
-            )}
-
-            <div className="flex gap-2 flex-wrap items-center">
-              {isDisco ? (
-                deliveryConfirmedAt ? (
-                  <button type="button" onClick={() => handleDelivered(false)} disabled={submitting} className={btn('secondary', 'sm')}>
-                    Undo delivered
-                  </button>
-                ) : (
-                  <button type="button" onClick={() => handleDelivered(true)} disabled={submitting} className={btn('accent', 'sm')}>
-                    Mark delivered
-                  </button>
-                )
-              ) : (
-                <>
-                  {undecided && canSend && !isSent && (
-                    <button type="button" onClick={() => handleDecision('sent_to_catalog')} disabled={submitting} className={btn('secondary', 'sm')}>
-                      Shortlist
-                    </button>
-                  )}
-                  {undecided && (
-                    <>
-                      <button type="button" onClick={pass} disabled={submitting} className={btn(confirmPass ? 'danger' : 'secondary', 'sm', 'sm:hidden')}>
-                        {confirmPass ? 'Confirm pass' : 'Pass'}
-                      </button>
-                      <button type="button" onClick={() => setAccepting(true)} disabled={submitting} className={btn('accent', 'sm', 'sm:hidden')}>
-                        Accept
-                      </button>
-                    </>
-                  )}
-                  {isDecided && (
-                    <>
-                      <span className="text-[12px] text-[var(--text-dim)]">Change the decision:</span>
-                      {status !== 'accepted' && (
-                        <button type="button" onClick={() => setAccepting(true)} disabled={submitting} className={btn('secondary', 'sm')}>
-                          Accept
-                        </button>
-                      )}
-                      {status !== 'not_accepted' && (
-                        <button type="button" onClick={pass} disabled={submitting} className={btn(confirmPass ? 'danger' : 'secondary', 'sm')}>
-                          {confirmPass ? 'Confirm pass' : 'Pass'}
-                        </button>
-                      )}
-                    </>
-                  )}
-                </>
-              )}
-            </div>
-          </div>
-
-          <aside className="border-t lg:border-t-0 lg:border-l border-[var(--border-base)] p-4 md:p-5 flex flex-col gap-3 bg-[var(--bg-card-deep)] text-[13px]">
-            <div>
-              <p className="text-[var(--text-dim)]">Composer</p>
-              <p className="mt-0.5 break-words">{composerName || composerAddress}</p>
-              {composerName && <p className="text-[var(--text-muted)] break-all">{composerAddress}</p>}
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <a href={`/briefs/${briefId}`} target="_blank" rel="noopener noreferrer" className={btn('secondary', 'sm', 'justify-between')}>
-                View brief <IconArrowUpRight size={12} />
-              </a>
-              {downloadHref && (
-                <a href={downloadHref} download={audioName || true} className={btn('secondary', 'sm', 'justify-between')}>
-                  Download track <IconDownload size={12} />
-                </a>
-              )}
-              {isDisco && discoInboxUrl && (
-                <a href={discoInboxUrl} target="_blank" rel="noopener noreferrer" className={btn('secondary', 'sm', 'justify-between')}>
-                  Open Disco inbox <IconArrowUpRight size={12} />
-                </a>
-              )}
-              {playlistHref && (
-                <a href={playlistHref} target="_blank" rel="noopener noreferrer" className={btn('secondary', 'sm', 'justify-between')}>
-                  Brief playlist <IconArrowUpRight size={12} />
-                </a>
-              )}
-            </div>
-          </aside>
-        </div>
-      )}
-
       {accepting && (
-        <Modal title="Accept this track" subtitle={`${trackTitle} · ${composerName || composerAddress}`} onClose={() => setAccepting(false)} locked={submitting}
+        <Modal title="Accept this track" subtitle={`${item.trackTitle} · ${composer}`} onClose={() => setAccepting(false)} locked={submitting}
           footer={
             <>
               <button
@@ -488,7 +296,7 @@ export default function AdminSubmissionCard({
             <div>
               <p className="text-[14px] font-medium">What does it nail?</p>
               <p className="mt-0.5 mb-3 text-[13px] text-[var(--text-muted)]">These tag the composer on the roster. Only admins see them.</p>
-              <TagPicker genreOptions={briefGenres} moodOptions={briefMoods} value={tags} onChange={setTags} />
+              <TagPicker genreOptions={item.briefGenres} moodOptions={item.briefMoods} value={tags} onChange={setTags} />
             </div>
             <label className="block">
               <span className="block text-[13px] text-[var(--text-muted)] mb-1.5">Note to the composer (optional)</span>
@@ -502,11 +310,16 @@ export default function AdminSubmissionCard({
           </div>
         </Modal>
       )}
+      {error && !accepting && (
+        <p role="alert" className="px-4 pb-3 text-[13px] text-[var(--danger)]">
+          {error}
+        </p>
+      )}
     </div>
   );
 }
 
-function status_(
+export function status_(
   status: string,
   isSent: boolean,
   catalogName: string,
@@ -532,7 +345,7 @@ function SplitsBlock({ splits }: { splits: SplitsSummary }) {
   );
 }
 
-function HandoffPanel({ handoff, catalogName, splits }: { handoff: AdminHandoff; catalogName: string; splits: SplitsSummary | null }) {
+export function HandoffPanel({ handoff, catalogName, splits }: { handoff: AdminHandoff; catalogName: string; splits: SplitsSummary | null }) {
   if (!handoff.agreedAt) {
     return (
       <div className="rounded-xl border border-[var(--signal-line)] bg-[var(--signal-soft)] px-4 py-3 text-[13px] text-[var(--signal)]">

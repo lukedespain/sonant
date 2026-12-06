@@ -3,7 +3,9 @@
 import Link from 'next/link';
 import { useAudioPlayer } from '@/contexts/AudioPlayerContext';
 import PlayPauseIcon from './PlayPauseIcon';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { openTrackPanel } from '@/lib/track-panel';
 
 function VolumeIcon({ level }: { level: 'off' | 'low' | 'high' }) {
   return (
@@ -61,6 +63,11 @@ export default function AudioPlayerBar() {
   const { track, isPlaying, currentTime, duration, volume, toggle, seek, setVolume } = useAudioPlayer();
   const [seeking, setSeeking] = useState(false);
   const [seekVal, setSeekVal] = useState(0);
+  const router = useRouter();
+  // Side panels stop above the bar, so a track can be scrubbed while its panel is open.
+  useEffect(() => {
+    document.documentElement.style.setProperty('--player-h', track ? '96px' : '0px');
+  }, [track]);
 
   if (!track) return null;
 
@@ -92,13 +99,26 @@ export default function AudioPlayerBar() {
               <span className="text-[11px] text-[var(--text-secondary)] truncate">
                 {track.fileName}
               </span>
-              <Link
+{track.submissionId ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    // A house's pages open the track panel; anywhere else, the brief.
+                    if (openTrackPanel(track.submissionId!)) router.push(`/briefs/${track.briefId}`);
+                  }}
+                  className="text-[9px] tracking-[0.2em] uppercase text-[var(--accent)] hover:underline shrink-0 whitespace-nowrap"
+                >
+                  Track details →
+                </button>
+              ) : (
+                            <Link
                 href={`/briefs/${track.briefId}`}
                 className="text-[9px] tracking-[0.2em] uppercase text-[var(--accent)] hover:underline shrink-0 whitespace-nowrap"
                 onClick={(e) => e.stopPropagation()}
               >
                 {track.briefName} →
               </Link>
+              )}
             </div>
             <span className="text-[10px] text-[var(--text-dimmer)] shrink-0 tabular-nums">
               {fmt(displayTime)} / {fmt(duration)}

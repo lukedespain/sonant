@@ -1,6 +1,8 @@
 'use client';
 
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
+import { useAudioPlayer } from '@/contexts/AudioPlayerContext';
+import { openTrackPanel } from '@/lib/track-panel';
 import Link from 'next/link';
 import type { RosterComposer, RosterTrack } from '@/lib/roster';
 import TagPicker from '@/components/TagPicker';
@@ -97,7 +99,13 @@ function TrackRow({
           )}
         </button>
         <div className="min-w-0 flex-1">
-          <p className="text-[14px] font-medium truncate">{track.trackName}</p>
+          <button
+            type="button"
+            onClick={() => openTrackPanel(track.submissionId)}
+            className="block max-w-full text-left text-[14px] font-medium truncate hover:underline underline-offset-4"
+          >
+            {track.trackName}
+          </button>
           <p className="text-[12px] text-[var(--text-dim)] truncate">
             <Link href={`/briefs/${track.briefId}`} className="hover:text-[var(--text-primary)]">
               {track.briefTitle}
@@ -278,9 +286,9 @@ export default function RosterView({ composers: initial }: { composers: RosterCo
   const [genres, setGenres] = useState<string[]>([]);
   const [moods, setMoods] = useState<string[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [playingId, setPlayingId] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const player = useAudioPlayer();
+  const playingId = player.isPlaying ? (player.track?.submissionId ?? null) : null;
 
   const placed = useMemo(() => composers.filter((c) => c.placed), [composers]);
   const todoTags = placed.reduce((n, c) => n + needsTags(c), 0);
@@ -300,21 +308,11 @@ export default function RosterView({ composers: initial }: { composers: RosterCo
   });
   const selected = filtered.find((c) => c.id === selectedId) ?? filtered[0] ?? null;
 
+  // Through the bottom player, so a track can be scrubbed and its panel opened from there.
   function togglePlay(track: RosterTrack) {
     if (!track.audioUrl) return;
-    if (!audioRef.current) {
-      audioRef.current = new Audio();
-      audioRef.current.addEventListener('ended', () => setPlayingId(null));
-    }
-    const audio = audioRef.current;
-    if (playingId === track.submissionId) {
-      audio.pause();
-      setPlayingId(null);
-      return;
-    }
-    audio.src = track.audioUrl;
-    void audio.play();
-    setPlayingId(track.submissionId);
+    if (playingId === track.submissionId) return player.pause();
+    player.play({ url: track.audioUrl, fileName: track.trackName, briefId: track.briefId, briefName: track.briefTitle, submissionId: track.submissionId });
   }
 
   function updateComposer(id: string, fn: (c: RosterComposer) => RosterComposer) {
@@ -332,7 +330,9 @@ export default function RosterView({ composers: initial }: { composers: RosterCo
     }
   }
 
+  const todoCount = placed.filter((c) => needsTags(c) + awaitingSignature(c) > 0).length;
   const tabs = [
+    ...(todoCount > 0 || status === 'todo' ? ([['todo', 'To do', todoCount]] as const) : []),
     ['placed', 'On the roster', placed.length],
     ['unplaced', 'Not placed yet', composers.length - placed.length],
     ['all', 'Everyone', composers.length],
@@ -340,23 +340,6 @@ export default function RosterView({ composers: initial }: { composers: RosterCo
 
   return (
     <div>
-      {todoTags + todoSign > 0 && (
-        <button
-          type="button"
-          onClick={() => setStatus(status === 'todo' ? 'placed' : 'todo')}
-          className="mb-5 w-full flex flex-wrap items-center gap-x-4 gap-y-1 rounded-2xl border border-[var(--border-card)] bg-[var(--bg-card)] px-5 py-3 text-left text-[14px] hover:border-[var(--border-hover)] transition-colors"
-        >
-          <span className="font-medium">To do</span>
-          {todoTags > 0 && (
-            <StatusPill tone="warning">
-              {todoTags} {todoTags === 1 ? 'track needs' : 'tracks need'} tags
-            </StatusPill>
-          )}
-          {todoSign > 0 && <StatusPill tone="signal">{todoSign} awaiting signature</StatusPill>}
-          <span className="ml-auto text-[13px] text-[var(--text-muted)]">{status === 'todo' ? 'Show the roster' : 'Show them'}</span>
-        </button>
-      )}
-
       <div className="flex flex-wrap items-center gap-2 mb-4">
         <div className="inline-flex p-1 rounded-full border border-[var(--border-card)] bg-[var(--bg-card)]">
           {tabs.map(([id, label, n]) => (
@@ -390,6 +373,18 @@ export default function RosterView({ composers: initial }: { composers: RosterCo
           {copied ? 'Copied' : `Copy ${filtered.length} ${filtered.length === 1 ? 'email' : 'emails'}`}
         </button>
       </div>
+
+      {status === 'todo' && (
+        <p className="mb-4 flex flex-wrap items-center gap-2 text-[13px] text-[var(--text-muted)]">
+          Composers with something left to do:
+          {todoTags > 0 && (
+            <StatusPill tone="warning">
+              {todoTags} {todoTags === 1 ? 'track needs' : 'tracks need'} tags
+            </StatusPill>
+          )}
+          {todoSign > 0 && <StatusPill tone="signal">{todoSign} awaiting signature</StatusPill>}
+        </p>
+      )}
 
       {filtered.length === 0 ? (
         <p className="rounded-2xl border border-dashed border-[var(--border-subtle)] px-6 py-14 text-center text-[14px] text-[var(--text-muted)]">

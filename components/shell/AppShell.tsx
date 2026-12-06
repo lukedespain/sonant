@@ -7,6 +7,7 @@ import { setSiteView } from '@/app/auth/view-actions';
 import { signOut } from '@/app/auth/actions';
 import SonantMark from '@/components/SonantMark';
 import HouseMark from '@/components/HouseMark';
+import HouseTrackHost from '@/components/HouseTrackPanel';
 import { btn } from '@/components/ui';
 import { NavSectionProvider, useNavSection } from './nav-section';
 import {
@@ -23,6 +24,7 @@ import {
   IconSpark,
   IconStar,
   IconUser,
+  IconWaveform,
 } from './icons';
 
 export type ShellData = {
@@ -167,7 +169,10 @@ function staffGroups(data: ShellData): NavGroup[] {
         { href: '/admin?tab=roster', label: 'Composer roster', icon: IconStar, match: tabIs('roster') },
       ],
     },
-    { label: data.staffHouse?.name ?? 'Your house', items: [account] },
+    {
+      label: data.staffHouse?.name ?? 'Your house',
+      items: [{ href: '/admin?tab=catalog', label: 'Catalog', icon: IconWaveform, match: tabIs('catalog') }, account],
+    },
   ];
 }
 
@@ -203,7 +208,11 @@ function adminGroups(data: ShellData): NavGroup[] {
     },
     {
       label: 'Sonant',
-      items: [{ href: '/admin?tab=houses', label: 'Houses', icon: IconBuilding, match: tabIs('houses') }, account],
+      items: [
+        { href: '/admin?tab=catalog', label: 'Catalog', icon: IconWaveform, match: tabIs('catalog') },
+        { href: '/admin?tab=houses', label: 'Houses', icon: IconBuilding, match: tabIs('houses') },
+        account,
+      ],
     },
   ];
 }
@@ -501,6 +510,7 @@ export default function AppShell({ data, children }: { data: ShellData; children
           </div>
         )}
         <main className="flex-1 min-w-0">{children}</main>
+        {(data.isAdmin || !!data.staffHouse) && <HouseTrackHost />}
       </div>
 
       {drawerOpen && (
