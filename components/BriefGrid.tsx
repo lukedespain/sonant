@@ -75,6 +75,8 @@ function Cover({ brief, className = '', admin = false }: { brief: BriefCard; cla
       <BriefArt
         seed={brief.id}
         text={brief.artText}
+        genres={brief.genres}
+        moods={brief.moods}
         closed={brief.closed}
         className="transition-transform duration-700 ease-out group-hover:scale-[1.06]"
       />
@@ -172,7 +174,7 @@ function Row({ brief }: { brief: BriefCard }) {
       className="row-hover grid grid-cols-[56px_minmax(0,1fr)_auto] md:grid-cols-[56px_minmax(0,1fr)_minmax(0,260px)_110px] gap-4 items-center px-4 py-3"
     >
       <span className="relative block w-14 h-10 rounded-lg overflow-hidden bg-[var(--bg-elevated)]">
-        <BriefArt seed={brief.id} text={brief.artText} size="sm" closed={brief.closed} />
+        <BriefArt seed={brief.id} text={brief.artText} genres={brief.genres} moods={brief.moods} size="sm" closed={brief.closed} />
       </span>
       <span className="text-[14px] font-medium truncate">{brief.title}</span>
       <span className="hidden md:block">

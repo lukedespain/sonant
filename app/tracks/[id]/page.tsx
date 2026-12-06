@@ -33,7 +33,7 @@ function RequestRow({
   return (
     <li className="flex items-center gap-4 px-4 py-3">
       <span className="relative block w-14 h-10 rounded-lg overflow-hidden bg-[var(--bg-elevated)] shrink-0">
-        <BriefArt seed={brief.id} text={brief.artText} size="sm" />
+        <BriefArt seed={brief.id} text={brief.artText} genres={brief.genres} moods={brief.moods} size="sm" />
       </span>
       <span className="min-w-0 flex-1">
         <Link href={`/briefs/${brief.id}`} className="block text-[14px] font-medium truncate hover:underline underline-offset-4">

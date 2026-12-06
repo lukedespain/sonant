@@ -284,10 +284,10 @@ export default async function BrowseBriefPage({ params, searchParams }: PageProp
 
           {editing ? (
             <BriefEditProvider briefId={briefRow.id} initial={draftFromBrief(brief)}>
-              <BriefDocument brief={brief} isFeatured={isFeatured} artSeed={briefRow.id} editing />
+              <BriefDocument brief={brief} isFeatured={isFeatured} artSeed={briefRow.id} artTags={{ genres: briefRow.genres, moods: briefRow.moods }} editing />
             </BriefEditProvider>
           ) : (
-            <BriefDocument brief={brief} isFeatured={isFeatured} artSeed={briefRow.id} />
+            <BriefDocument brief={brief} isFeatured={isFeatured} artSeed={briefRow.id} artTags={{ genres: briefRow.genres, moods: briefRow.moods }} />
           )}
 
           <div className="no-print xl:hidden mt-12">

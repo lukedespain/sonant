@@ -17,7 +17,7 @@ function Row({ brief, counts, showHouse }: { brief: BriefCard; counts: Counts; s
   return (
     <div className="grid grid-cols-[72px_minmax(0,1fr)_auto] md:grid-cols-[96px_minmax(0,1fr)_auto_auto] gap-4 md:gap-6 items-center rounded-2xl border border-[var(--border-card)] bg-[var(--bg-card)] p-3 md:p-4 transition-colors hover:border-[var(--border-hover)]">
       <Link href={`/briefs/${brief.id}`} className="relative block aspect-square rounded-xl overflow-hidden bg-[var(--bg-elevated)]" tabIndex={-1} aria-hidden="true">
-        <BriefArt seed={brief.id} text={brief.artText} closed={brief.closed} />
+        <BriefArt seed={brief.id} text={brief.artText} genres={brief.genres} moods={brief.moods} closed={brief.closed} />
       </Link>
       <Link href={`/briefs/${brief.id}`} className="min-w-0 group">
         <span className="flex items-center gap-2 flex-wrap">

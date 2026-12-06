@@ -317,3 +317,29 @@ export function diamondArt(moods: string[], seed = ''): DiamondLayers {
     gloss: 'linear-gradient(160deg, rgba(255,255,255,0.16) 0%, rgba(255,255,255,0) 45%)',
   };
 }
+
+/**
+ * Tags read out of free text, for briefs that have no genre or mood tags: the
+ * genres and moods it names, in the order it names them, three of each.
+ */
+export function tagsFromText(text: string): { genres: string[]; moods: string[] } {
+  const t = text.toLowerCase();
+  const found = (pairs: [RegExp, string][]) => {
+    const hits: { at: number; tag: string }[] = [];
+    for (const [re, tag] of pairs) {
+      const m = re.exec(t);
+      if (m) hits.push({ at: m.index, tag });
+    }
+    const seen = new Set<string>();
+    return hits
+      .sort((a, b) => a.at - b.at)
+      .map((h) => h.tag)
+      .filter((tag) => (seen.has(tag) ? false : (seen.add(tag), true)))
+      .slice(0, 3);
+  };
+  const word = (k: string) => new RegExp(`\\b${k.replace(/[.*+?^${}()|[\]\\&]/g, '\\$&')}`);
+  return {
+    genres: found([...Object.keys(GENRE_HUES).map((k) => [word(k), k] as [RegExp, string]), ...GENRE_WORDS]),
+    moods: found([...Object.keys(MOOD_TONES).map((k) => [word(k), k] as [RegExp, string]), ...MOOD_WORDS]),
+  };
+}

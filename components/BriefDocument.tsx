@@ -106,6 +106,7 @@ export default function BriefDocument({
   brief,
   isFeatured = false,
   artSeed,
+  artTags,
   editing = false,
 }: {
   brief: Brief;
@@ -114,6 +115,8 @@ export default function BriefDocument({
   editing?: boolean;
   /** The brief's id. When set, the generated artwork replaces the stored image. */
   artSeed?: string;
+  /** The brief's genre and mood tags, which paint its artwork. */
+  artTags?: { genres?: string[] | null; moods?: string[] | null };
 }) {
   const partner = catalogPartnerFromBrief(brief);
   const isClient = brief.kind === 'client';
@@ -194,7 +197,7 @@ export default function BriefDocument({
 
       <BriefHero>
         {artSeed ? (
-          <BriefArt seed={artSeed} text={briefArtText(brief)} size="lg" />
+          <BriefArt seed={artSeed} text={briefArtText(brief)} genres={artTags?.genres} moods={artTags?.moods} size="lg" />
         ) : brief.imageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={brief.imageUrl} alt="" className="w-full h-full object-cover" style={{ display: 'block' }} />

@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { diamondArt, trackArt } from '@/lib/track-art';
 
 const GRAIN =
@@ -22,7 +23,7 @@ export default function TrackArt({
   moods = [],
   seed = '',
   size = 'sm',
-  variant = 'washes',
+  variant = 'hybrid',
 }: {
   genres?: string[];
   moods?: string[];
@@ -123,15 +124,25 @@ function HybridArt({ genres, moods, seed, size }: { genres: string[]; moods: str
   const blur = size === 'sm' ? 4 : size === 'lg' ? 30 : 14;
   const innerBlur = size === 'sm' ? 3 : size === 'lg' ? 18 : 9;
   const id = `hyb-${hashId(`${seed}|${genres.join(',')}|${moods.join(',')}|${size}`)}`;
+  // The diamond is sized from the tile's shorter side, so it stays a true diamond on wide cards.
+  const box: CSSProperties = {
+    position: 'absolute',
+    left: '50%',
+    top: '50%',
+    width: '74cqmin',
+    height: '74cqmin',
+    transform: 'translate(-50%, -50%)',
+    clipPath: SQUARE_DIAMOND,
+  };
   return (
-    <span aria-hidden className="absolute inset-0 block overflow-hidden" style={{ background: art.base }}>
+    <span aria-hidden className="absolute inset-0 block overflow-hidden" style={{ background: art.base, containerType: 'size' }}>
       {/* Outside: the genres, set back a little so the diamond leads. */}
       <span className="absolute block" style={{ inset: '-18%', backgroundImage: art.fields, filter: `blur(${blur}px)` }} />
       <span className="absolute inset-0 block bg-black/25" />
       <span className="absolute inset-0 block opacity-[0.12] mix-blend-overlay" style={{ backgroundImage: GRAIN }} />
       {d ? (
         <span className="absolute inset-0 block" style={{ filter: 'drop-shadow(0 2px 6px rgba(0,0,0,0.4))' }}>
-          <span className="absolute inset-0 block overflow-hidden" style={{ clipPath: DIAMOND, background: art.base }}>
+          <span className="block overflow-hidden" style={{ ...box, background: art.base }}>
             {/* Inside: the same genre colour, lit up, with the moods' blend and shapes painted in. */}
             <span className="absolute block" style={{ inset: '-18%', backgroundImage: art.fields, filter: `blur(${blur}px) brightness(1.2) saturate(1.1)` }} />
             <span className="absolute block opacity-60" style={{ inset: '-15%', backgroundImage: d.inner, filter: `blur(${innerBlur}px)` }} />
@@ -141,8 +152,11 @@ function HybridArt({ genres, moods, seed, size }: { genres: string[]; moods: str
           </span>
         </span>
       ) : (
-        <span className="absolute inset-0 block" style={{ clipPath: DIAMOND, background: 'rgba(255,255,255,0.07)' }} />
+        // No moods yet: an empty pane of glass where they will go.
+        <span className="block" style={{ ...box, background: 'rgba(255,255,255,0.07)' }} />
       )}
     </span>
   );
 }
+
+const SQUARE_DIAMOND = 'polygon(50% 0, 100% 50%, 50% 100%, 0 50%)';
