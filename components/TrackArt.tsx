@@ -1,4 +1,4 @@
-import { trackArt } from '@/lib/track-art';
+import { diamondArt, trackArt } from '@/lib/track-art';
 
 const GRAIN =
   "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E\")";
@@ -22,13 +22,17 @@ export default function TrackArt({
   moods = [],
   seed = '',
   size = 'sm',
+  variant = 'washes',
 }: {
   genres?: string[];
   moods?: string[];
   seed?: string;
   size?: 'sm' | 'md' | 'lg';
+  /** washes: mood shapes painted over the genres. diamond: moods blended inside a diamond. */
+  variant?: 'washes' | 'diamond';
 }) {
   const art = trackArt(genres, moods, seed);
+  if (variant === 'diamond') return <DiamondArt genres={genres} moods={moods} seed={seed} size={size} />;
   const blur = size === 'sm' ? 4 : size === 'lg' ? 30 : 14;
   // Same inputs, same picture, so a shared id between identical tiles is harmless.
   const id = `wash-${hashId(`${seed}|${genres.join(',')}|${moods.join(',')}|${size}`)}`;
@@ -71,6 +75,34 @@ export default function TrackArt({
       )}
       <span className="absolute inset-0 block mix-blend-screen" style={{ backgroundImage: art.sheen }} />
       <span className="absolute inset-0 block opacity-[0.14] mix-blend-overlay" style={{ backgroundImage: GRAIN }} />
+    </span>
+  );
+}
+
+const DIAMOND = 'polygon(50% 13%, 87% 50%, 50% 87%, 13% 50%)';
+
+function DiamondArt({ genres, moods, seed, size }: { genres: string[]; moods: string[]; seed: string; size: 'sm' | 'md' | 'lg' }) {
+  // The genre field, with no mood shapes and a gentler sheen: the diamond carries the moods.
+  const art = trackArt(genres, [], seed);
+  const d = diamondArt(moods, seed);
+  const blur = size === 'sm' ? 4 : size === 'lg' ? 30 : 14;
+  const innerBlur = size === 'sm' ? 3 : size === 'lg' ? 18 : 9;
+  return (
+    <span aria-hidden className="absolute inset-0 block overflow-hidden" style={{ background: art.base }}>
+      <span className="absolute block" style={{ inset: '-18%', backgroundImage: art.fields, filter: `blur(${blur}px)` }} />
+      <span className="absolute inset-0 block opacity-[0.12] mix-blend-overlay" style={{ backgroundImage: GRAIN }} />
+      {d ? (
+        <span className="absolute inset-0 block" style={{ filter: 'drop-shadow(0 2px 6px rgba(0,0,0,0.4))' }}>
+          <span className="absolute inset-0 block overflow-hidden" style={{ clipPath: DIAMOND, background: d.innerBase }}>
+            <span className="absolute block" style={{ inset: '-15%', backgroundImage: d.inner, filter: `blur(${innerBlur}px) saturate(1.1)` }} />
+            <span className="absolute inset-0 block" style={{ backgroundImage: d.gloss }} />
+            <span className="absolute inset-0 block opacity-[0.1] mix-blend-overlay" style={{ backgroundImage: GRAIN }} />
+          </span>
+        </span>
+      ) : (
+        // No moods yet: an empty pane of glass where they will go.
+        <span className="absolute inset-0 block" style={{ clipPath: DIAMOND, background: 'rgba(255,255,255,0.07)' }} />
+      )}
     </span>
   );
 }

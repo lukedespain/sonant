@@ -284,3 +284,36 @@ export function trackArt(genres: string[], moods: string[], seed = ''): TrackArt
     empty,
   };
 }
+
+export type DiamondLayers = { inner: string; innerBase: string; gloss: string } | null;
+
+/**
+ * The diamond idea: the moods blend inside a hard-edged diamond, like a soft
+ * mesh of colour, while the genres stay as the field behind it. Null with no moods.
+ */
+export function diamondArt(moods: string[], seed = ''): DiamondLayers {
+  const tones = moods.slice(0, 3).map(moodTone);
+  if (tones.length === 0) return null;
+  const rand = rng(hash(`${seed}|diamond|${moods.join(',')}`));
+  const between = (lo: number, hi: number) => lo + rand() * (hi - lo);
+  // Corners of the diamond the colours pool in: top, right, bottom, left.
+  const spots: [number, number][] = [
+    [50, 18],
+    [82, 50],
+    [50, 82],
+    [18, 50],
+  ];
+  const start = Math.floor(rand() * 4);
+  const blobs = tones.map((t, i) => {
+    const [x, y] = spots[(start + i) % 4];
+    return `radial-gradient(${between(55, 75).toFixed(0)}% ${between(55, 75).toFixed(0)}% at ${(x + between(-6, 6)).toFixed(0)}% ${(y + between(-6, 6)).toFixed(0)}%, ${hsla(t.hue, t.sat * 0.85, t.light, 0.95)} 0%, transparent 70%)`;
+  });
+  // A light core so a single mood still has depth.
+  const lead = tones[0];
+  blobs.unshift(`radial-gradient(35% 35% at ${between(40, 60).toFixed(0)}% ${between(40, 60).toFixed(0)}%, ${hsla(lead.hue, lead.sat * 0.6, Math.min(86, lead.light + 18), 0.6)} 0%, transparent 70%)`);
+  return {
+    inner: blobs.join(', '),
+    innerBase: hsla(lead.hue, lead.sat * 0.5, Math.max(16, lead.light - 26), 1),
+    gloss: 'linear-gradient(160deg, rgba(255,255,255,0.16) 0%, rgba(255,255,255,0) 45%)',
+  };
+}
