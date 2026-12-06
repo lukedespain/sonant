@@ -13,6 +13,7 @@ import { readPicks } from '@/lib/house-picks';
 import { CATALOG_PARTNER_LIST } from '@/lib/partners';
 import UsageMeters from './UsageMeters';
 import CatalogView from './CatalogView';
+import NewBriefChooser from './NewBriefChooser';
 import RosterView from './RosterView';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { loadRoster, type RosterComposer } from '@/lib/roster';
@@ -80,8 +81,8 @@ async function HouseProfileTab({ house }: { house: House }) {
 
 const HEADERS = {
   submissions: {
-    title: 'Review queue',
-    description: 'House submissions waiting on a decision.',
+    title: 'Submissions',
+    description: 'Tracks composers sent your briefs, from new to decided.',
   },
   roster: {
     title: 'Composer roster',
@@ -95,6 +96,7 @@ const HEADERS = {
     title: 'New custom brief',
     description: 'A private client brief, sent only to composers you invite.',
   },
+  new: { title: 'New brief', description: 'What are you writing?' },
   catalog: {
     title: 'Catalog',
     description: 'Every track in your catalog: accepted by you and signed by the composer. Click one for its DNA, stems, and catalog link.',
@@ -127,8 +129,8 @@ export default async function AdminPage({
 
   const { tab, queue, kind, new: isNew } = await searchParams;
   const allowed: (keyof typeof HEADERS)[] = staffHouse
-    ? ['submissions', 'roster', 'briefs', 'projects', 'catalog', 'profile']
-    : ['submissions', 'roster', 'briefs', 'projects', 'catalog', 'people', 'houses', 'scout'];
+    ? ['submissions', 'roster', 'briefs', 'projects', 'catalog', 'profile', 'new']
+    : ['submissions', 'roster', 'briefs', 'projects', 'catalog', 'people', 'houses', 'scout', 'new'];
   const active: keyof typeof HEADERS = allowed.includes(tab as keyof typeof HEADERS) ? (tab as keyof typeof HEADERS) : 'submissions';
   void queue;
   void kind;
@@ -164,6 +166,8 @@ export default async function AdminPage({
         <RosterView composers={rosterFor(await loadRoster(createAdminClient()), staffHouse?.name ?? null)} />
       ) : active === 'briefs' ? (
         writing ? <BriefsTab kind="catalog" lockedHouse={partnerId} /> : <LibraryBriefsList houseName={staffHouse?.name ?? null} />
+      ) : active === 'new' ? (
+        <NewBriefChooser />
       ) : active === 'catalog' ? (
         <CatalogView partnerId={partnerId} />
       ) : active === 'profile' && staffHouse ? (

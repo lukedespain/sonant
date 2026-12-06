@@ -178,7 +178,7 @@ export default function CatalogList({ items, showHouse }: { items: ReviewItem[];
       <div className="rounded-2xl border border-dashed border-[var(--border-subtle)] px-6 py-16 text-center">
         <p className="text-[17px] font-semibold tracking-[-0.015em]">Nothing accepted yet</p>
         <p className="mt-2 text-[14px] text-[var(--text-muted)] max-w-sm mx-auto leading-relaxed">
-          Tracks you accept from the review queue collect here, with their stems, sign-on, and catalog link.
+          Tracks land here once you accept them in Submissions and the composer signs.
         </p>
       </div>
     );

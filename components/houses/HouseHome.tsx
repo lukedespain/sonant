@@ -59,7 +59,7 @@ export default async function HouseHome({ house }: { house: House }) {
         <div className="mt-8 flex flex-wrap gap-2">
           {progress.waiting > 0 ? (
             <Link href="/admin" className={btn('primary', 'lg')}>
-              <IconInbox size={15} /> Open the review queue
+              <IconInbox size={15} /> Open submissions
             </Link>
           ) : (
             <Link href="/admin?tab=briefs&new=1" className={btn('primary', 'lg')}>

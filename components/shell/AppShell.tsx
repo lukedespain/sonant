@@ -19,6 +19,7 @@ import {
   IconInbox,
   IconMenu,
   IconNote,
+  IconPlus,
   IconSearch,
   IconSignOut,
   IconSpark,
@@ -138,13 +139,7 @@ function staffGroups(data: ShellData): NavGroup[] {
     {
       label: 'Briefs',
       items: [
-        {
-          href: `/${slug}`,
-          label: 'House page',
-          icon: IconBuilding,
-          flow: 'house',
-          match: (p, tab) => p === `/${slug}` || (p === '/admin' && tab === 'profile'),
-        },
+        { href: '/admin?tab=new', label: 'New brief', icon: IconPlus, match: tabIs('new') },
         {
           href: '/admin?tab=briefs',
           label: 'Library briefs',
@@ -165,13 +160,23 @@ function staffGroups(data: ShellData): NavGroup[] {
     {
       label: 'Composers',
       items: [
-        { href: '/admin', label: 'Review queue', icon: IconInbox, badge: data.reviewQueue, flow: 'queue', match: (p, tab) => p === '/admin' && !tab },
-        { href: '/admin?tab=roster', label: 'Composer roster', icon: IconStar, match: tabIs('roster') },
+        { href: '/admin', label: 'Submissions', icon: IconInbox, badge: data.reviewQueue, flow: 'queue', match: (p, tab) => p === '/admin' && !tab },
+        { href: '/admin?tab=roster', label: 'Roster', icon: IconStar, match: tabIs('roster') },
       ],
     },
     {
       label: data.staffHouse?.name ?? 'Your house',
-      items: [{ href: '/admin?tab=catalog', label: 'Catalog', icon: IconWaveform, match: tabIs('catalog') }, account],
+      items: [
+        {
+          href: `/${slug}`,
+          label: 'House page',
+          icon: IconBuilding,
+          flow: 'house',
+          match: (p, tab) => p === `/${slug}` || (p === '/admin' && tab === 'profile'),
+        },
+        { href: '/admin?tab=catalog', label: 'Catalog', icon: IconWaveform, match: tabIs('catalog') },
+        account,
+      ],
     },
   ];
 }
@@ -183,6 +188,7 @@ function adminGroups(data: ShellData): NavGroup[] {
     {
       label: 'Briefs',
       items: [
+        { href: '/admin?tab=new', label: 'New brief', icon: IconPlus, match: tabIs('new') },
         {
           href: '/admin?tab=briefs',
           label: 'Library briefs',
@@ -201,8 +207,8 @@ function adminGroups(data: ShellData): NavGroup[] {
     {
       label: 'Composers',
       items: [
-        { href: '/admin', label: 'Review queue', icon: IconInbox, badge: data.reviewQueue, match: (p, tab) => p === '/admin' && !tab },
-        { href: '/admin?tab=roster', label: 'Composer roster', icon: IconStar, match: tabIs('roster') },
+        { href: '/admin', label: 'Submissions', icon: IconInbox, badge: data.reviewQueue, match: (p, tab) => p === '/admin' && !tab },
+        { href: '/admin?tab=roster', label: 'Roster', icon: IconStar, match: tabIs('roster') },
         { href: '/admin?tab=scout', label: 'Scout', icon: IconEye, match: tabIs('scout') },
       ],
     },
