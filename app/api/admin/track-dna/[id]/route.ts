@@ -63,6 +63,16 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       next.noStems = stems.noStems;
     }
     await writeLibrary(admin, sub.user_id, library.map((t) => (t.id === track.id ? next : t)));
+    // Some sends also keep their own copy, which My music can read. Keep it the same.
+    const own = await readSubmissionDetails(admin, id);
+    if (own) {
+      const copy = { ...own, ...sound };
+      if (stems) {
+        copy.stemsUrl = stems.stemsUrl || undefined;
+        copy.noStems = stems.noStems;
+      }
+      await writeSubmissionDetails(admin, id, copy).catch(() => {});
+    }
   } else {
     const saved = (await readSubmissionDetails(admin, id)) ?? {};
     const next = { ...saved, ...sound };
