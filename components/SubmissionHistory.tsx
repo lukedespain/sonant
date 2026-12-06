@@ -56,7 +56,7 @@ type Filter = 'all' | 'unsent' | 'review' | 'accepted' | 'closed';
 
 import { composerStatus, isProject } from '@/lib/submission-status';
 import { useAudioPlayer } from '@/contexts/AudioPlayerContext';
-import PlayPauseIcon from '@/components/PlayPauseIcon';
+import PlayPauseIcon, { REVEAL } from '@/components/PlayPauseIcon';
 import type { LibraryRow } from '@/app/dashboard/DashboardView';
 import AddStemsDialog from '@/components/tracks/AddStemsDialog';
 import DeleteTrackButton from '@/components/tracks/DeleteTrackButton';
@@ -163,12 +163,15 @@ function PlayButton({
   anchor,
   action,
   art,
+  reveal,
 }: {
   play: NonNullable<Row['play']>;
   size?: number;
   anchor?: string;
   action?: string;
   art?: { genres?: string[]; moods?: string[]; seed: string };
+  /** In lists: hidden until the row is hovered, so the artwork shows clean. Stays up while it plays. */
+  reveal?: boolean;
 }) {
   const { track, isPlaying, play: start, pause } = useAudioPlayer();
   const [url, setUrl] = useState<string | null>(null);
@@ -214,7 +217,7 @@ function PlayButton({
       onClick={(e) => void toggle(e)}
       aria-label={on ? `Pause ${play.name}` : `Play ${play.name}`}
       title={error ?? undefined}
-      className={`group/play absolute inset-0 flex items-center justify-center ${size > 48 ? 'rounded-xl' : 'rounded-lg'} bg-black/15 hover:bg-black/30 transition-colors ${error ? 'text-white/50' : 'text-white'}`}
+      className={`group/play absolute inset-0 flex items-center justify-center ${size > 48 ? 'rounded-xl' : 'rounded-lg'} ${reveal && !on && !loading ? REVEAL : 'bg-black/15'} hover:bg-black/30! transition-[opacity,background-color] duration-200 ${error ? 'text-white/50' : 'text-white'}`}
       style={{ width: size, height: size }}
     >
       {/* Just the icon over the art, so the artwork stays in view, playing or not. */}
@@ -545,11 +548,11 @@ function MusicList({ rows, counts, onOpen, composerName }: { rows: Row[]; counts
                   tabIndex={0}
                   onClick={() => onOpen(row.open)}
                   onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onOpen(row.open)}
-                  className="row-hover w-full text-left px-3 md:px-4 py-3 flex items-center gap-3 md:gap-4 cursor-pointer"
+                  className="group/row row-hover w-full text-left px-3 md:px-4 py-3 flex items-center gap-3 md:gap-4 cursor-pointer"
                 >
                   <span className="relative shrink-0">
                     <Artwork dna={row.info} seed={row.title} />
-                    {row.play && <PlayButton play={row.play} anchor={anchorFor(row.open)} art={{ genres: row.info?.genres, moods: row.info?.moods, seed: row.title }} />}
+                    {row.play && <PlayButton reveal play={row.play} anchor={anchorFor(row.open)} art={{ genres: row.info?.genres, moods: row.info?.moods, seed: row.title }} />}
                   </span>
                   <span className={`min-w-0 flex-1 grid grid-cols-[minmax(0,1fr)_auto] ${cols} gap-x-4 items-center`}>
                     <span className="min-w-0">
@@ -647,12 +650,12 @@ function SubmissionQueue({ items, tracks, onOpen }: { items: SubmissionItem[]; t
                     <div
                       key={sub.id}
                       data-queue-row
-                      className="rounded-2xl border border-[var(--border-card)] bg-[var(--bg-card)] transition-colors hover:border-[var(--border-hover)] data-[active=true]:border-[var(--signal-line)] data-[active=true]:shadow-[0_0_0_3px_var(--signal-soft)]"
+                      className="group/row rounded-2xl border border-[var(--border-card)] bg-[var(--bg-card)] transition-colors hover:border-[var(--border-hover)] data-[active=true]:border-[var(--signal-line)] data-[active=true]:shadow-[0_0_0_3px_var(--signal-soft)]"
                     >
                       <div className="flex items-center gap-3 md:gap-4 px-3 md:px-4 py-3">
                         <span className="relative shrink-0">
                           <Artwork dna={dna} seed={artSeed} />
-                          {play && <PlayButton play={play} anchor={anchorFor(open)} action="play" art={{ genres: dna?.genres, moods: dna?.moods, seed: artSeed }} />}
+                          {play && <PlayButton reveal play={play} anchor={anchorFor(open)} action="play" art={{ genres: dna?.genres, moods: dna?.moods, seed: artSeed }} />}
                         </span>
                         <button
                           type="button"

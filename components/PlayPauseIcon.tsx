@@ -20,3 +20,10 @@ export default function PlayPauseIcon({
     </svg>
   );
 }
+
+/**
+ * For play buttons over artwork in lists: hidden until the row (marked `group/row`) is hovered
+ * or the button takes focus, so the art shows clean. Always shown on touch screens, which cannot hover.
+ */
+export const REVEAL =
+  'opacity-0 group-hover/row:opacity-100 group-hover/row:bg-black/15 focus-visible:opacity-100 [@media(hover:none)]:opacity-100';

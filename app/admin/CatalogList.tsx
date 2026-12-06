@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { BpmMenu, Dot, NO_BPM, bpmMatches, type Bpm, type Light } from '@/components/TrackFilters';
 import { useAudioPlayer } from '@/contexts/AudioPlayerContext';
 import FilterMenu from '@/components/FilterMenu';
-import PlayPauseIcon from '@/components/PlayPauseIcon';
+import PlayPauseIcon, { REVEAL } from '@/components/PlayPauseIcon';
 import TrackArt from '@/components/TrackArt';
 import { IconSearch } from '@/components/shell/icons';
 import { catalogPartnerById } from '@/lib/partners';
@@ -139,7 +139,7 @@ export default function CatalogList({ items, showHouse }: { items: ReviewItem[];
             const t = tagsOf(i);
             const facts = [i.composerInfo?.bpm ? `${i.composerInfo.bpm} BPM` : null, i.composerInfo?.key || null].filter(Boolean).join(' · ');
             return (
-              <li key={i.id} className="flex items-center gap-3 md:gap-4 px-3 md:px-4 py-3 row-hover">
+              <li key={i.id} className="group/row flex items-center gap-3 md:gap-4 px-3 md:px-4 py-3 row-hover">
                 <span className="relative shrink-0 w-10 h-10 rounded-lg overflow-hidden bg-[var(--bg-elevated)] border border-[var(--border-card)]">
                   <TrackArt genres={t.genres} moods={t.moods} seed={i.trackTitle} />
                   <button
@@ -152,7 +152,7 @@ export default function CatalogList({ items, showHouse }: { items: ReviewItem[];
                           (rememberTrack(i), player.play({ url: i.audioUrl, fileName: i.trackTitle, briefId: i.briefId, briefName: i.projectName, submissionId: i.id, art: { ...t, seed: i.trackTitle } }))
                     }
                     aria-label={playing ? `Pause ${i.trackTitle}` : `Play ${i.trackTitle}`}
-                    className="group/play absolute inset-0 flex items-center justify-center bg-black/15 hover:bg-black/30 text-white transition-colors disabled:opacity-40"
+                    className={`group/play absolute inset-0 flex items-center justify-center ${playing ? 'bg-black/15' : REVEAL} hover:bg-black/30! text-white transition-[opacity,background-color] duration-200 disabled:hidden`}
                   >
                     <span className="flex items-center justify-center drop-shadow-[0_1px_4px_rgba(0,0,0,0.6)] transition-transform group-hover/play:scale-110">
                       <PlayPauseIcon playing={playing} size={11} />
