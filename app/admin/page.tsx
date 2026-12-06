@@ -97,7 +97,7 @@ const HEADERS = {
   },
   catalog: {
     title: 'Catalog',
-    description: 'Every track accepted on a library brief. Click one for its stems, sign-on, and catalog link.',
+    description: 'Every track in your catalog: accepted by you and signed by the composer. Click one for its DNA, stems, and catalog link.',
   },
   people: { title: 'People', description: 'Everyone with an account, newest first.' },
   scout: { title: 'Scout', description: 'Tracks composers asked Sonant to scout. Send one to a house when it fits.' },

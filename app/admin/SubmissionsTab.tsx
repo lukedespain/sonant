@@ -32,10 +32,12 @@ export default async function SubmissionsTab({
   }));
 
   const stage = (row: ReviewItem) => {
-    if (row.delivery === 'disco') return row.deliveryConfirmedAt ? 3 : 0;
+    if (row.delivery === 'disco') return row.deliveryConfirmedAt ? 4 : 0;
+    // Accepted, but the composer has not signed the house's terms yet.
+    if (row.status === 'accepted' && row.handoff && !row.handoff.agreedAt) return 2;
     // Accepted and signed, but not up in the catalog yet: one step left for the house.
-    if (row.status === 'accepted' && !row.isClient && !row.catalogLink && (!row.handoff || row.handoff.agreedAt)) return 2;
-    if (row.status === 'accepted' || row.status === 'not_accepted') return 3;
+    if (row.status === 'accepted' && !row.isClient && !row.catalogLink) return 3;
+    if (row.status === 'accepted' || row.status === 'not_accepted') return 4;
     return row.status === 'sent_to_catalog' ? 1 : 0;
   };
   const ordered = [...visible].sort((a, b) => stage(a) - stage(b));
@@ -46,9 +48,10 @@ export default async function SubmissionsTab({
 
   const groups = [
     { stage: 0, title: 'To review', description: undefined },
-    { stage: 1, title: 'Shortlisted', description: undefined },
-    { stage: 2, title: 'Add the catalog link', description: 'Accepted and signed. Paste the link once each one is up in your catalog.' },
-    { stage: 3, title: 'Decided', description: undefined },
+    { stage: 1, title: 'Shortlisted', description: 'Your maybes. Accept or pass when you have decided.' },
+    { stage: 2, title: 'Awaiting signature', description: 'Accepted. Waiting on the composer to sign your terms. They join your catalog once they do.' },
+    { stage: 3, title: 'Add the catalog link', description: 'Accepted and signed. Paste the link once each one is up in your catalog.' },
+    { stage: 4, title: 'Decided', description: undefined },
   ];
 
   const card = (row: ReviewItem) => <AdminSubmissionCard key={`${row.id}:${row.status}:${row.deliveryConfirmedAt ?? ''}`} item={row} />;
