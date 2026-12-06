@@ -401,7 +401,7 @@ export async function setHouseFeatured(briefId: string, featured: boolean): Prom
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   const admin = createAdminClient();
-  const { data: target } = await admin.from('briefs').select('id, brief_type, generated_content').eq('id', briefId).maybeSingle();
+  const { data: target } = await admin.from('briefs').select('id, user_id, brief_type, generated_content').eq('id', briefId).maybeSingle();
   if (!target || classifyBrief(target) !== 'catalog') return { error: 'Brief not found.' };
   if (!canManageBrief(user, target.generated_content, 'catalog')) return { error: 'Not authorized.' };
 
