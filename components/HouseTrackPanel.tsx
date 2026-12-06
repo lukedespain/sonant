@@ -139,7 +139,9 @@ export function HouseTrackPanel({ item, onClose, onChanged }: { item: ReviewItem
     ? item.deliveryConfirmedAt
       ? { label: 'Delivered', tone: 'positive' as Tone }
       : { label: 'Clicked through', tone: 'warning' as Tone }
-    : status_(item.status, isSent, catalogName, item.handoff);
+    : item.isClient && isSent
+      ? { label: 'Sent to the client', tone: 'info' as Tone }
+      : status_(item.status, isSent, catalogName, item.handoff);
   const playing = isPlaying && (active?.submissionId === item.id || (!!item.audioUrl && active?.url === item.audioUrl));
   const composer = item.composerName || item.composerEmail;
 
