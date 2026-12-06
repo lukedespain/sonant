@@ -11,6 +11,7 @@ import { loadProjects, readThread, unreadFor, type ProjectSummary } from '@/lib/
 import { composerStatus } from '@/lib/submission-status';
 import { AppHeader, AppPage, StatusPill, btn, type Tone } from '@/components/ui';
 import BriefArt from '@/components/BriefArt';
+import { houseBySlug } from '@/lib/houses';
 import { IconLock, IconMessage, IconPlus, IconStar, IconWaveform } from '@/components/shell/icons';
 
 type Activity = { versions: number; latest: { label: string; tone: Tone } | null; unread: number; needsNda: boolean };
@@ -34,7 +35,7 @@ function ProjectRow({ project, activity, admin }: { project: ProjectSummary; act
           )}
         </span>
         <span className="block mt-0.5 text-[13px] text-[var(--text-muted)] truncate">
-          {[project.client, project.deadline ? `Due ${project.deadline}` : null, project.demoFee ? `Demo fee ${project.demoFee}` : null]
+          {[houseBySlug(project.houseSlug)?.name, project.client, project.deadline ? `Due ${project.deadline}` : null, project.demoFee ? `Demo fee ${project.demoFee}` : null]
             .filter(Boolean)
             .join(' · ') || 'Custom brief'}
         </span>

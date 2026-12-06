@@ -232,7 +232,7 @@ export default async function BrowseBriefPage({ params, searchParams }: PageProp
           href={canEdit ? '/admin?tab=briefs' : isFeatured ? '/briefs' : '/practice'}
           className="inline-flex items-center gap-1.5 h-8 pl-2 pr-3 -ml-2 rounded-full text-[13px] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--accent-soft)] transition-colors"
         >
-          <IconChevronLeft size={14} /> {canEdit ? 'All library briefs' : isFeatured ? 'All requests' : 'Practice briefs'}
+          <IconChevronLeft size={14} /> {isFeatured ? 'All library briefs' : 'Practice briefs'}
         </Link>
         <div className="flex items-center gap-2">
           {canEdit && !editing && (

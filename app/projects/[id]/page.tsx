@@ -292,7 +292,7 @@ export default async function ProjectPage({
           </span>
           <div className="min-w-0">
             <div className="flex items-center gap-2 mb-2">
-              <span className="text-[13px] text-[var(--text-muted)]">Custom brief{project.client ? ` · ${project.client}` : ''}</span>
+              <span className="text-[13px] text-[var(--text-muted)]">{[projectHouse.name, 'Custom brief', project.client].filter(Boolean).join(' · ')}</span>
               {project.closed ? <StatusPill tone="muted">Closed</StatusPill> : <StatusPill tone="signal">Open</StatusPill>}
             </div>
             <h1 className="text-[28px] md:text-[36px] font-semibold tracking-[-0.03em] leading-[1.08] text-balance">{project.title}</h1>
@@ -451,6 +451,7 @@ export default async function ProjectPage({
             <div className={`${card} p-5`}>
               <p className="text-[13px] text-[var(--text-muted)]">The job</p>
               <dl className="mt-2 divide-y divide-[var(--border-base)] border-y border-[var(--border-base)]">
+                <Fact label="House" value={projectHouse.name} />
                 <Fact label="Client" value={project.client || null} />
                 <Fact label="Due" value={project.deadline} />
                 <Fact label="Demo fee" value={project.demoFee} />
