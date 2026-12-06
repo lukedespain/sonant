@@ -44,6 +44,8 @@ export default function VersionList({
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
+  // Deleted demos leave the list at once; the page catches up after.
+  const [gone, setGone] = useState<string[]>([]);
   const opened = versions.find((v) => v.id === openId) ?? null;
 
   // Composers can take a demo back until the house sends it to the client.
@@ -60,7 +62,10 @@ export default function VersionList({
       });
       const data = (await res.json().catch(() => ({}))) as { error?: string };
       if (!res.ok) setError(data.error ?? 'Could not delete the demo.');
-      else router.refresh();
+      else {
+        setGone((g) => [...g, v.id]);
+        router.refresh();
+      }
     } catch {
       setError('Could not delete the demo. Check your connection and try again.');
     } finally {
@@ -93,7 +98,8 @@ export default function VersionList({
     router.refresh();
   }
 
-  if (versions.length === 0) {
+  const shown = versions.filter((x) => !gone.includes(x.id));
+  if (shown.length === 0) {
     return (
       <p className="rounded-2xl border border-dashed border-[var(--border-subtle)] px-5 py-8 text-center text-[14px] text-[var(--text-dim)]">
         {emptyText}
@@ -103,12 +109,12 @@ export default function VersionList({
 
   // Demos made from a My music track sit under that track, newest group first.
   const groups: { parent: ProjectVersion['fromTrack']; items: ProjectVersion[] }[] = [];
-  for (const v of versions) {
+  for (const v of shown) {
     const g = v.fromTrack ? groups.find((x) => x.parent?.id === v.fromTrack!.id) : undefined;
     if (g) g.items.push(v);
     else groups.push({ parent: v.fromTrack, items: [v] });
   }
-  const latestId = versions[0]?.id;
+  const latestId = shown[0]?.id;
 
   const row = (v: ProjectVersion, nested: boolean) => {
     const playing = !!v.audioUrl && track?.url === v.audioUrl && isPlaying;
@@ -139,7 +145,7 @@ export default function VersionList({
         <button type="button" onClick={() => setOpenId(v.id)} className="min-w-0 flex-1 text-left group">
           <span className="block text-[14px] font-medium truncate group-hover:underline underline-offset-4">
             {v.trackName}
-            {v.id === latestId && versions.length > 1 && <span className="ml-2 text-[12px] font-normal text-[var(--signal)]">Latest</span>}
+            {v.id === latestId && shown.length > 1 && <span className="ml-2 text-[12px] font-normal text-[var(--signal)]">Latest</span>}
           </span>
           <span className="block text-[12px] text-[var(--text-dim)] tabular-nums truncate" suppressHydrationWarning>
             {when(v.createdAt)}

@@ -302,16 +302,17 @@ export function BriefEditProvider({ briefId, initial, children }: { briefId: str
       <div className="no-print sticky top-14 lg:top-0 z-30 -mx-5 md:-mx-10 mb-8 px-5 md:px-10 py-3 bg-[var(--bg-base)]/90 backdrop-blur-md border-b border-[var(--border-base)]">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <p className="min-w-0 flex-1 text-[13px] text-[var(--text-muted)]">
-            <span className="text-[var(--text-primary)] font-medium">Editing.</span> Click any text to change it.
-          </p>
-          <div className="flex items-center gap-2">
+            <span className="text-[var(--text-primary)] font-medium">Editing.</span> Click any text to change it, or{' '}
             <Link
               href={`/briefs/${briefId}/edit`}
-              className={btn('ghost', 'sm')}
+              className="underline underline-offset-4 hover:text-[var(--text-primary)]"
               title="Rewrites the whole brief from the request form. Edits made here are replaced."
             >
-              Rewrite from the form
+              rewrite it from the form
             </Link>
+            .
+          </p>
+          <div className="flex items-center gap-2 ml-auto">
             <Link href={`/briefs/${briefId}`} className={btn('secondary', 'sm')}>
               Cancel
             </Link>
