@@ -440,7 +440,7 @@ function MusicList({ rows, counts, onOpen }: { rows: Row[]; counts: Record<Filte
     return bpmMatches(bpm, r.info?.bpm);
   });
 
-  const cols = 'md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.1fr)_150px_40px]';
+  const cols = 'md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.1fr)_224px_40px]';
   return (
     <div>
       <label className="flex items-center gap-2.5 h-11 px-4 mb-3 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-input)] focus-within:border-[var(--signal-line)]">
@@ -518,7 +518,6 @@ function MusicList({ rows, counts, onOpen }: { rows: Row[]; counts: Record<Filte
                             {row.fits > 0 && <span className="text-[var(--signal)]"> · Fits {row.fits} open {row.fits === 1 ? 'request' : 'requests'}</span>}
                           </>
                         )}
-                        {where && facts && <span className="hidden md:inline">{facts}</span>}
                       </span>
                     </span>
                     <span className="hidden md:block min-w-0 text-[13px] text-[var(--text-secondary)] truncate">{where ?? <span className="text-[var(--text-dimmer)]">·</span>}</span>
