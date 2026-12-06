@@ -42,27 +42,34 @@ type Tint = { hue: number; sat: number; light: number };
 
 // Each mood is a wash colour, plus how it pushes the whole tile:
 // lift (brighter or darker) and charge (more or less saturated).
-type MoodTone = Tint & { lift: number; charge: number };
+/**
+ * How a mood moves, and so the shape it paints:
+ * wave (drifting, vibey), rise (lifting up), burst (in your face), shard (sharp),
+ * drops (bouncing), glow (a soft light), shadow (weight pooling low).
+ */
+export type MoodShape = 'wave' | 'rise' | 'burst' | 'shard' | 'drops' | 'glow' | 'shadow';
+
+type MoodTone = Tint & { lift: number; charge: number; shape: MoodShape };
 
 const MOOD_TONES: Record<string, MoodTone> = {
-  uplifting: { hue: 48, sat: 80, light: 66, lift: 6, charge: 4 },
-  hopeful: { hue: 56, sat: 70, light: 70, lift: 5, charge: 0 },
-  energetic: { hue: 18, sat: 88, light: 60, lift: 4, charge: 10 },
-  confident: { hue: 30, sat: 78, light: 60, lift: 2, charge: 6 },
-  playful: { hue: 330, sat: 80, light: 70, lift: 5, charge: 6 },
-  cool: { hue: 196, sat: 60, light: 64, lift: 0, charge: -4 },
-  moody: { hue: 262, sat: 40, light: 46, lift: -6, charge: -8 },
-  dark: { hue: 268, sat: 35, light: 30, lift: -10, charge: -10 },
-  tense: { hue: 356, sat: 60, light: 42, lift: -6, charge: 0 },
-  epic: { hue: 40, sat: 72, light: 58, lift: 2, charge: 8 },
-  emotional: { hue: 218, sat: 60, light: 62, lift: -2, charge: 0 },
-  nostalgic: { hue: 32, sat: 42, light: 64, lift: 0, charge: -10 },
-  dreamy: { hue: 286, sat: 55, light: 76, lift: 4, charge: -8 },
-  romantic: { hue: 342, sat: 62, light: 68, lift: 2, charge: 0 },
-  melancholic: { hue: 224, sat: 40, light: 52, lift: -6, charge: -10 },
-  aggressive: { hue: 4, sat: 85, light: 50, lift: -2, charge: 12 },
-  quirky: { hue: 92, sat: 70, light: 64, lift: 4, charge: 4 },
-  calm: { hue: 172, sat: 45, light: 66, lift: 0, charge: -10 },
+  uplifting: { hue: 48, sat: 80, light: 66, lift: 6, charge: 4, shape: 'rise' },
+  hopeful: { hue: 56, sat: 70, light: 70, lift: 5, charge: 0, shape: 'rise' },
+  energetic: { hue: 18, sat: 88, light: 60, lift: 4, charge: 10, shape: 'burst' },
+  confident: { hue: 30, sat: 78, light: 60, lift: 2, charge: 6, shape: 'burst' },
+  playful: { hue: 330, sat: 80, light: 70, lift: 5, charge: 6, shape: 'drops' },
+  cool: { hue: 196, sat: 60, light: 64, lift: 0, charge: -4, shape: 'wave' },
+  moody: { hue: 262, sat: 40, light: 46, lift: -6, charge: -8, shape: 'wave' },
+  dark: { hue: 268, sat: 35, light: 30, lift: -10, charge: -10, shape: 'shadow' },
+  tense: { hue: 356, sat: 60, light: 42, lift: -6, charge: 0, shape: 'shard' },
+  epic: { hue: 40, sat: 72, light: 58, lift: 2, charge: 8, shape: 'burst' },
+  emotional: { hue: 218, sat: 60, light: 62, lift: -2, charge: 0, shape: 'wave' },
+  nostalgic: { hue: 32, sat: 42, light: 64, lift: 0, charge: -10, shape: 'glow' },
+  dreamy: { hue: 286, sat: 55, light: 76, lift: 4, charge: -8, shape: 'glow' },
+  romantic: { hue: 342, sat: 62, light: 68, lift: 2, charge: 0, shape: 'glow' },
+  melancholic: { hue: 224, sat: 40, light: 52, lift: -6, charge: -10, shape: 'wave' },
+  aggressive: { hue: 4, sat: 85, light: 50, lift: -2, charge: 12, shape: 'shard' },
+  quirky: { hue: 92, sat: 70, light: 64, lift: 4, charge: 4, shape: 'drops' },
+  calm: { hue: 172, sat: 45, light: 66, lift: 0, charge: -10, shape: 'wave' },
 };
 
 // Tags typed in by hand: match them to the nearest known mood by their words.
@@ -139,14 +146,22 @@ export function moodTone(mood: string): MoodTone {
   if (k in MOOD_TONES) return MOOD_TONES[k];
   const near = MOOD_WORDS.find(([re]) => re.test(k));
   if (near) return MOOD_TONES[near[1]];
-  return { hue: hash(k) % 360, sat: 50, light: 60, lift: 0, charge: 0 };
+  return { hue: hash(k) % 360, sat: 50, light: 60, lift: 0, charge: 0, shape: 'wave' };
 }
 
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
 const hsla = (h: number, s: number, l: number, a: number) => `hsla(${Math.round((h + 360) % 360)}, ${Math.round(s)}%, ${Math.round(l)}%, ${a})`;
 
 /** One mood, painted as a loose wash: a wavy band the renderer roughens like wet paint. */
-export type Wash = { d: string; fill: string; edge: string; rotate: number; from: number; to: number };
+/** One mood, painted as a soft shape. The renderer roughens and blurs them all together. */
+export type Wash = {
+  d: string;
+  fill: string;
+  opacity: number;
+  rotate: number;
+  /** A fade across the shape, in tile units: full at the start, gone at the end (or both ends for a band). */
+  fade: { x1: number; y1: number; x2: number; y2: number; band: boolean } | null;
+};
 
 export type TrackArtLayers = { base: string; fields: string; washes: Wash[]; grain: number; sheen: string; empty: boolean };
 
@@ -160,7 +175,8 @@ export function trackArt(genres: string[], moods: string[], seed = ''): TrackArt
 
   // The first genres lead: they are the ones a composer or house picked first.
   const hues = genres.slice(0, 3).map(genreHue);
-  const tones = moods.slice(0, 6).map(moodTone);
+  // The first three of each lead, the way they were picked.
+  const tones = moods.slice(0, 3).map(moodTone);
   const empty = hues.length === 0 && tones.length === 0;
 
   // Moods tilt the whole tile, averaged so one tag cannot swing it far.
@@ -187,29 +203,76 @@ export function trackArt(genres: string[], moods: string[], seed = ''): TrackArt
     );
   }
 
-  // Up to three moods become washes: soft bands of paint that drift across the
-  // tile at slightly different angles, like colour bleeding on wet paper.
+  // Each of the first three moods paints its own shape. They overlap near the
+  // middle and the renderer blurs them together, so every mix is its own print.
   const tilt = between(-50, 50);
-  const washes: Wash[] = tones.slice(0, 3).map((t, i, all) => {
-    const centre = ((i + 1) / (all.length + 1)) * 100 + between(-8, 8);
-    const thick = between(16, 26);
-    const wave = () => centre + between(-14, 14);
-    const [a, b, c, d] = [wave(), wave(), wave(), wave()];
-    const swell = () => thick * between(0.4, 1.5);
-    const path =
-      `M -20 ${a.toFixed(1)} C 15 ${b.toFixed(1)}, 55 ${c.toFixed(1)}, 120 ${d.toFixed(1)} ` +
-      `L 120 ${(d + swell()).toFixed(1)} C 55 ${(c + swell()).toFixed(1)}, 15 ${(b + swell()).toFixed(1)}, -20 ${(a + swell()).toFixed(1)} Z`;
-    const s2 = Math.min(t.sat, sat + 16);
-    return {
-      d: path,
-      fill: hsla(t.hue, s2, t.light, 1),
-      // Pigment pools at the edge of a wash, a shade darker.
-      edge: hsla(t.hue, s2, Math.max(18, t.light - 20), 1),
-      rotate: Math.round(tilt + between(-24, 24)),
-      // Where the stroke comes in and fades out, so it reads as a brush mark, not a band.
-      from: Math.round(between(-10, 25)),
-      to: Math.round(between(75, 110)),
-    };
+  const f = (n: number) => n.toFixed(1);
+  const washes: Wash[] = tones.map((t, i, all) => {
+    const fill = hsla(t.hue, Math.min(t.sat, sat + 16), t.light, 1);
+    const spot = ((i + 1) / (all.length + 1)) * 100 + between(-8, 8);
+    const rotate = Math.round(tilt + between(-24, 24));
+    switch (t.shape) {
+      case 'rise': {
+        // A plume lifting from the bottom edge, thinning as it goes up.
+        const cx = spot, w = between(16, 24), top = between(8, 26);
+        return {
+          d: `M ${f(cx - w)} 115 C ${f(cx - w * 1.2)} 75, ${f(cx - w * 0.3)} ${f(top + 30)}, ${f(cx + between(-6, 6))} ${f(top)} C ${f(cx + w * 0.3)} ${f(top + 30)}, ${f(cx + w * 1.2)} 75, ${f(cx + w)} 115 Z`,
+          fill, opacity: 0.42, rotate: Math.round(between(-14, 14)),
+          fade: { x1: 0, y1: 110, x2: 0, y2: top, band: false },
+        };
+      }
+      case 'burst': {
+        // A splash from near the centre: big, uneven points, up front.
+        const cx = 50 + between(-10, 10), cy = 50 + between(-10, 10);
+        const points = 7 + Math.floor(rand() * 3);
+        const pts = Array.from({ length: points * 2 }, (_, k) => {
+          const a = (k / (points * 2)) * Math.PI * 2 + between(-0.12, 0.12);
+          const r = k % 2 === 0 ? between(30, 42) : between(12, 20);
+          return `${f(cx + Math.cos(a) * r)} ${f(cy + Math.sin(a) * r)}`;
+        });
+        return { d: `M ${pts.join(' L ')} Z`, fill, opacity: 0.4, rotate, fade: null };
+      }
+      case 'shard': {
+        // A sharp sliver cutting across.
+        const cy = spot;
+        return {
+          d: `M -5 ${f(cy + between(-4, 4))} L 105 ${f(cy - between(8, 16))} L 100 ${f(cy + between(2, 8))} L 30 ${f(cy + between(6, 12))} Z`,
+          fill, opacity: 0.4, rotate, fade: null,
+        };
+      }
+      case 'drops': {
+        // A few drops bouncing around the tile.
+        const n = 3 + Math.floor(rand() * 3);
+        const d = Array.from({ length: n }, () => {
+          const r = between(5, 11), x = between(15, 85), y = between(15, 85);
+          return `M ${f(x - r)} ${f(y)} a ${f(r)} ${f(r)} 0 1 0 ${f(r * 2)} 0 a ${f(r)} ${f(r)} 0 1 0 ${f(-r * 2)} 0`;
+        }).join(' ');
+        return { d, fill, opacity: 0.45, rotate: 0, fade: null };
+      }
+      case 'glow': {
+        // A soft light somewhere off centre.
+        const r = between(22, 32), x = 50 + between(-16, 16), y = 50 + between(-16, 16);
+        return { d: `M ${f(x - r)} ${f(y)} a ${f(r)} ${f(r * 0.85)} 0 1 0 ${f(r * 2)} 0 a ${f(r)} ${f(r * 0.85)} 0 1 0 ${f(-r * 2)} 0`, fill, opacity: 0.38, rotate, fade: null };
+      }
+      case 'shadow': {
+        // Weight pooling along the bottom.
+        return { d: `M -20 ${f(between(62, 76))} C 20 ${f(between(52, 66))}, 70 ${f(between(66, 80))}, 120 ${f(between(56, 70))} L 120 125 L -20 125 Z`, fill, opacity: 0.5, rotate: Math.round(between(-12, 12)), fade: null };
+      }
+      default: {
+        // wave: a band drifting across, coming in and fading out like a brush mark.
+        const thick = between(16, 26);
+        const wave = () => spot + between(-14, 14);
+        const [a, b, c, d] = [wave(), wave(), wave(), wave()];
+        const swell = () => thick * between(0.4, 1.5);
+        return {
+          d:
+            `M -20 ${f(a)} C 15 ${f(b)}, 55 ${f(c)}, 120 ${f(d)} ` +
+            `L 120 ${f(d + swell())} C 55 ${f(c + swell())}, 15 ${f(b + swell())}, -20 ${f(a + swell())} Z`,
+          fill, opacity: 0.32, rotate,
+          fade: { x1: Math.round(between(-10, 25)), y1: 0, x2: Math.round(between(75, 110)), y2: 0, band: true },
+        };
+      }
+    }
   });
 
   return {

@@ -10,8 +10,8 @@ export const metadata: Metadata = { title: 'Sound colors', robots: { index: fals
 
 // Real tag sets, to see how mixes feel next to each other.
 const SAMPLES: { title: string; genres: string[]; moods: string[] }[] = [
-  { title: 'OXYGEN', genres: ['Electronic', 'Dance'], moods: ['Confident', 'Cool', 'Party', 'Rhythmic', 'Upbeat'] },
-  { title: 'Tempered Steel', genres: ['Experimental', 'Electronic'], moods: ['High-Energy', 'Intense', 'Raw', 'Cool'] },
+  { title: 'OXYGEN', genres: ['Electronic', 'Dance'], moods: ['Confident', 'Cool', 'Party'] },
+  { title: 'Tempered Steel', genres: ['Electronic', 'Pop', 'Orchestral'], moods: ['Raw', 'Aggressive', 'Cool'] },
   { title: 'Rising Light', genres: [], moods: [] },
   { title: 'Kindred', genres: ['Folk', 'Indie'], moods: ['Hopeful', 'Nostalgic'] },
   { title: 'Coastline', genres: ['Ambient', 'Cinematic'], moods: ['Calm', 'Dreamy'] },
@@ -89,6 +89,7 @@ export default async function SoundColorsPage() {
                   <span className="w-2 h-2 rounded-full" style={{ background: `hsl(${t.hue}, ${t.sat}%, ${t.light}%)` }} />
                   {m}
                 </span>
+                <span className="text-[11px] text-[var(--text-dim)] -mt-1.5">{t.shape}</span>
               </div>
             );
           })}

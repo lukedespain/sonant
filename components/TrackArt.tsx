@@ -44,22 +44,28 @@ export default function TrackArt({
               <feDisplacementMap in="SourceGraphic" in2="flow" scale="24" xChannelSelector="R" yChannelSelector="G" result="wet" />
               <feGaussianBlur in="wet" stdDeviation={size === 'sm' ? 2.4 : 3} />
             </filter>
-            {art.washes.map((w, i) => (
-              <linearGradient key={i} id={`${id}-${i}`} gradientUnits="userSpaceOnUse" x1={w.from} y1="0" x2={w.to} y2="0">
-                <stop offset="0" stopColor={w.fill} stopOpacity="0" />
-                <stop offset="0.3" stopColor={w.fill} stopOpacity="1" />
-                <stop offset="0.7" stopColor={w.fill} stopOpacity="1" />
-                <stop offset="1" stopColor={w.fill} stopOpacity="0" />
-              </linearGradient>
-            ))}
+            {art.washes.map((w, i) =>
+              w.fade ? (
+                <linearGradient key={i} id={`${id}-${i}`} gradientUnits="userSpaceOnUse" x1={w.fade.x1} y1={w.fade.y1} x2={w.fade.x2} y2={w.fade.y2}>
+                  <stop offset="0" stopColor={w.fill} stopOpacity={w.fade.band ? 0 : 1} />
+                  {w.fade.band && <stop offset="0.3" stopColor={w.fill} stopOpacity="1" />}
+                  <stop offset="0.7" stopColor={w.fill} stopOpacity={w.fade.band ? 1 : 0.5} />
+                  <stop offset="1" stopColor={w.fill} stopOpacity="0" />
+                </linearGradient>
+              ) : null,
+            )}
           </defs>
           <g filter={`url(#${id})`}>
-            {art.washes.map((w, i) => (
-              <g key={i} transform={`rotate(${w.rotate} 50 50)`}>
-                <path d={w.d} fill={`url(#${id}-${i})`} fillOpacity={0.3} />
-                <path d={w.d} fill="none" stroke={`url(#${id}-${i})`} strokeWidth={1.4} strokeOpacity={0.4} style={{ mixBlendMode: 'multiply' }} />
-              </g>
-            ))}
+            {art.washes.map((w, i) => {
+              const paint = w.fade ? `url(#${id}-${i})` : w.fill;
+              return (
+                <g key={i} transform={`rotate(${w.rotate} 50 50)`}>
+                  <path d={w.d} fill={paint} fillOpacity={w.opacity} />
+                  {/* Pigment gathers at the rim as it dries. */}
+                  <path d={w.d} fill="none" stroke={paint} strokeWidth={1.4} strokeOpacity={0.4} style={{ mixBlendMode: 'multiply' }} />
+                </g>
+              );
+            })}
           </g>
         </svg>
       )}

@@ -156,7 +156,7 @@ export function HouseTrackPanel({ item, onClose, onChanged }: { item: ReviewItem
         <div className="flex-1 overflow-y-auto app-scroll px-6 py-7">
           <div className="flex items-start gap-4">
             <span className="relative w-14 h-14 rounded-xl overflow-hidden shrink-0 bg-[var(--bg-elevated)]">
-              <TrackArt genres={tags.genres} moods={tags.moods} seed={item.trackTitle} size="md" />
+              <TrackArt genres={(item.savedTags ?? item.composerInfo)?.genres} moods={(item.savedTags ?? item.composerInfo)?.moods} seed={item.trackTitle} size="md" />
               {item.audioUrl && (
                 <button
                   type="button"
