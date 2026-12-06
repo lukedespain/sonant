@@ -52,3 +52,9 @@ export function splitsState(splits: SplitsSummary | null | undefined): 'flagged'
   if (others.some((w) => w.status === 'pending')) return 'waiting';
   return 'confirmed';
 }
+
+/** Who wrote it, for a list row: the composer by their own name, then any co-writers. */
+export function writerNames(splits: SplitsSummary | null | undefined, ownName: string) {
+  const others = (splits?.writers ?? []).filter((w) => !w.you).map((w) => w.name).filter(Boolean);
+  return [ownName, ...others].filter(Boolean).join(', ');
+}

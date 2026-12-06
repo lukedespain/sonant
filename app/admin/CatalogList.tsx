@@ -5,9 +5,10 @@ import { BpmMenu, Dot, NO_BPM, bpmMatches, type Bpm, type Light } from '@/compon
 import { useAudioPlayer } from '@/contexts/AudioPlayerContext';
 import FilterMenu from '@/components/FilterMenu';
 import PlayPauseIcon from '@/components/PlayPauseIcon';
-import { IconBriefs, IconSearch } from '@/components/shell/icons';
+import { IconSearch } from '@/components/shell/icons';
 import { catalogPartnerById } from '@/lib/partners';
 import { norm, titleCase } from '@/lib/sound';
+import { writerNames } from '@/components/SplitsTable';
 import { openTrackPanel, rememberTrack } from '@/lib/track-panel';
 import type { ReviewItem } from '@/lib/review-items';
 
@@ -122,10 +123,10 @@ export default function CatalogList({ items, showHouse }: { items: ReviewItem[];
         <ul className="rounded-2xl border border-[var(--border-card)] bg-[var(--bg-card)] divide-y divide-[var(--border-base)] overflow-hidden">
           <li className="flex items-center gap-3 md:gap-4 px-3 md:px-4 h-9 text-[12px] text-[var(--text-dim)]" aria-hidden="true">
             <span className="w-10 shrink-0" />
-            <span className="min-w-0 flex-1 grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.2fr)_auto] gap-x-4">
+            <span className="min-w-0 flex-1 grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1.2fr)_minmax(0,1.3fr)_88px_auto] gap-x-4">
               <span>Track</span>
-              <span className="hidden md:block">Brief</span>
-              <span className="hidden md:block">Sound</span>
+              <span className="hidden md:block">Genre · Mood</span>
+              <span className="hidden md:block">BPM · Key</span>
               <span className="justify-self-end flex items-center gap-1">
                 <span className="w-10 text-center" title="Catalog link">Link</span>
                 <span className="w-10 text-center" title="Stems">Stems</span>
@@ -159,25 +160,23 @@ export default function CatalogList({ items, showHouse }: { items: ReviewItem[];
                 <button
                   type="button"
                   onClick={() => openTrackPanel(i.id, i)}
-                  className="min-w-0 flex-1 grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.2fr)_auto] gap-x-4 items-center text-left"
+                  className="min-w-0 flex-1 grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1.2fr)_minmax(0,1.3fr)_88px_auto] gap-x-4 items-center text-left"
                 >
                   <span className="min-w-0">
                     <span className="block text-[14px] font-medium truncate">{i.trackTitle}</span>
                     <span className="block text-[12px] text-[var(--text-dim)] truncate">
-                      {i.composerName || i.composerEmail}
+                      {writerNames(i.splits, i.composerName || i.composerEmail)}
+                      {showHouse ? ` · ${catalogPartnerById(i.catalogId)?.name ?? 'Sonant'}` : null}
                       {facts && <span className="md:hidden"> · {facts}</span>}
                     </span>
                   </span>
-                  <span className="hidden md:flex items-center gap-1.5 min-w-0 text-[13px] text-[var(--text-secondary)]">
-                    <IconBriefs size={13} className="shrink-0 text-[var(--text-dim)]" />
-                    <span className="truncate">
-                      {i.projectName}
-                      {showHouse ? <span className="text-[var(--text-dim)]"> · {catalogPartnerById(i.catalogId)?.name ?? 'Sonant'}</span> : null}
-                    </span>
-                  </span>
                   <span className="hidden md:block min-w-0">
-                    <span className="block text-[13px] text-[var(--text-secondary)] truncate">{[...t.genres, ...t.moods].map(titleCase).join(', ') || 'No tags yet'}</span>
-                    {facts && <span className="block text-[12px] text-[var(--text-dim)] truncate tabular-nums">{facts}</span>}
+                    <span className="block text-[13px] text-[var(--text-secondary)] truncate">{t.genres.map(titleCase).join(', ') || <span className="text-[var(--text-dimmer)]">No genres yet</span>}</span>
+                    <span className="block text-[12px] text-[var(--text-dim)] truncate">{t.moods.map(titleCase).join(', ') || <span className="text-[var(--text-dimmer)]">No moods yet</span>}</span>
+                  </span>
+                  <span className="hidden md:block min-w-0 tabular-nums">
+                    <span className="block text-[13px] text-[var(--text-secondary)] truncate">{i.composerInfo?.bpm ? `${i.composerInfo.bpm} BPM` : <span className="text-[var(--text-dimmer)]">No BPM</span>}</span>
+                    <span className="block text-[12px] text-[var(--text-dim)] truncate">{i.composerInfo?.key || <span className="text-[var(--text-dimmer)]">No key</span>}</span>
                   </span>
                   <span className="justify-self-end flex items-center gap-1">
                     <Dot light={linkLight(i)} label={LINK_LABEL[linkLight(i)]} />

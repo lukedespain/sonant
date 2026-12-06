@@ -403,7 +403,7 @@ export default function DashboardView({
         </Link>
       )}
 
-      <SubmissionHistory items={submissions} tracks={tracks} view="music" />
+      <SubmissionHistory items={submissions} tracks={tracks} view="music" composerName={name} />
     </AppPage>
   );
 }

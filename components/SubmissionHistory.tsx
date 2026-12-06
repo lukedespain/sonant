@@ -13,7 +13,7 @@ import { GENRE_OPTIONS, MOOD_OPTIONS, norm, titleCase } from '@/lib/sound';
 import type { TrackInfo } from '@/lib/track-info';
 import BriefArt from '@/components/BriefArt';
 import type { SplitsSummary } from '@/lib/splits';
-import SplitsTable, { codesLine, splitsState } from '@/components/SplitsTable';
+import SplitsTable, { codesLine, splitsState, writerNames } from '@/components/SplitsTable';
 import {
   IconBriefs,
   IconCheck,
@@ -119,6 +119,8 @@ type Row = {
   needsStems: { endpoint: string } | null;
   /** The track's DNA, for the sound column and filters. */
   info: TrackInfo | null;
+  /** Writer splits, from whichever send was signed. */
+  splits: SplitsSummary | null;
   /** Where it lives: houses that hold it, every house it went to, and how many briefs of each kind. */
   lives: Lives;
 };
@@ -281,10 +283,13 @@ export default function SubmissionHistory({
   items,
   tracks = [],
   view = 'music',
+  composerName = '',
 }: {
   items: SubmissionItem[];
   tracks?: LibraryRow[];
   view?: 'music' | 'submissions';
+  /** The composer's own name, shown under each track with any co-writers. */
+  composerName?: string;
 }) {
   const [openTarget, setOpenTarget] = useState<OpenTarget | null>(null);
   const [stemsFor, setStemsFor] = useState<{ endpoint: string; title: string } | null>(null);
@@ -311,6 +316,7 @@ export default function SubmissionHistory({
         needsStems: t.info.stems === 'missing' ? { endpoint: t.info.endpoint } : null,
         info: t.info,
         lives: livesOf(items.filter((s) => t.submissionIds.includes(s.id)), t.lockedTo),
+        splits: items.find((s) => t.submissionIds.includes(s.id) && s.splits)?.splits ?? null,
       };
     });
     const sent: Row[] = items
@@ -331,6 +337,7 @@ export default function SubmissionHistory({
         needsStems: wantsStems(sub) && sub.info?.stems === 'missing' ? { endpoint: sub.info.endpoint } : null,
         info: sub.info ?? null,
         lives: livesOf([sub], sub.lockedTo),
+        splits: sub.splits ?? null,
       }));
     return [...library, ...sent].sort((a, b) => b.date.localeCompare(a.date));
   }, [items, tracks]);
@@ -408,7 +415,7 @@ export default function SubmissionHistory({
 
   return (
     <>
-      <MusicList rows={rows} counts={counts} onOpen={setOpenTarget} />
+      <MusicList rows={rows} counts={counts} onOpen={setOpenTarget} composerName={composerName} />
       {sheet}
     </>
   );
@@ -422,7 +429,7 @@ const BUCKET_LABEL: Record<Exclude<Filter, 'all'>, string> = {
 };
 
 /** Every track, the way a house sees its catalog: sound, where it went, and stems. */
-function MusicList({ rows, counts, onOpen }: { rows: Row[]; counts: Record<Filter, number>; onOpen: (t: OpenTarget) => void }) {
+function MusicList({ rows, counts, onOpen, composerName }: { rows: Row[]; counts: Record<Filter, number>; onOpen: (t: OpenTarget) => void; composerName: string }) {
   const [query, setQuery] = useState('');
   const [genres, setGenres] = useState<string[]>([]);
   const [moods, setMoods] = useState<string[]>([]);
@@ -465,7 +472,7 @@ function MusicList({ rows, counts, onOpen }: { rows: Row[]; counts: Record<Filte
     return bpmMatches(bpm, r.info?.bpm);
   });
 
-  const cols = 'md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)_minmax(0,1fr)_170px_40px]';
+  const cols = 'md:grid-cols-[minmax(0,1.2fr)_minmax(0,1.3fr)_88px_150px_40px]';
   return (
     <div>
       <label className="flex items-center gap-2.5 h-11 px-4 mb-3 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-input)] focus-within:border-[var(--signal-line)]">
@@ -507,17 +514,14 @@ function MusicList({ rows, counts, onOpen }: { rows: Row[]; counts: Record<Filte
             <span className="w-10 shrink-0" />
             <span className={`min-w-0 flex-1 grid ${cols} gap-x-4`}>
               <span>Track</span>
-              <span>Sound</span>
-              <span>Where it lives</span>
+              <span>Genre · Mood</span>
+              <span>BPM · Key</span>
               <span>Status</span>
               <span className="text-center">Stems</span>
             </span>
           </li>
           {shown.map((row) => {
-            const facts = [row.info?.bpm ? `${row.info.bpm} BPM` : null, row.info?.key || null].filter(Boolean).join(' · ');
-            const tags = [...(row.info?.genres ?? []), ...(row.info?.moods ?? [])];
             const sent = briefCount(row.lives);
-            const fits = row.fits > 0 ? `Fits ${row.fits} open ${row.fits === 1 ? 'request' : 'requests'}` : null;
             const stems: Light | null = !row.info ? null : row.info.stems === 'link' ? 'on' : row.info.stems === 'none' ? 'na' : 'off';
             return (
               <li key={row.key} id={row.open.sub && !row.open.track ? `submission-${row.open.sub}` : undefined} className="scroll-mt-28">
@@ -535,21 +539,15 @@ function MusicList({ rows, counts, onOpen }: { rows: Row[]; counts: Record<Filte
                   <span className={`min-w-0 flex-1 grid grid-cols-[minmax(0,1fr)_auto] ${cols} gap-x-4 items-center`}>
                     <span className="min-w-0">
                       <span className="block text-[15px] font-medium truncate">{row.title}</span>
-                      <span className="md:hidden block text-[12px] text-[var(--text-dim)] truncate">
-                        {[row.lives.houses.join(', '), sent || 'Not sent'].filter(Boolean).join(' · ')}
-                      </span>
+                      <span className="block text-[12px] text-[var(--text-dim)] truncate">{writerNames(row.splits, composerName) || ' '}</span>
                     </span>
                     <span className="hidden md:block min-w-0">
-                      <span className="block text-[13px] text-[var(--text-secondary)] truncate">{tags.map(titleCase).join(', ') || <span className="text-[var(--text-dimmer)]">No tags yet</span>}</span>
-                      {facts && <span className="block text-[12px] text-[var(--text-dim)] truncate tabular-nums">{facts}</span>}
+                      <span className="block text-[13px] text-[var(--text-secondary)] truncate">{(row.info?.genres ?? []).map(titleCase).join(', ') || <span className="text-[var(--text-dimmer)]">No genres yet</span>}</span>
+                      <span className="block text-[12px] text-[var(--text-dim)] truncate">{(row.info?.moods ?? []).map(titleCase).join(', ') || <span className="text-[var(--text-dimmer)]">No moods yet</span>}</span>
                     </span>
-                    <span className="hidden md:block min-w-0">
-                      <span className="block text-[13px] text-[var(--text-secondary)] truncate">
-                        {row.lives.houses.length ? row.lives.houses.join(', ') : <span className="text-[var(--text-dimmer)]">Not in a library</span>}
-                      </span>
-                      <span className="block text-[12px] text-[var(--text-dim)] truncate">
-                        {sent || (fits ? <span className="text-[var(--signal)]">{fits}</span> : 'Not sent')}
-                      </span>
+                    <span className="hidden md:block min-w-0 tabular-nums">
+                      <span className="block text-[13px] text-[var(--text-secondary)] truncate">{row.info?.bpm ? `${row.info.bpm} BPM` : <span className="text-[var(--text-dimmer)]">No BPM</span>}</span>
+                      <span className="block text-[12px] text-[var(--text-dim)] truncate">{row.info?.key || <span className="text-[var(--text-dimmer)]">No key</span>}</span>
                     </span>
                     <span className="justify-self-end md:justify-self-start min-w-0">
                       {sent ? (
@@ -1121,7 +1119,7 @@ function TrackSheet({
         <div className="flex items-center justify-between px-6 h-16 border-b border-[var(--border-base)] shrink-0">
           {status ? (
             <StatusPill tone={status.tone} pulse={status.pulse}>
-              {status.label}
+              {status.label === 'Exclusive' && (track?.lockedTo ?? sub?.lockedTo) ? `Exclusive to ${track?.lockedTo ?? sub?.lockedTo}` : status.label}
             </StatusPill>
           ) : (
             <span />
