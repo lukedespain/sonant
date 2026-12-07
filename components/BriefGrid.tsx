@@ -231,6 +231,7 @@ export default function BriefGrid({
   const [view, setView] = useState<'foryou' | 'all'>('all');
   // For you fills these from your sound. Each one is a chip you can remove.
   const [mine, setMine] = useState<{ genres: string[]; moods: string[] }>({ genres: [], moods: [] });
+  const [allMine, setAllMine] = useState(false);
   const [query, setQuery] = useState('');
   const [genres, setGenres] = useState<string[]>([]);
   const [moods, setMoods] = useState<string[]>([]);
@@ -271,6 +272,7 @@ export default function BriefGrid({
 
   function pick(id: 'foryou' | 'all') {
     setView(id);
+    setAllMine(false);
     setMine(id === 'foryou' && sound ? { genres: [...sound.genres], moods: [...sound.moods] } : { genres: [], moods: [] });
   }
   /** Removing the last of your sound drops you back to All. */
@@ -285,12 +287,27 @@ export default function BriefGrid({
         ...mine.moods.map((v) => ({ v, clear: () => dropMine('moods', v) })),
       ]
     : [];
+  const MINE_SHOWN = 5;
+  const hiddenMine = allMine ? 0 : Math.max(0, mineChips.length - MINE_SHOWN);
   const chips = [
     ...genres.map((v) => ({ v, clear: () => setGenres(genres.filter((x) => x !== v)) })),
     ...moods.map((v) => ({ v, clear: () => setMoods(moods.filter((x) => x !== v)) })),
     ...media.map((v) => ({ v, clear: () => setMedia(media.filter((x) => x !== v)) })),
     ...vocals.map((v) => ({ v, clear: () => setVocals(vocals.filter((x) => x !== v)) })),
   ];
+  function chip(c: { v: string; clear: () => void }, kind: string) {
+    return (
+      <button
+        key={`${kind}-${c.v}`}
+        type="button"
+        onClick={c.clear}
+        className="inline-flex items-center gap-1.5 h-7 pl-3 pr-2 rounded-full bg-[var(--bg-elevated)] text-[12px] text-[var(--text-primary)] hover:bg-[#1F1F1F]"
+        aria-label={`Remove ${c.v}`}
+      >
+        {c.v} <IconClose size={10} />
+      </button>
+    );
+  }
   function clearAll() {
     setQuery('');
     setGenres([]);
@@ -358,17 +375,17 @@ export default function BriefGrid({
                   to see the best fits first.
                 </span>
               )}
-              {[...mineChips, ...chips].map((c, i) => (
+              {mineChips.slice(0, mineChips.length - hiddenMine).map((c) => chip(c, 's'))}
+              {hiddenMine > 0 && (
                 <button
-                  key={`${i < mineChips.length ? 's' : 'f'}-${c.v}`}
                   type="button"
-                  onClick={c.clear}
-                  className="inline-flex items-center gap-1.5 h-7 pl-3 pr-2 rounded-full bg-[var(--bg-elevated)] text-[12px] text-[var(--text-primary)] hover:bg-[#1F1F1F]"
-                  aria-label={`Remove ${c.v}`}
+                  onClick={() => setAllMine(true)}
+                  className="h-7 px-3 rounded-full border border-[var(--border-subtle)] text-[12px] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 >
-                  {c.v} <IconClose size={10} />
+                  +{hiddenMine} more
                 </button>
-              ))}
+              )}
+              {chips.map((c) => chip(c, 'f'))}
               {mineChips.length + chips.length > 0 && (
                 <button type="button" onClick={clearAll} className="h-7 px-2 text-[12px] text-[var(--text-muted)] hover:text-[var(--text-primary)]">
                   Clear
