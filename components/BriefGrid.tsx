@@ -431,7 +431,7 @@ export default function BriefGrid({
             <section aria-label="Browse by genre" className="mb-4">
               <h2 className="text-[15px] font-semibold tracking-[-0.01em] mb-3">Browse by genre</h2>
               {/* Big type over the genre's own colours. Tapping one filters to it. */}
-              <ul className="-mx-5 px-5 md:mx-0 md:px-0 flex gap-3 overflow-x-auto snap-x snap-mandatory app-scroll pb-1">
+              <ul className="-mx-5 px-5 scroll-px-5 md:mx-0 md:px-0 md:scroll-px-0 flex gap-3 overflow-x-auto snap-x snap-mandatory app-scroll pb-1">
                 {genreOptions
                   .filter((o) => o.n > 0)
                   .slice(0, 10)
