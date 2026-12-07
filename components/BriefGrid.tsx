@@ -7,7 +7,7 @@ import HomeStarButton from '@/components/HomeStarButton';
 import FilterMenu from '@/components/FilterMenu';
 import BriefArt from '@/components/BriefArt';
 import { composerStatus } from '@/lib/submission-status';
-import { norm, soundMatches, titleCase } from '@/lib/sound';
+import { canonTags, norm, soundMatches, titleCase } from '@/lib/sound';
 import { IconArrowUpRight, IconClose, IconSearch } from '@/components/shell/icons';
 
 export type BriefCard = {
@@ -207,7 +207,7 @@ function tally(values: string[][]) {
 /* ---------------- Grid ---------------- */
 
 export default function BriefGrid({
-  briefs,
+  briefs: given,
   feature = false,
   filters = false,
   admin = false,
@@ -227,19 +227,27 @@ export default function BriefGrid({
   sound?: { genres: string[]; moods: string[] } | null;
   emptyText?: string;
 }) {
+  // Every tag in the shared words, so what a card shows is what the menus offer.
+  const briefs = useMemo(
+    () => given.map((b) => ({ ...b, genres: canonTags(b.genres), moods: canonTags(b.moods) })),
+    [given]
+  );
   const hasSound = !!sound && sound.genres.length + sound.moods.length > 0;
   const [view, setView] = useState<'foryou' | 'all'>('all');
-  // For you fills these from your sound. Each one is a chip you can remove.
-  const [mine, setMine] = useState<{ genres: string[]; moods: string[] }>({ genres: [], moods: [] });
-  const [allMine, setAllMine] = useState(false);
   const [query, setQuery] = useState('');
   const [genres, setGenres] = useState<string[]>([]);
   const [moods, setMoods] = useState<string[]>([]);
   const [media, setMedia] = useState<string[]>([]);
   const [vocals, setVocals] = useState<string[]>([]);
+  const [allChips, setAllChips] = useState(false);
 
-  const genreOptions = useMemo(() => tally(briefs.map((b) => b.genres)), [briefs]);
-  const moodOptions = useMemo(() => tally(briefs.map((b) => b.moods ?? [])), [briefs]);
+  /** Counts from the briefs, plus anything picked that no brief uses yet, so every pick shows in its menu. */
+  const withPicked = (options: { label: string; n: number }[], picked: string[]) => {
+    const have = new Set(options.map((o) => norm(o.label)));
+    return [...options, ...picked.filter((p) => !have.has(norm(p))).map((label) => ({ label, n: 0 }))];
+  };
+  const genreOptions = withPicked(useMemo(() => tally(briefs.map((b) => b.genres)), [briefs]), genres);
+  const moodOptions = withPicked(useMemo(() => tally(briefs.map((b) => b.moods ?? [])), [briefs]), moods);
   const mediaOptions = useMemo(() => tally(briefs.map((b) => (MODE_LABELS[b.mode] ? [MODE_LABELS[b.mode]] : []))), [briefs]);
   const vocalOptions = useMemo(() => tally(briefs.map((b) => (b.vocals ? [b.vocals] : []))), [briefs]);
 
@@ -247,71 +255,56 @@ export default function BriefGrid({
   const has = (list: string[] | undefined, tag: string) => (list ?? []).some((t) => norm(t) === norm(tag));
   const filtering = words.length > 0 || genres.length + moods.length + media.length + vocals.length > 0;
 
-  const matches = briefs.filter((b) => {
+  // Search, medium and vocals first. Genre and mood then match any one picked in each.
+  const base = briefs.filter((b) => {
     if (words.length) {
       const hay = norm([b.title, b.logline, ...b.genres, ...(b.moods ?? []), ...(b.references ?? [])].join(' '));
       if (!words.every((w) => hay.includes(w))) return false;
     }
-    if (!genres.every((g) => has(b.genres, g))) return false;
-    if (!moods.every((m) => has(b.moods, m))) return false;
     if (media.length && !media.some((m) => MODE_LABELS[b.mode] === m)) return false;
     if (vocals.length && !(b.vocals && (vocals.includes(b.vocals) || b.vocals === 'Either'))) return false;
     return true;
   });
+  const fitsTags = (b: BriefCard) =>
+    (genres.length === 0 || genres.some((g) => has(b.genres, g))) && (moods.length === 0 || moods.some((m) => has(b.moods, m)));
+  const matches = base.filter(fitsTags);
 
-  const forYou = view === 'foryou' && mine.genres.length + mine.moods.length > 0;
-  const scored = forYou ? matches.map((b) => ({ ...b, fit: soundMatches(mine, b) })) : matches;
+  const forYou = view === 'foryou' && genres.length + moods.length > 0;
+  const picked = { genres, moods };
+  const scored = genres.length + moods.length > 0 ? matches.map((b) => ({ ...b, fit: soundMatches(picked, b) })) : matches;
   const ordered = forYou
     ? [...scored].sort((a, b) => (b.fit?.length ?? 0) - (a.fit?.length ?? 0) || b.createdAt.localeCompare(a.createdAt))
-    : matches;
-  const fits = forYou ? ordered.filter((b) => (b.fit?.length ?? 0) > 0) : ordered;
-  const others = forYou ? ordered.filter((b) => (b.fit?.length ?? 0) === 0) : [];
+    : scored;
+  const fits = ordered;
+  const others = forYou ? base.filter((b) => !fitsTags(b)) : [];
   const [lead, ...rest] = fits;
   const showFeature = feature && !forYou && !filtering && lead?.featured;
   const grid = showFeature ? rest : fits;
 
+  /** For you picks your sound in the Genre and Mood menus. All clears them. */
   function pick(id: 'foryou' | 'all') {
     setView(id);
-    setAllMine(false);
-    setMine(id === 'foryou' && sound ? { genres: [...sound.genres], moods: [...sound.moods] } : { genres: [], moods: [] });
+    setAllChips(false);
+    setGenres(id === 'foryou' && sound ? [...sound.genres] : []);
+    setMoods(id === 'foryou' && sound ? [...sound.moods] : []);
   }
-  /** Removing the last of your sound drops you back to All. */
-  function dropMine(kind: 'genres' | 'moods', v: string) {
-    const next = { ...mine, [kind]: mine[kind].filter((x) => x !== v) };
-    setMine(next);
-    if (next.genres.length + next.moods.length === 0) setView('all');
+  /** Emptying both menus while on For you drops back to All. */
+  function setTags(kind: 'genres' | 'moods', next: string[]) {
+    (kind === 'genres' ? setGenres : setMoods)(next);
+    const other = kind === 'genres' ? moods : genres;
+    if (view === 'foryou' && next.length + other.length === 0) setView('all');
   }
-  const mineChips = forYou
-    ? [
-        ...mine.genres.map((v) => ({ v, clear: () => dropMine('genres', v) })),
-        ...mine.moods.map((v) => ({ v, clear: () => dropMine('moods', v) })),
-      ]
-    : [];
-  const MINE_SHOWN = 5;
-  const hiddenMine = allMine ? 0 : Math.max(0, mineChips.length - MINE_SHOWN);
+
   const chips = [
-    ...genres.map((v) => ({ v, clear: () => setGenres(genres.filter((x) => x !== v)) })),
-    ...moods.map((v) => ({ v, clear: () => setMoods(moods.filter((x) => x !== v)) })),
-    ...media.map((v) => ({ v, clear: () => setMedia(media.filter((x) => x !== v)) })),
-    ...vocals.map((v) => ({ v, clear: () => setVocals(vocals.filter((x) => x !== v)) })),
+    ...genres.map((v) => ({ v, k: 'g', clear: () => setTags('genres', genres.filter((x) => x !== v)) })),
+    ...moods.map((v) => ({ v, k: 'm', clear: () => setTags('moods', moods.filter((x) => x !== v)) })),
+    ...media.map((v) => ({ v, k: 'd', clear: () => setMedia(media.filter((x) => x !== v)) })),
+    ...vocals.map((v) => ({ v, k: 'v', clear: () => setVocals(vocals.filter((x) => x !== v)) })),
   ];
-  function chip(c: { v: string; clear: () => void }, kind: string) {
-    return (
-      <button
-        key={`${kind}-${c.v}`}
-        type="button"
-        onClick={c.clear}
-        className="inline-flex items-center gap-1.5 h-7 pl-3 pr-2 rounded-full bg-[var(--bg-elevated)] text-[12px] text-[var(--text-primary)] hover:bg-[#1F1F1F]"
-        aria-label={`Remove ${c.v}`}
-      >
-        {c.v} <IconClose size={10} />
-      </button>
-    );
-  }
+  const CHIPS_SHOWN = 5;
+  const hiddenChips = allChips ? 0 : Math.max(0, chips.length - CHIPS_SHOWN);
   function clearAll() {
     setQuery('');
-    setGenres([]);
-    setMoods([]);
     setMedia([]);
     setVocals([]);
     pick('all');
@@ -358,8 +351,8 @@ export default function BriefGrid({
             </label>
             {/* On a phone the search gets its own line and the filters share the next one evenly. */}
             <div className="w-full flex gap-2 sm:contents">
-              <FilterMenu label="Genre" options={genreOptions} value={genres} onChange={setGenres} searchable stretch />
-              <FilterMenu label="Mood" options={moodOptions} value={moods} onChange={setMoods} searchable stretch />
+              <FilterMenu label="Genre" options={genreOptions} value={genres} onChange={(v) => setTags('genres', v)} searchable stretch />
+              <FilterMenu label="Mood" options={moodOptions} value={moods} onChange={(v) => setTags('moods', v)} searchable stretch />
               {mediaOptions.length > 1 && <FilterMenu label="Medium" options={mediaOptions} value={media} onChange={setMedia} stretch alignEnd />}
               {vocalOptions.length > 1 && <FilterMenu label="Vocals" options={vocalOptions} value={vocals} onChange={setVocals} stretch alignEnd />}
             </div>
@@ -375,18 +368,27 @@ export default function BriefGrid({
                   to see the best fits first.
                 </span>
               )}
-              {mineChips.slice(0, mineChips.length - hiddenMine).map((c) => chip(c, 's'))}
-              {hiddenMine > 0 && (
+              {chips.slice(0, chips.length - hiddenChips).map((c) => (
+                <button
+                  key={`${c.k}-${c.v}`}
+                  type="button"
+                  onClick={c.clear}
+                  className="inline-flex items-center gap-1.5 h-7 pl-3 pr-2 rounded-full bg-[var(--bg-elevated)] text-[12px] text-[var(--text-primary)] hover:bg-[#1F1F1F]"
+                  aria-label={`Remove ${c.v}`}
+                >
+                  {c.v} <IconClose size={10} />
+                </button>
+              ))}
+              {hiddenChips > 0 && (
                 <button
                   type="button"
-                  onClick={() => setAllMine(true)}
+                  onClick={() => setAllChips(true)}
                   className="h-7 px-3 rounded-full border border-[var(--border-subtle)] text-[12px] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 >
-                  +{hiddenMine} more
+                  +{hiddenChips} more
                 </button>
               )}
-              {chips.map((c) => chip(c, 'f'))}
-              {mineChips.length + chips.length > 0 && (
+              {chips.length > 0 && (
                 <button type="button" onClick={clearAll} className="h-7 px-2 text-[12px] text-[var(--text-muted)] hover:text-[var(--text-primary)]">
                   Clear
                 </button>
@@ -404,7 +406,7 @@ export default function BriefGrid({
         </div>
       )}
 
-      {matches.length === 0 ? (
+      {matches.length + others.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-[var(--border-subtle)] px-6 py-14 text-center text-[14px] text-[var(--text-muted)]">
           {filtering ? (
             <>

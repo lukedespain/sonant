@@ -6,15 +6,40 @@
 export type Sound = { genres: string[]; moods: string[] };
 
 export const GENRE_OPTIONS = [
-  'Electronic', 'Hip-Hop', 'Pop', 'Rock', 'Indie', 'R&B', 'Soul', 'Funk', 'Jazz', 'Folk', 'Country',
-  'Orchestral', 'Cinematic', 'Ambient', 'Classical', 'Lo-Fi', 'Synth Pop', 'Trap', 'House', 'Afrobeat',
+  'Electronic', 'Hip-Hop', 'Pop', 'Rock', 'Indie', 'Alternative', 'R&B', 'Soul', 'Funk', 'Jazz', 'Blues',
+  'Folk', 'Country', 'Orchestral', 'Cinematic', 'Neo-Classical', 'Ambient', 'Classical', 'Lo-Fi',
+  'Synth Pop', 'Dream Pop', 'Punk', 'Trap', 'House', 'Dance', 'Drum & Bass', 'UK Garage', 'Afrobeat',
   'Latin', 'World', 'Experimental', 'Percussion',
 ];
 
 export const MOOD_OPTIONS = [
-  'Uplifting', 'Hopeful', 'Energetic', 'Confident', 'Playful', 'Cool', 'Moody', 'Dark', 'Tense', 'Epic',
-  'Emotional', 'Nostalgic', 'Dreamy', 'Romantic', 'Melancholic', 'Aggressive', 'Quirky', 'Calm',
+  'Uplifting', 'Hopeful', 'Inspiring', 'Euphoric', 'Upbeat', 'Energetic', 'Driving', 'Confident', 'Bold',
+  'Powerful', 'Epic', 'Dramatic', 'Playful', 'Quirky', 'Fun', 'Cool', 'Sleek', 'Futuristic', 'Moody',
+  'Dark', 'Gritty', 'Tense', 'Suspenseful', 'Haunting', 'Mysterious', 'Emotional', 'Intimate',
+  'Nostalgic', 'Melancholic', 'Bittersweet', 'Dreamy', 'Romantic', 'Aggressive', 'Rebellious', 'Calm',
+  'Atmospheric', 'Curious',
 ];
+
+/**
+ * Brief tags are written freely. These fold the common variants into the
+ * words above, so a tag on a card is always a tag you can filter by.
+ */
+const ALIASES: Record<string, string[]> = {
+  'folk / acoustic': ['Folk'], acoustic: ['Folk'],
+  'r&b / soul': ['R&B', 'Soul'], rnb: ['R&B'],
+  'hip hop': ['Hip-Hop'], hiphop: ['Hip-Hop'], 'boom-bap': ['Hip-Hop'], 'boom bap': ['Hip-Hop'], 'jazz rap': ['Hip-Hop', 'Jazz'],
+  'drum and bass': ['Drum & Bass'], dnb: ['Drum & Bass'], jungle: ['Drum & Bass'], breakbeat: ['Drum & Bass'],
+  'uk rave': ['Dance'], club: ['Dance'], bass: ['Electronic'],
+  lofi: ['Lo-Fi'], 'lo fi': ['Lo-Fi'], synthpop: ['Synth Pop'], 'synth-pop': ['Synth Pop'],
+  'hybrid orchestral': ['Orchestral'], 'fantasy score': ['Orchestral', 'Cinematic'], 'cinematic electronic': ['Cinematic', 'Electronic'],
+  'neoclassical': ['Neo-Classical'], 'neo classical': ['Neo-Classical'],
+  'alternative pop': ['Alternative', 'Pop'], 'alt pop': ['Alternative', 'Pop'], 'punk-pop': ['Punk', 'Pop'], 'pop punk': ['Punk', 'Pop'], 'pop-punk': ['Punk', 'Pop'],
+  'atmospheric pop': ['Pop'],
+  'high-energy': ['Energetic'], 'high energy': ['Energetic'], adrenaline: ['Energetic'], dynamic: ['Energetic'], intense: ['Tense'],
+  kinetic: ['Driving'], pulsing: ['Driving'], calming: ['Calm'], serene: ['Calm'], eerie: ['Haunting'], ominous: ['Dark'],
+  empowering: ['Confident'], triumphant: ['Epic'], ethereal: ['Dreamy'], stylish: ['Sleek'], clean: ['Sleek'], edgy: ['Gritty'], raw: ['Gritty'],
+  defiant: ['Rebellious'], underground: ['Gritty'], visceral: ['Aggressive'],
+};
 
 export const norm = (t: string) => t.trim().toLowerCase();
 export const titleCase = (t: string) =>
@@ -26,7 +51,7 @@ function clean(list: unknown): string[] {
   const out: string[] = [];
   for (const v of list) {
     if (typeof v !== 'string') continue;
-    const t = titleCase(v).slice(0, 40);
+    const t = (CANON.get(norm(v)) ?? titleCase(v)).slice(0, 40);
     if (!t || seen.has(norm(t))) continue;
     seen.add(norm(t));
     out.push(t);
@@ -44,12 +69,32 @@ export function normalizeSound(input: unknown): Sound {
   return { genres: clean(raw.genres), moods: clean(raw.moods) };
 }
 
+/**
+ * One tag list in the shared words: aliases folded, case evened out, repeats
+ * dropped. Tags we have no word for pass through title-cased.
+ */
+export function canonTags(list: string[] | null | undefined): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const raw of list ?? []) {
+    const k = norm(raw);
+    if (!k) continue;
+    for (const t of ALIASES[k] ?? [CANON.get(k) ?? titleCase(raw)]) {
+      if (seen.has(norm(t))) continue;
+      seen.add(norm(t));
+      out.push(t);
+    }
+  }
+  return out;
+}
+const CANON = new Map([...GENRE_OPTIONS, ...MOOD_OPTIONS].map((t) => [norm(t), t]));
+
 /** Tags on a brief that match the composer's sound, case-insensitively. */
 export function soundMatches(sound: Sound, brief: { genres: string[]; moods?: string[] }) {
   const mine = new Set([...sound.genres, ...sound.moods].map(norm));
   const seen = new Set<string>();
   const out: string[] = [];
-  for (const t of [...brief.genres, ...(brief.moods ?? [])]) {
+  for (const t of [...canonTags(brief.genres), ...canonTags(brief.moods)]) {
     const k = norm(t);
     if (mine.has(k) && !seen.has(k)) {
       seen.add(k);
