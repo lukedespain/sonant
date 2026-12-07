@@ -7,7 +7,7 @@ import HomeStarButton from '@/components/HomeStarButton';
 import FilterMenu from '@/components/FilterMenu';
 import BriefArt from '@/components/BriefArt';
 import { composerStatus } from '@/lib/submission-status';
-import { norm, titleCase } from '@/lib/sound';
+import { norm, soundMatches, titleCase } from '@/lib/sound';
 import { IconArrowUpRight, IconClose, IconSearch } from '@/components/shell/icons';
 
 export type BriefCard = {
@@ -228,7 +228,9 @@ export default function BriefGrid({
   emptyText?: string;
 }) {
   const hasSound = !!sound && sound.genres.length + sound.moods.length > 0;
-  const [view, setView] = useState<'foryou' | 'all'>(hasSound ? 'foryou' : 'all');
+  const [view, setView] = useState<'foryou' | 'all'>('all');
+  // For you fills these from your sound. Each one is a chip you can remove.
+  const [mine, setMine] = useState<{ genres: string[]; moods: string[] }>({ genres: [], moods: [] });
   const [query, setQuery] = useState('');
   const [genres, setGenres] = useState<string[]>([]);
   const [moods, setMoods] = useState<string[]>([]);
@@ -256,9 +258,10 @@ export default function BriefGrid({
     return true;
   });
 
-  const forYou = view === 'foryou' && hasSound;
+  const forYou = view === 'foryou' && mine.genres.length + mine.moods.length > 0;
+  const scored = forYou ? matches.map((b) => ({ ...b, fit: soundMatches(mine, b) })) : matches;
   const ordered = forYou
-    ? [...matches].sort((a, b) => (b.fit?.length ?? 0) - (a.fit?.length ?? 0) || b.createdAt.localeCompare(a.createdAt))
+    ? [...scored].sort((a, b) => (b.fit?.length ?? 0) - (a.fit?.length ?? 0) || b.createdAt.localeCompare(a.createdAt))
     : matches;
   const fits = forYou ? ordered.filter((b) => (b.fit?.length ?? 0) > 0) : ordered;
   const others = forYou ? ordered.filter((b) => (b.fit?.length ?? 0) === 0) : [];
@@ -266,6 +269,22 @@ export default function BriefGrid({
   const showFeature = feature && !forYou && !filtering && lead?.featured;
   const grid = showFeature ? rest : fits;
 
+  function pick(id: 'foryou' | 'all') {
+    setView(id);
+    setMine(id === 'foryou' && sound ? { genres: [...sound.genres], moods: [...sound.moods] } : { genres: [], moods: [] });
+  }
+  /** Removing the last of your sound drops you back to All. */
+  function dropMine(kind: 'genres' | 'moods', v: string) {
+    const next = { ...mine, [kind]: mine[kind].filter((x) => x !== v) };
+    setMine(next);
+    if (next.genres.length + next.moods.length === 0) setView('all');
+  }
+  const mineChips = forYou
+    ? [
+        ...mine.genres.map((v) => ({ v, clear: () => dropMine('genres', v) })),
+        ...mine.moods.map((v) => ({ v, clear: () => dropMine('moods', v) })),
+      ]
+    : [];
   const chips = [
     ...genres.map((v) => ({ v, clear: () => setGenres(genres.filter((x) => x !== v)) })),
     ...moods.map((v) => ({ v, clear: () => setMoods(moods.filter((x) => x !== v)) })),
@@ -278,6 +297,7 @@ export default function BriefGrid({
     setMoods([]);
     setMedia([]);
     setVocals([]);
+    pick('all');
   }
 
   return (
@@ -298,7 +318,7 @@ export default function BriefGrid({
                     type="button"
                     role="tab"
                     aria-selected={view === id}
-                    onClick={() => setView(id)}
+                    onClick={() => pick(id)}
                     className={`h-8 px-3.5 rounded-full text-[13px] transition-colors ${
                       view === id ? 'bg-[var(--accent)] text-[#0A0A0A] font-medium' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                     }`}
@@ -328,46 +348,39 @@ export default function BriefGrid({
             </div>
           </div>
 
-          {(sound || chips.length > 0) && (
-            <div className="flex flex-wrap items-center gap-2 text-[13px] text-[var(--text-muted)] min-h-7">
-              {sound &&
-                (hasSound ? (
-                  <>
-                    <span>Your sound:</span>
-                    {[...sound.genres, ...sound.moods].slice(0, 6).map((t) => (
-                      <span key={t} className="inline-flex items-center h-6 px-2.5 rounded-full bg-[var(--accent-soft)] text-[12px] text-[var(--text-secondary)]">
-                        {t}
-                      </span>
-                    ))}
-                    <Link href="/dashboard?tab=profile#sound" className="text-[var(--text-muted)] hover:text-[var(--text-primary)] underline underline-offset-4">
-                      Edit
-                    </Link>
-                  </>
-                ) : (
-                  <span>
-                    <Link href="/dashboard?tab=profile#sound" className="text-[var(--text-primary)] underline underline-offset-4 hover:text-[var(--signal)]">
-                      Pick your sound
-                    </Link>{' '}
-                    to see the best fits first.
-                  </span>
-                ))}
-              {chips.length > 0 && (
-                <span className="ml-auto flex flex-wrap items-center gap-1.5">
-                  {chips.map((c) => (
-                    <button
-                      key={c.v}
-                      type="button"
-                      onClick={c.clear}
-                      className="inline-flex items-center gap-1.5 h-7 pl-3 pr-2 rounded-full bg-[var(--bg-elevated)] text-[12px] text-[var(--text-primary)] hover:bg-[#1F1F1F]"
-                      aria-label={`Remove ${c.v}`}
-                    >
-                      {c.v} <IconClose size={10} />
-                    </button>
-                  ))}
-                  <button type="button" onClick={clearAll} className="h-7 px-2 text-[12px] text-[var(--text-muted)] hover:text-[var(--text-primary)]">
-                    Clear
-                  </button>
+          {(view === 'foryou' || chips.length > 0) && (
+            <div className="flex flex-wrap items-center gap-1.5 text-[13px] text-[var(--text-muted)] min-h-7">
+              {view === 'foryou' && !hasSound && (
+                <span className="mr-auto">
+                  <Link href="/dashboard?tab=profile#sound" className="text-[var(--text-primary)] underline underline-offset-4 hover:text-[var(--signal)]">
+                    Pick your sound
+                  </Link>{' '}
+                  to see the best fits first.
                 </span>
+              )}
+              {[...mineChips, ...chips].map((c, i) => (
+                <button
+                  key={`${i < mineChips.length ? 's' : 'f'}-${c.v}`}
+                  type="button"
+                  onClick={c.clear}
+                  className="inline-flex items-center gap-1.5 h-7 pl-3 pr-2 rounded-full bg-[var(--bg-elevated)] text-[12px] text-[var(--text-primary)] hover:bg-[#1F1F1F]"
+                  aria-label={`Remove ${c.v}`}
+                >
+                  {c.v} <IconClose size={10} />
+                </button>
+              ))}
+              {mineChips.length + chips.length > 0 && (
+                <button type="button" onClick={clearAll} className="h-7 px-2 text-[12px] text-[var(--text-muted)] hover:text-[var(--text-primary)]">
+                  Clear
+                </button>
+              )}
+              {forYou && (
+                <Link
+                  href="/dashboard?tab=profile#sound"
+                  className="ml-auto h-7 inline-flex items-center px-1 text-[12px] text-[var(--text-muted)] hover:text-[var(--text-primary)] underline underline-offset-4"
+                >
+                  Edit your sound
+                </Link>
               )}
             </div>
           )}
