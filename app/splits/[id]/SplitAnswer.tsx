@@ -89,7 +89,7 @@ export default function SplitAnswer({
         </label>
       )}
 
-      {error && <p className="mt-4 text-[13px] text-[var(--signal)]">{error}</p>}
+      {error && <p className="mt-4 text-[13px] text-[var(--danger)]">{error}</p>}
 
       <div className="mt-6 flex flex-wrap items-center gap-3">
         {flagging ? (

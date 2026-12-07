@@ -223,7 +223,7 @@ export default async function HousePage({ params }: Props) {
                       {[p.client, p.demoFee ? `Demo fee ${p.demoFee}` : null, p.deadline ? `Due ${p.deadline}` : null].filter(Boolean).join(' · ')}
                     </span>
                   </span>
-                  {p.closed ? <StatusPill tone="muted">Closed</StatusPill> : <StatusPill tone="signal">Open</StatusPill>}
+                  {p.closed ? <StatusPill tone="muted">Closed</StatusPill> : <StatusPill tone="live">Open</StatusPill>}
                 </Link>
               </li>
             ))}

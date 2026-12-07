@@ -56,7 +56,7 @@ export default function ScoutSendButton({
       <button type="button" onClick={send} disabled={busy || !briefId} className={btn('primary', 'sm')}>
         {busy ? 'Sending…' : 'Send to the house'}
       </button>
-      {error && <span className="text-[12px] text-[var(--signal)]">{error}</span>}
+      {error && <span className="text-[12px] text-[var(--danger)]">{error}</span>}
     </div>
   );
 }

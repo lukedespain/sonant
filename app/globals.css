@@ -5,7 +5,8 @@
    Black and white, matched to wearethoughtcollective.com.
    Dark is the default; [data-theme="light"] (next-themes) flips it.
    The accent is the ink colour: white on dark, black on light.
-   Orange is kept as --signal for rare small markers only.
+   No brand colour: emphasis is white. The art carries the colour, and a few
+   status colours each have one job (see StatusPill in components/ui.tsx).
    ============================================================ */
 
 :root {
@@ -35,21 +36,21 @@
   --accent-soft:   rgba(255, 255, 255, 0.06);
   --accent-line:   rgba(255, 255, 255, 0.32);
 
-  /* Orange: the one colour. Primary actions, live states, things that need you. */
-  --signal:        #F4632A;
-  --signal-hover:  #FF7740;
-  --signal-soft:   rgba(244, 99, 42, 0.12);
-  --signal-line:   rgba(244, 99, 42, 0.38);
+  /* Emphasis: picked, focused, fits you, unread. White, like the ink. */
+  --signal:        #FFFFFF;
+  --signal-hover:  #E2E2E2;
+  --signal-soft:   rgba(255, 255, 255, 0.1);
+  --signal-line:   rgba(255, 255, 255, 0.42);
 
   /* Status colours, separate from the accent */
   --positive:      #5BCF94;
   --positive-soft: rgba(91, 207, 148, 0.12);
-  --warning:       #EDB54C;
-  --warning-soft:  rgba(237, 181, 76, 0.12);
-  --info:          #8FA8F0;
-  --info-soft:     rgba(143, 168, 240, 0.12);
-  --danger:        #FF7B5C;
-  --danger-soft:   rgba(255, 123, 92, 0.12);
+  --warning:       #F0C065;
+  --warning-soft:  rgba(240, 192, 101, 0.12);
+  --info:          #9DB4F2;
+  --info-soft:     rgba(157, 180, 242, 0.12);
+  --danger:        #F2777A;
+  --danger-soft:   rgba(242, 119, 122, 0.12);
 
   /* Text */
   --text-primary:   #FFFFFF;
@@ -101,9 +102,12 @@
   --accent-hover:  #333333;
   --accent-soft:   rgba(0, 0, 0, 0.05);
   --accent-line:   rgba(0, 0, 0, 0.28);
-  --signal:        #D9501F;
+  --signal:        #0A0A0A;
+  --signal-hover:  #333333;
+  --signal-soft:   rgba(0, 0, 0, 0.06);
+  --signal-line:   rgba(0, 0, 0, 0.3);
   --positive:      #4E7A44;
-  --danger:        #C2410C;
+  --danger:        #B42318;
 
   --text-primary:   #0A0A0A;
   --text-secondary: #262626;
@@ -318,7 +322,7 @@ body {
    APP SHELL
    ============================================================ */
 
-::selection { background: var(--signal); color: #0A0A0A; }
+::selection { background: var(--signal); color: var(--bg-base, #0A0A0A); }
 
 :focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
 

@@ -133,7 +133,7 @@ export default function UseTrackModal({
               <p className="text-[13px] text-[var(--text-muted)] leading-relaxed">
                 {picked.signedTo ? `The demo keeps ${picked.title}’s sound, stems, and the codes and writers from ${picked.signedTo}.` : `The demo keeps ${picked.title}’s sound and stems.`}
               </p>
-              {error && <p className="text-[13px] text-[var(--signal)]">{error}</p>}
+              {error && <p className="text-[13px] text-[var(--danger)]">{error}</p>}
             </div>
           ) : tracks.length === 0 ? (
             <p className="px-6 py-8 text-[14px] text-[var(--text-muted)] leading-relaxed">

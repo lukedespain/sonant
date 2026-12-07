@@ -92,7 +92,7 @@ export default function HouseRequestBox({
           Sign up to request a house
         </Link>
       )}
-      {error && <p className="mt-2 text-[13px] text-[var(--signal)]">{error}</p>}
+      {error && <p className="mt-2 text-[13px] text-[var(--danger)]">{error}</p>}
 
       {done && (
         <div className="mt-5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4">

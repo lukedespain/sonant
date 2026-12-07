@@ -293,7 +293,7 @@ function libraryStatus(t: LibraryRow): Status {
     return t.latest.status === 'accepted' || t.latest.status === 'not_accepted' ? s : { label: 'In a custom brief', tone: 'info' };
   }
   if (t.latest) return composerStatus({ status: t.latest.status, briefType: 'catalog' });
-  if (t.fits > 0) return { label: `Fits ${t.fits} ${t.fits === 1 ? 'request' : 'requests'}`, tone: 'signal' };
+  if (t.fits > 0) return { label: `Fits ${t.fits} ${t.fits === 1 ? 'request' : 'requests'}`, tone: 'live' };
   return { label: 'Not sent yet', tone: 'muted' };
 }
 
@@ -868,7 +868,7 @@ export function StemsStrip({ info, onSaved }: { info: TrackInfo; onSaved?: () =>
           </div>
         </div>
       )}
-      {error && <p className="mt-2 text-[13px] text-[var(--signal)]">{error}</p>}
+      {error && <p className="mt-2 text-[13px] text-[var(--danger)]">{error}</p>}
     </div>
   );
 }
@@ -987,7 +987,7 @@ export function AboutTrack({ info, onSaved }: { info: TrackInfo; onSaved?: () =>
             <span className="block text-[12px] text-[var(--text-dim)] mb-1.5">Notes</span>
             <textarea value={notes} onChange={(e) => setNotes(e.target.value.slice(0, 600))} rows={3} placeholder="What it would suit, anything a house should know." className={textareaClass} />
           </label>
-          {error && <p className="text-[13px] text-[var(--signal)]">{error}</p>}
+          {error && <p className="text-[13px] text-[var(--danger)]">{error}</p>}
           <div className="flex gap-2">
             <button type="button" disabled={busy || !title.trim()} onClick={() => void save()} className={btn('primary', 'sm')}>
               {busy ? 'Saving…' : 'Save'}

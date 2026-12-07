@@ -65,7 +65,7 @@ export default function FilterMenu({
         }`}
       >
         {label}
-        {value.length > 0 && <span className="text-[var(--signal)] font-medium">{value.length}</span>}
+        {value.length > 0 && <span className="min-w-[18px] h-[18px] px-1.5 rounded-full bg-[var(--signal)] text-[#0A0A0A] text-[11px] font-semibold inline-flex items-center justify-center tabular-nums">{value.length}</span>}
         <svg width="10" height="10" viewBox="0 0 12 12" fill="none" aria-hidden="true" className={`transition-transform ${open ? 'rotate-180' : ''}`}>
           <path d="M2.5 4.5 6 8l3.5-3.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
         </svg>

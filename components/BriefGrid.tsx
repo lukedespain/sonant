@@ -51,7 +51,7 @@ function postedLabel(iso: string) {
 
 /* ---------------- Cards ---------------- */
 
-/** Only your own status earns a pill. Matching tags already show in orange. */
+/** Only your own status earns a pill. Matching tags already stand out in white. */
 function CardPill({ brief }: { brief: BriefCard }) {
   if (brief.submission) {
     const s = composerStatus(brief.submission);

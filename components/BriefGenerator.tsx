@@ -311,7 +311,7 @@ export default function BriefGenerator({
             </Link>
           )}
         </div>
-        {error && <p className="text-[14px] text-[var(--signal)]">{error}</p>}
+        {error && <p className="text-[14px] text-[var(--danger)]">{error}</p>}
       </div>
 
       {loading && (
@@ -340,7 +340,7 @@ export default function BriefGenerator({
                   Saved to your practice briefs.
                 </>
               ) : saved.state === 'error' ? (
-                <span className="text-[var(--signal)]">Could not save this one. It is still here to read.</span>
+                <span className="text-[var(--danger)]">Could not save this one. It is still here to read.</span>
               ) : (
                 <span className="text-[var(--text-muted)]">Saving…</span>
               )}

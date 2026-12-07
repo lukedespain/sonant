@@ -293,7 +293,7 @@ export default async function ProjectPage({
           <div className="min-w-0">
             <div className="flex items-center gap-2 mb-2">
               <span className="text-[13px] text-[var(--text-muted)]">{[projectHouse.name, 'Custom brief', project.client].filter(Boolean).join(' · ')}</span>
-              {project.closed ? <StatusPill tone="muted">Closed</StatusPill> : <StatusPill tone="signal">Open</StatusPill>}
+              {project.closed ? <StatusPill tone="muted">Closed</StatusPill> : <StatusPill tone="live">Open</StatusPill>}
             </div>
             <h1 className="text-[28px] md:text-[36px] font-semibold tracking-[-0.03em] leading-[1.08] text-balance">{project.title}</h1>
             <p className="mt-2 text-[14px] text-[var(--text-muted)]">

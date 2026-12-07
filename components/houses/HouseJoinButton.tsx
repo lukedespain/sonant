@@ -64,7 +64,7 @@ export default function HouseJoinButton({
       >
         {current ? <IconCheck size={13} /> : <IconPlus size={13} />} {label}
       </button>
-      {error && <span className="text-[12px] text-[var(--signal)]">{error}</span>}
+      {error && <span className="text-[12px] text-[var(--danger)]">{error}</span>}
     </span>
   );
 }

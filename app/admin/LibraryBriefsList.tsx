@@ -47,7 +47,7 @@ function State({ brief, counts }: { brief: BriefCard; counts: Counts }) {
         {counts.total} {counts.total === 1 ? 'track' : 'tracks'}
         {counts.toReview > 0 && <span className="text-[var(--signal)]"> · {counts.toReview} to review</span>}
       </span>
-      {brief.closed ? <StatusPill tone="muted">Closed</StatusPill> : <StatusPill tone="signal">Open</StatusPill>}
+      {brief.closed ? <StatusPill tone="muted">Closed</StatusPill> : <StatusPill tone="live">Open</StatusPill>}
     </>
   );
 }

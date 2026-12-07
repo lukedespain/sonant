@@ -84,7 +84,7 @@ export default function AddStemsDialog({
           <input type="checkbox" checked={none} onChange={(e) => setNone(e.target.checked)} className="mt-1 accent-[var(--signal)]" />
           <span>This track has no stems, like a solo piano piece. The full mix is all there is.</span>
         </label>
-        {error && <p className="text-[13px] text-[var(--signal)]">{error}</p>}
+        {error && <p className="text-[13px] text-[var(--danger)]">{error}</p>}
       </div>
     </Modal>
   );

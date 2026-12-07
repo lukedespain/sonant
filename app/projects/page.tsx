@@ -64,7 +64,7 @@ function ProjectState({ project, activity, admin }: { project: ProjectSummary; a
       ) : activity.latest ? (
         <StatusPill tone={activity.latest.tone}>{activity.latest.label}</StatusPill>
       ) : (
-        <StatusPill tone="signal">Open</StatusPill>
+        <StatusPill tone="live">Open</StatusPill>
       )}
     </>
   );

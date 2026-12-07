@@ -119,7 +119,7 @@ export default function SendExistingTrack({
                   </label>
                 ))}
               </div>
-              {error && <p className="text-[13px] text-[var(--signal)]">{error}</p>}
+              {error && <p className="text-[13px] text-[var(--danger)]">{error}</p>}
             </div>
           ) : (
             <ul className="py-2">

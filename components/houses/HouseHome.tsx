@@ -133,7 +133,7 @@ export default async function HouseHome({ house }: { house: House }) {
                       {[p.client, `${p.invites.length} invited`, p.deadline ? `Due ${p.deadline}` : null].filter(Boolean).join(' · ')}
                     </span>
                   </span>
-                  {p.invites.length === 0 ? <StatusPill tone="warning">Invite composers</StatusPill> : <StatusPill tone="signal">Open</StatusPill>}
+                  {p.invites.length === 0 ? <StatusPill tone="warning">Invite composers</StatusPill> : <StatusPill tone="live">Open</StatusPill>}
                 </Link>
               </li>
             ))}

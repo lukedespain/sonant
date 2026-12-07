@@ -21,15 +21,15 @@ export function composerStatus(
     if (sub.status === 'accepted') return { label: 'Picked by the client', tone: 'positive' };
     if (sub.status === 'not_accepted') return { label: 'Not picked', tone: 'muted' };
     if (sub.status === 'sent_to_catalog') return { label: 'Sent to the client', tone: 'info' };
-    return { label: 'With our team', tone: 'warning' };
+    return { label: 'With our team', tone: 'neutral' };
   }
   if (sub.status === 'accepted') {
-    if (sub.needsSignature) return { label: 'Sign to finish', tone: 'signal', pulse: true };
+    if (sub.needsSignature) return { label: 'Sign to finish', tone: 'warning', pulse: true };
     return sub.lockedTo ? { label: 'Exclusive', tone: 'positive' } : { label: 'Accepted', tone: 'positive' };
   }
   if (sub.status === 'not_accepted') return { label: 'Not selected', tone: 'muted' };
   if (sub.status === 'withdrawn') return { label: 'Withdrawn', tone: 'muted' };
   if (sub.status === 'sent_to_catalog') return { label: 'Shortlisted', tone: 'info' };
   if (sub.status === 'feedback_ready') return { label: 'Feedback ready', tone: 'info' };
-  return { label: 'In review', tone: 'warning' };
+  return { label: 'In review', tone: 'neutral' };
 }

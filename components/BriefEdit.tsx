@@ -321,7 +321,7 @@ export function BriefEditProvider({ briefId, initial, children }: { briefId: str
             </button>
           </div>
         </div>
-        {error && <p className="mt-2 text-[13px] text-[var(--signal)]">{error}</p>}
+        {error && <p className="mt-2 text-[13px] text-[var(--danger)]">{error}</p>}
       </div>
       {children}
     </EditCtx.Provider>

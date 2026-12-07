@@ -493,7 +493,7 @@ export default function UploadTrackButton({
               </>
             )}
 
-            {error && <p className="text-[13px] text-[var(--signal)]">{error}</p>}
+            {error && <p className="text-[13px] text-[var(--danger)]">{error}</p>}
           </div>
         </Modal>
       )}

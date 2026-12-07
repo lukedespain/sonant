@@ -124,7 +124,7 @@ function TrackRow({
                 <StatusPill tone="warning">Needs tags</StatusPill>
               </button>
             )}
-            {track.kind === 'catalog' && !track.signedOn && <StatusPill tone="signal">Awaiting signature</StatusPill>}
+            {track.kind === 'catalog' && !track.signedOn && <StatusPill tone="warning">Awaiting signature</StatusPill>}
             {track.tagged && (
               <button
                 type="button"
@@ -389,7 +389,7 @@ export default function RosterView({ composers: initial }: { composers: RosterCo
               {todoTags} {todoTags === 1 ? 'track needs' : 'tracks need'} tags
             </StatusPill>
           )}
-          {todoSign > 0 && <StatusPill tone="signal">{todoSign} awaiting signature</StatusPill>}
+          {todoSign > 0 && <StatusPill tone="warning">{todoSign} awaiting signature</StatusPill>}
         </p>
       )}
 

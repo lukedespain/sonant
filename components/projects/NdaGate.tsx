@@ -100,7 +100,7 @@ export default function NdaGate({
           </span>
         </label>
 
-        {error && <p className="mt-3 text-[13px] text-[var(--signal)]">{error}</p>}
+        {error && <p className="mt-3 text-[13px] text-[var(--danger)]">{error}</p>}
 
         <button type="button" onClick={() => void sign()} disabled={!ready || busy} className={btn('accent', 'md', 'mt-6 w-full sm:w-auto')}>
           {busy ? 'Signing…' : 'Sign and open the project'}

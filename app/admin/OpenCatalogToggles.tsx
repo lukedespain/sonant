@@ -45,12 +45,12 @@ export default function OpenCatalogToggles({ catalogs }: { catalogs: OpenCatalog
               onClick={() => void toggle(c)}
               className={`relative w-10 h-6 rounded-full transition-colors disabled:opacity-50 ${c.open ? 'bg-[var(--signal)]' : 'bg-[var(--border-card)]'}`}
             >
-              <span className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-all ${c.open ? 'left-5' : 'left-1'}`} />
+              <span className={`absolute top-1 w-4 h-4 rounded-full transition-all ${c.open ? 'left-5 bg-[#0A0A0A]' : 'left-1 bg-white'}`} />
             </button>
           </div>
         ))}
       </div>
-      {error && <p className="mt-2 text-[13px] text-[var(--signal)]">{error}</p>}
+      {error && <p className="mt-2 text-[13px] text-[var(--danger)]">{error}</p>}
     </div>
   );
 }

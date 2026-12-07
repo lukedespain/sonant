@@ -59,7 +59,7 @@ export default function ProjectNdaSetting({
             'No NDA. The brief opens as soon as a composer is invited.'
           )}
         </p>
-        {error && <p className="mt-1 text-[13px] text-[var(--signal)]">{error}</p>}
+        {error && <p className="mt-1 text-[13px] text-[var(--danger)]">{error}</p>}
       </div>
       <div className="flex items-center gap-2 shrink-0">
         {own ? (

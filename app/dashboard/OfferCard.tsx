@@ -246,7 +246,7 @@ export default function OfferCard({
         className="scroll-mt-24 rounded-2xl border border-[var(--signal-line)] bg-[radial-gradient(120%_200%_at_0%_0%,var(--signal-soft),transparent_55%),var(--bg-card)] p-5 md:p-6 flex flex-col sm:flex-row sm:items-center gap-4"
       >
         <div className="min-w-0 flex-1">
-          <StatusPill tone="signal" pulse>
+          <StatusPill tone="warning" pulse>
             Accepted · sign to finish
           </StatusPill>
           <p className="mt-3 text-[18px] font-semibold tracking-[-0.02em]">
@@ -277,7 +277,7 @@ export default function OfferCard({
       className="scroll-mt-24 rounded-2xl border border-[var(--signal-line)] bg-[var(--bg-card)] overflow-hidden shadow-[0_0_0_4px_var(--signal-soft)]"
     >
       <div className="p-6 md:p-8 border-b border-[var(--border-base)] bg-[radial-gradient(120%_140%_at_0%_0%,var(--signal-soft),transparent_60%)]">
-        <StatusPill tone="signal" pulse>Accepted · sign to finish</StatusPill>
+        <StatusPill tone="warning" pulse>Accepted · sign to finish</StatusPill>
         <h2 className="mt-4 text-[24px] md:text-[28px] font-semibold tracking-[-0.025em] leading-tight">
           {offer.catalogName} wants {trackLabel}.
         </h2>

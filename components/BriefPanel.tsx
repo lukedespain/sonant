@@ -143,7 +143,7 @@ export default function BriefPanel(props: BriefPanelProps) {
           {closed ? (
             <StatusPill tone="muted">Closed</StatusPill>
           ) : (
-            <StatusPill tone="signal">Open</StatusPill>
+            <StatusPill tone="live">Open</StatusPill>
           )}
         </div>
 

@@ -67,7 +67,7 @@ export default function HouseInquiryForm({ house, refCode }: { house: string; re
       </label>
       {/* Left empty by people. Bots fill it in. */}
       <input name="company" tabIndex={-1} autoComplete="off" aria-hidden className="hidden" />
-      {error && <p className="text-[13px] text-[var(--signal)]">{error}</p>}
+      {error && <p className="text-[13px] text-[var(--danger)]">{error}</p>}
       <div>
         <button type="submit" disabled={pending} className={btn('primary', 'md')}>
           {pending ? 'Sending…' : 'Get in touch'}

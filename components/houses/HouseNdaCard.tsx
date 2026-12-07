@@ -138,7 +138,7 @@ export default function HouseNdaCard({
         {option('off', 'No NDA', 'Custom briefs open as soon as a composer is invited.')}
       </div>
 
-      {error && <p className="mt-4 text-[13px] text-[var(--signal)]">{error}</p>}
+      {error && <p className="mt-4 text-[13px] text-[var(--danger)]">{error}</p>}
       <div className="mt-5 flex items-center gap-3">
         <button type="button" onClick={() => void save()} disabled={!ready || busy} className={btn('primary', 'md')}>
           {busy ? 'Saving…' : 'Save'}

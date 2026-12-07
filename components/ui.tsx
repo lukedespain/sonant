@@ -36,12 +36,14 @@ export const textareaClass =
   'w-full px-3.5 py-3 rounded-xl bg-[var(--bg-input)] border border-[var(--border-card)] text-[14px] leading-relaxed text-[var(--text-primary)] placeholder:text-[var(--text-dimmer)] transition-colors hover:border-[var(--border-subtle)] focus:border-[var(--signal-line)] focus:outline-none focus:ring-4 focus:ring-[var(--signal-soft)]';
 export const fieldLabel = 'block text-[13px] text-[var(--text-muted)] mb-1.5';
 
-export type Tone = 'neutral' | 'signal' | 'positive' | 'warning' | 'info' | 'muted';
+/** Brand kit: live (open, taking music), warning (needs you), neutral (waiting), info (moving forward), positive (won), muted (done). */
+export type Tone = 'neutral' | 'live' | 'signal' | 'positive' | 'warning' | 'info' | 'muted';
 
 const TONES: Record<Tone, string> = {
   neutral: 'bg-[var(--accent-soft)] text-[var(--text-secondary)] [--dot:var(--text-muted)]',
   muted: 'bg-transparent border border-[var(--border-card)] text-[var(--text-muted)] [--dot:var(--text-dimmer)]',
-  signal: 'bg-[var(--signal-soft)] text-[var(--signal)] [--dot:var(--signal)]',
+  live: 'bg-[var(--accent-soft)] text-[var(--text-primary)] [--dot:var(--positive)]',
+  signal: 'bg-[var(--accent-soft)] text-[var(--text-primary)] [--dot:var(--positive)]',
   positive: 'bg-[var(--positive-soft)] text-[var(--positive)] [--dot:var(--positive)]',
   warning: 'bg-[var(--warning-soft)] text-[var(--warning)] [--dot:var(--warning)]',
   info: 'bg-[var(--info-soft)] text-[var(--info)] [--dot:var(--info)]',

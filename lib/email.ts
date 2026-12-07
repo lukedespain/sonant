@@ -97,8 +97,8 @@ export async function sendDecisionEmail(params: {
         <div style="font-family: sans-serif; color: #1A1815; line-height: 1.6;">
           <h2 style="font-weight: 500;">${heading}</h2>
           <p>${intro}</p>
-          ${notes ? `<div style="border-left: 2px solid #E85D2F; padding-left: 16px; margin: 24px 0; color: #1A1815;">${escapeHtml(notes).replace(/\n/g, '<br>')}</div>` : ''}
-          ${decision === 'accepted' ? `<p><a href="${siteUrl()}/dashboard" style="color: #E85D2F;">Open your dashboard</a></p>` : ''}
+          ${notes ? `<div style="border-left: 2px solid #0A0A0A; padding-left: 16px; margin: 24px 0; color: #1A1815;">${escapeHtml(notes).replace(/\n/g, '<br>')}</div>` : ''}
+          ${decision === 'accepted' ? `<p><a href="${siteUrl()}/dashboard" style="color: #0A0A0A;">Open your dashboard</a></p>` : ''}
           <p style="color: var(--text-muted); font-size: 13px; margin-top: 32px;">
             Sonant
           </p>
@@ -174,7 +174,7 @@ export async function sendHandoffEmail(params: {
         <table style="border-collapse: collapse; margin: 16px 0;">
           ${rows.map(([k, v]) => `<tr><td style="padding: 4px 16px 4px 0; color: #6B6560;">${e(k)}</td><td style="padding: 4px 0;">${e(v)}</td></tr>`).join('')}
         </table>
-        ${params.stemsUrl ? `<p><a href="${e(params.stemsUrl)}" style="color: #E85D2F;">Open the stems</a></p>` : ''}
+        ${params.stemsUrl ? `<p><a href="${e(params.stemsUrl)}" style="color: #0A0A0A;">Open the stems</a></p>` : ''}
       </div>
     `,
   });
@@ -240,7 +240,7 @@ export async function sendSplitAnswerEmail(params: {
           <p style="margin: 0 0 16px;">${e(params.cowriterName)} ${
             params.confirmed ? 'confirmed their share' : 'says their share'
           } on <strong>${e(params.trackTitle)}</strong>${params.confirmed ? '.' : ' is not right. Sort it out together, then reply to this email with the right split and we will fix it.'}</p>
-          ${params.note ? `<div style="border-left: 2px solid #F4632A; padding-left: 16px; margin: 20px 0;">${e(params.note).replace(/\n/g, '<br>')}</div>` : ''}
+          ${params.note ? `<div style="border-left: 2px solid #0A0A0A; padding-left: 16px; margin: 20px 0;">${e(params.note).replace(/\n/g, '<br>')}</div>` : ''}
           <p style="margin: 24px 0;"><a href="${e(params.url)}" style="display: inline-block; background: #0A0A0A; color: #FFFFFF; text-decoration: none; padding: 12px 20px; border-radius: 999px; font-weight: 500;">Open My music</a></p>
         </div>
       `,
@@ -308,7 +308,7 @@ export function briefShareEmail(params: BriefShareParams): { subject: string; ht
               <td align="center" style="padding:40px 16px;">
                 <table role="presentation" width="520" cellpadding="0" cellspacing="0" style="width:520px;max-width:520px;">
                   <tr>
-                    <td style="padding:0 8px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:0.28em;text-transform:uppercase;color:#E85D2F;">
+                    <td style="padding:0 8px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:0.28em;text-transform:uppercase;color:#A8A4B0;">
                       ${kicker}
                     </td>
                   </tr>
@@ -327,11 +327,11 @@ export function briefShareEmail(params: BriefShareParams): { subject: string; ht
                       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#141312;border:1px solid #2A2826;border-radius:2px;">
                         <tr>
                           <td style="padding:24px;">
-                            <div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:0.22em;text-transform:uppercase;color:#E85D2F;margin-bottom:10px;">${cardLabel}</div>
+                            <div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:0.22em;text-transform:uppercase;color:#A8A4B0;margin-bottom:10px;">${cardLabel}</div>
                             <div style="font-family:Georgia,'Times New Roman',serif;font-size:22px;line-height:1.3;color:#F5F1E8;margin-bottom:${summary || genres ? '10px' : '18px'};">${briefName}</div>
                             ${summary ? `<div style="font-family:'DM Sans',Helvetica,Arial,sans-serif;font-size:15px;line-height:1.6;color:#C4BFB5;margin-bottom:${genres ? '8px' : '18px'};">${summary}</div>` : ''}
                             ${genres ? `<div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.08em;color:#8A8680;margin-bottom:18px;">${genres}</div>` : ''}
-                            <a href="${briefUrl}" style="display:inline-block;background:#E85D2F;color:#0A0908;text-decoration:none;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.16em;text-transform:uppercase;padding:12px 18px;border-radius:2px;font-weight:500;">
+                            <a href="${briefUrl}" style="display:inline-block;background:#FFFFFF;color:#0A0908;text-decoration:none;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.16em;text-transform:uppercase;padding:12px 18px;border-radius:2px;font-weight:500;">
                               ${button}
                             </a>
                           </td>
@@ -346,7 +346,7 @@ export function briefShareEmail(params: BriefShareParams): { subject: string; ht
                   </tr>
                   <tr>
                     <td style="padding:0 8px 36px;">
-                      <a href="${signupUrl}" style="display:inline-block;border:1px solid #E85D2F;color:#E85D2F;text-decoration:none;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.16em;text-transform:uppercase;padding:12px 18px;border-radius:2px;margin-right:12px;">
+                      <a href="${signupUrl}" style="display:inline-block;border:1px solid #FFFFFF;color:#FFFFFF;text-decoration:none;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.16em;text-transform:uppercase;padding:12px 18px;border-radius:2px;margin-right:12px;">
                         Create a free account
                       </a>
                       <a href="${loginUrl}" style="display:inline-block;color:#8A8680;text-decoration:none;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.16em;text-transform:uppercase;padding:12px 0;">
@@ -493,7 +493,7 @@ function briefAnnouncementHtml(params: {
           <td align="center" style="padding:40px 16px;">
             <table role="presentation" width="520" cellpadding="0" cellspacing="0" style="width:520px;max-width:520px;">
               <tr>
-                <td style="padding:0 8px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:0.28em;text-transform:uppercase;color:#E85D2F;">
+                <td style="padding:0 8px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:0.28em;text-transform:uppercase;color:#A8A4B0;">
                   ${params.kicker}
                 </td>
               </tr>
@@ -512,9 +512,9 @@ function briefAnnouncementHtml(params: {
                   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#141312;border:1px solid #2A2826;border-radius:2px;">
                     <tr>
                       <td style="padding:24px;">
-                        <div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:0.22em;text-transform:uppercase;color:#E85D2F;margin-bottom:10px;">The brief</div>
+                        <div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:0.22em;text-transform:uppercase;color:#A8A4B0;margin-bottom:10px;">The brief</div>
                         <div style="font-family:Georgia,'Times New Roman',serif;font-size:22px;line-height:1.3;color:#F5F1E8;margin-bottom:18px;">${params.briefName}</div>
-                        <a href="${params.briefUrl}" style="display:inline-block;background:#E85D2F;color:#0A0908;text-decoration:none;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.16em;text-transform:uppercase;padding:12px 18px;border-radius:2px;font-weight:500;">
+                        <a href="${params.briefUrl}" style="display:inline-block;background:#FFFFFF;color:#0A0908;text-decoration:none;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.16em;text-transform:uppercase;padding:12px 18px;border-radius:2px;font-weight:500;">
                           ${params.button}
                         </a>
                       </td>
@@ -544,7 +544,7 @@ function digestTextHtml(text: string) {
 function linkifySonant(html: string) {
   return html.replace(
     /sonant\.ac/gi,
-    '<a href="https://sonant.ac" style="color:#E85D2F;text-decoration:none;">sonant.ac</a>',
+    '<a href="https://sonant.ac" style="color:#FFFFFF;text-decoration:underline;">sonant.ac</a>',
   );
 }
 
@@ -566,7 +566,7 @@ function houseCatalogDigestHtml(params: {
     : '';
   const closing = params.closing?.trim()
     ? `<tr><td style="padding:4px 8px 28px;">
-        <div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:0.22em;text-transform:uppercase;color:#E85D2F;margin-bottom:12px;">Thanks for listening</div>
+        <div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:0.22em;text-transform:uppercase;color:#A8A4B0;margin-bottom:12px;">Thanks for listening</div>
         <div style="font-family:'DM Sans',Helvetica,Arial,sans-serif;font-size:15px;line-height:1.7;color:#C4BFB5;">${linkifySonant(digestTextHtml(params.closing))}</div>
       </td></tr>`
     : '';
@@ -575,7 +575,7 @@ function houseCatalogDigestHtml(params: {
       ? `
         <tr>
           <td style="padding:0 8px 20px;">
-            <div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:0.22em;text-transform:uppercase;color:#E85D2F;margin-bottom:12px;">This week's picks</div>
+            <div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:0.22em;text-transform:uppercase;color:#A8A4B0;margin-bottom:12px;">This week's picks</div>
             <ul style="margin:0;padding:0 0 0 18px;font-family:'DM Sans',Helvetica,Arial,sans-serif;font-size:15px;line-height:1.65;color:#C4BFB5;">
               ${params.tracks.map((t) => `<li style="margin-bottom:12px;">${digestTextHtml(t)}</li>`).join('')}
             </ul>
@@ -590,7 +590,7 @@ function houseCatalogDigestHtml(params: {
           <td align="center" style="padding:40px 16px;">
             <table role="presentation" width="520" cellpadding="0" cellspacing="0" style="width:520px;max-width:520px;">
               <tr>
-                <td style="padding:0 8px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:0.28em;text-transform:uppercase;color:#E85D2F;">
+                <td style="padding:0 8px 24px;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:0.28em;text-transform:uppercase;color:#A8A4B0;">
                   ◆ Sonant · Catalog picks
                 </td>
               </tr>
@@ -607,9 +607,9 @@ function houseCatalogDigestHtml(params: {
                   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#141312;border:1px solid #2A2826;border-radius:2px;">
                     <tr>
                       <td style="padding:24px;">
-                        <div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:0.22em;text-transform:uppercase;color:#E85D2F;margin-bottom:10px;">Listen on Disco</div>
+                        <div style="font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:0.22em;text-transform:uppercase;color:#A8A4B0;margin-bottom:10px;">Listen on Disco</div>
                         <div style="font-family:Georgia,'Times New Roman',serif;font-size:20px;line-height:1.35;color:#F5F1E8;margin-bottom:18px;">Open the playlist</div>
-                        <a href="${playlistUrl}" style="display:inline-block;background:#E85D2F;color:#0A0908;text-decoration:none;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.16em;text-transform:uppercase;padding:12px 18px;border-radius:2px;font-weight:500;">
+                        <a href="${playlistUrl}" style="display:inline-block;background:#FFFFFF;color:#0A0908;text-decoration:none;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:0.16em;text-transform:uppercase;padding:12px 18px;border-radius:2px;font-weight:500;">
                           Open on Disco →
                         </a>
                       </td>
@@ -684,7 +684,7 @@ export async function sendReferralCreditEmail(params: {
         <div style="font-family: sans-serif; color: #1A1815; line-height: 1.6;">
           <h2 style="font-weight: 500;">A composer joined from your invite</h2>
           <p>${name} created a Sonant account from your brief share. You earned one submission credit.</p>
-          <p><a href="${profileUrl}" style="color: #E85D2F;">See it in your account →</a></p>
+          <p><a href="${profileUrl}" style="color: #0A0A0A;">See it in your account →</a></p>
           <p style="color: #8A8680; font-size: 13px; margin-top: 32px;">Sonant</p>
         </div>
       `,
@@ -705,7 +705,7 @@ function projectEmailHtml(params: { heading: string; body: string; quote?: strin
       <p style="margin: 0 0 16px;">${params.body}</p>
       ${
         params.quote
-          ? `<div style="border-left: 2px solid #F4632A; padding-left: 16px; margin: 20px 0; color: #1F1F1F;">${escapeHtml(params.quote).replace(/\n/g, '<br>')}</div>`
+          ? `<div style="border-left: 2px solid #0A0A0A; padding-left: 16px; margin: 20px 0; color: #1F1F1F;">${escapeHtml(params.quote).replace(/\n/g, '<br>')}</div>`
           : ''
       }
       <p style="margin: 24px 0;"><a href="${params.url}" style="display: inline-block; background: #0A0A0A; color: #FFFFFF; text-decoration: none; padding: 12px 20px; border-radius: 999px; font-weight: 500;">${params.button}</a></p>
@@ -835,7 +835,7 @@ export async function sendHouseInquiryEmail(params: {
           <table style="border-collapse: collapse; font-size: 14px;">
             ${rows.map(([k, v]) => `<tr><td style="padding: 4px 16px 4px 0; color: #6E6E6E;">${e(k)}</td><td style="padding: 4px 0;">${e(v)}</td></tr>`).join('')}
           </table>
-          ${params.note?.trim() ? `<div style="border-left: 2px solid #E85D2F; padding-left: 16px; margin: 20px 0;">${e(params.note.trim()).replace(/\n/g, '<br>')}</div>` : ''}
+          ${params.note?.trim() ? `<div style="border-left: 2px solid #0A0A0A; padding-left: 16px; margin: 20px 0;">${e(params.note.trim()).replace(/\n/g, '<br>')}</div>` : ''}
           <p style="color: #6E6E6E; font-size: 13px;">Reply to this email to answer them.</p>
         </div>
       `,

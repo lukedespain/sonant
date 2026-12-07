@@ -209,7 +209,7 @@ export default function TrackOptions({
           </span>
         </label>
       )}
-      {error && <p className="px-5 py-3 text-[13px] text-[var(--signal)]">{error}</p>}
+      {error && <p className="px-5 py-3 text-[13px] text-[var(--danger)]">{error}</p>}
     </div>
   );
 }
