@@ -6,6 +6,7 @@ import { StatusPill } from '@/components/ui';
 import HomeStarButton from '@/components/HomeStarButton';
 import FilterMenu from '@/components/FilterMenu';
 import BriefArt from '@/components/BriefArt';
+import TrackArt from '@/components/TrackArt';
 import { composerStatus } from '@/lib/submission-status';
 import { canonTags, norm, soundMatches, titleCase } from '@/lib/sound';
 import { IconArrowUpRight, IconClose, IconSearch } from '@/components/shell/icons';
@@ -425,6 +426,36 @@ export default function BriefGrid({
             <p className="text-[13px] text-[var(--text-muted)]">
               {fits.length} {fits.length === 1 ? 'brief fits' : 'briefs fit'} your sound
             </p>
+          )}
+          {filters && !filtering && view === 'all' && genreOptions.length > 3 && (
+            <section aria-label="Browse by genre" className="mb-4">
+              <h2 className="text-[15px] font-semibold tracking-[-0.01em] mb-3">Browse by genre</h2>
+              {/* Big type over the genre's own colours. Tapping one filters to it. */}
+              <ul className="-mx-5 px-5 md:mx-0 md:px-0 flex gap-3 overflow-x-auto snap-x snap-mandatory app-scroll pb-1">
+                {genreOptions
+                  .filter((o) => o.n > 0)
+                  .slice(0, 10)
+                  .map((o) => (
+                    <li key={o.label} className="snap-start shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => setTags('genres', [o.label])}
+                        className="group relative block w-[140px] sm:w-[168px] aspect-square rounded-2xl overflow-hidden border border-[var(--border-card)] text-left"
+                      >
+                        <span className="absolute inset-0 transition-transform duration-500 group-hover:scale-[1.06]">
+                          <TrackArt genres={[o.label]} seed={o.label} size="md" variant="washes" />
+                        </span>
+                        <span className="absolute inset-x-0 top-0 p-3.5 text-[20px] sm:text-[22px] font-semibold leading-[1.05] tracking-[-0.02em] text-white drop-shadow-[0_1px_8px_rgba(0,0,0,0.35)]">
+                          {o.label}
+                        </span>
+                        <span className="absolute bottom-3 left-3.5 text-[12px] text-white/80">
+                          {o.n} {o.n === 1 ? 'brief' : 'briefs'}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+              </ul>
+            </section>
           )}
           {showFeature && <FeatureCard brief={lead} admin={admin} />}
           {grid.length > 0 && (

@@ -374,3 +374,7 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .flow-ring[data-flow-on="true"]::after { animation: none; background: rgba(244, 99, 42, 0.5); }
 }
+
+/* The phone tab bar: 60px of bar, its 10px gap and the home indicator. Pages and the player sit above it. */
+.has-tabbar { --tabbar-h: calc(76px + env(safe-area-inset-bottom)); }
+@media (min-width: 1024px) { .has-tabbar { --tabbar-h: 0px; } }

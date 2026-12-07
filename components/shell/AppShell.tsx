@@ -468,6 +468,66 @@ function SidebarContent({ data, onNavigate }: { data: ShellData; onNavigate?: ()
   );
 }
 
+/** The four places you go most, for the bar along the bottom of a phone. */
+function tabItems(data: ShellData): NavItem[] {
+  if (data.isAdmin || data.staffHouse) {
+    const groups = data.isAdmin ? adminGroups(data) : staffGroups(data);
+    return groups.flatMap((g) => g.items).filter((i) => i.label !== 'New brief' && i.label !== 'Custom briefs').slice(0, 4);
+  }
+  const [practice, library] = briefItems(data);
+  const [submissions, music] = youItems(data);
+  return [
+    { ...practice, label: 'Practice' },
+    { ...library, label: 'Briefs' },
+    music,
+    submissions,
+  ];
+}
+
+/** A floating bar of four tabs on a phone, the way music apps do it. Hidden from the desktop up. */
+function TabBar({ data }: { data: ShellData }) {
+  const pathname = usePathname() ?? '';
+  const tab = useSearchParams().get('tab');
+  const section = useNavSection();
+  useEffect(() => {
+    document.documentElement.classList.add('has-tabbar');
+    return () => document.documentElement.classList.remove('has-tabbar');
+  }, []);
+  return (
+    <nav
+      aria-label="Tabs"
+      className="no-print lg:hidden fixed inset-x-0 z-40 flex justify-center px-4 pointer-events-none"
+      style={{ bottom: 'calc(10px + env(safe-area-inset-bottom))' }}
+    >
+      <ul className="pointer-events-auto flex w-full max-w-[420px] p-1.5 rounded-full border border-[var(--border-card)] bg-[var(--bg-card)]/80 backdrop-blur-xl shadow-[0_10px_40px_rgba(0,0,0,0.55)]">
+        {tabItems(data).map((item) => {
+          const active = section ? item.flow === section : item.match(pathname, tab);
+          const Icon = item.icon;
+          return (
+            <li key={item.href} className="flex-1 min-w-0">
+              <Link
+                href={item.href}
+                aria-current={active ? 'page' : undefined}
+                className={`relative h-12 rounded-full flex flex-col items-center justify-center gap-0.5 transition-colors ${
+                  active ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)]' : 'text-[var(--text-dim)] active:text-[var(--text-primary)]'
+                }`}
+              >
+                <Icon size={18} />
+                <span className="text-[10.5px] leading-none truncate max-w-full px-1">{item.label}</span>
+                {!!item.badge && item.badge > 0 && (
+                  <span className="absolute top-1.5 left-1/2 ml-2 min-w-4 h-4 px-1 rounded-full bg-[var(--signal)] text-[#0A0A0A] text-[10px] font-semibold flex items-center justify-center tabular-nums">
+                    {item.badge}
+                  </span>
+                )}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+}
+
 export default function AppShell({ data, children }: { data: ShellData; children: ReactNode }) {
   const pathname = usePathname();
   const [drawerPath, setDrawerPath] = useState<string | null>(null);
@@ -521,8 +581,15 @@ export default function AppShell({ data, children }: { data: ShellData; children
           </div>
         )}
         <main className="flex-1 min-w-0">{children}</main>
+        {data.signedIn && <div className="lg:hidden shrink-0 h-[var(--tabbar-h,0px)]" aria-hidden="true" />}
         {(data.isAdmin || !!data.staffHouse) && <HouseTrackHost />}
       </div>
+
+      {data.signedIn && (
+        <Suspense fallback={null}>
+          <TabBar data={data} />
+        </Suspense>
+      )}
 
       {drawerOpen && (
         <div className="lg:hidden fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label="Menu">

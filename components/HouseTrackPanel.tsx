@@ -146,7 +146,7 @@ export function HouseTrackPanel({ item, onClose, onChanged }: { item: ReviewItem
   }
 
   return createPortal(
-    <div className="fixed inset-x-0 top-0 bottom-[var(--player-h,0px)] z-[60]" role="dialog" aria-modal="true" aria-label={item.trackTitle}>
+    <div className="fixed inset-x-0 top-0 bottom-[calc(var(--player-h,0px)+var(--tabbar-h,0px))] z-[60]" role="dialog" aria-modal="true" aria-label={item.trackTitle}>
       <button type="button" aria-label="Close" onClick={onClose} className="absolute inset-0 bg-black/70 animate-fade" />
       <div className="absolute inset-y-0 right-0 w-full sm:w-[480px] bg-[var(--bg-sidebar)] border-l border-[var(--border-card)] flex flex-col animate-sheet">
         <div className="flex items-center justify-between px-6 h-16 border-b border-[var(--border-base)] shrink-0">
@@ -360,7 +360,7 @@ export default function HouseTrackHost() {
   if (!open) return null;
   if (!open.item) {
     return createPortal(
-      <div className="fixed inset-x-0 top-0 bottom-[var(--player-h,0px)] z-[60]" role="dialog" aria-modal="true" aria-label="Track">
+      <div className="fixed inset-x-0 top-0 bottom-[calc(var(--player-h,0px)+var(--tabbar-h,0px))] z-[60]" role="dialog" aria-modal="true" aria-label="Track">
         <button type="button" aria-label="Close" onClick={close} className="absolute inset-0 bg-black/70 animate-fade" />
         <div className="absolute inset-y-0 right-0 w-full sm:w-[480px] bg-[var(--bg-sidebar)] border-l border-[var(--border-card)] flex items-center justify-center text-[14px] text-[var(--text-muted)] animate-sheet">
           {failed ? 'Could not load this track.' : 'Loading…'}

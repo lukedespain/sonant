@@ -14,7 +14,7 @@ type Domain = 'brand' | 'film' | 'games';
 
 const GENRES = [
   'Cinematic', 'Electronic', 'Hip-Hop', 'Rock', 'Pop', 'Orchestral',
-  'Ambient', 'Folk / Acoustic', 'Indie', 'R&B / Soul', 'Alternative',
+  'Ambient', 'Folk', 'Indie', 'R&B', 'Alternative',
   'Country', 'Jazz', 'Neo-Classical',
 ];
 
@@ -33,6 +33,34 @@ const CATEGORY_MOODS: Record<string, string[]> = {
 const DEFAULT_MOODS = ['Triumphant', 'Melancholic', 'Tense', 'Playful', 'Epic', 'Intimate', 'Hopeful', 'Mysterious', 'Uplifting', 'Driving', 'Emotional', 'Atmospheric'];
 const FILM_MOODS = ['Melancholic', 'Tense', 'Haunting', 'Hopeful', 'Intimate', 'Eerie', 'Bittersweet', 'Suspenseful', 'Epic', 'Dramatic', 'Serene', 'Nostalgic'];
 const GAMES_MOODS = ['Intense', 'Atmospheric', 'Mysterious', 'Adventurous', 'Triumphant', 'Ominous', 'Focused', 'Playful', 'Epic', 'Tense', 'Serene', 'Heroic'];
+
+/** One tap fills every step, like the example prompts on a music app's create screen. */
+const IDEAS: { label: string; domain: Domain; category: string; moods: string[]; genres: string[]; vocals?: boolean }[] = [
+  { label: 'Car launch, sleek and driving', domain: 'brand', category: 'Automotive', moods: ['Sleek', 'Driving'], genres: ['Electronic', 'Cinematic'] },
+  { label: 'Horror trailer', domain: 'film', category: 'Horror', moods: ['Haunting', 'Tense'], genres: ['Cinematic', 'Ambient'] },
+  { label: 'Boss fight', domain: 'games', category: 'Boss Battle', moods: ['Epic', 'Intense'], genres: ['Orchestral', 'Rock'] },
+  { label: 'Feel-good drinks ad', domain: 'brand', category: 'Beverage', moods: ['Playful', 'Upbeat'], genres: ['Pop', 'Indie'], vocals: true },
+  { label: 'Indie film heartbreak', domain: 'film', category: 'Romance / Indie', moods: ['Bittersweet', 'Intimate'], genres: ['Folk', 'Indie'] },
+  { label: 'Tech keynote opener', domain: 'brand', category: 'Technology', moods: ['Futuristic', 'Inspiring'], genres: ['Electronic', 'Ambient'] },
+  { label: 'Thriller chase', domain: 'film', category: 'Thriller / Suspense', moods: ['Suspenseful', 'Tense'], genres: ['Electronic', 'Orchestral'] },
+  { label: 'Cozy puzzle game', domain: 'games', category: 'Puzzle / Casual', moods: ['Playful', 'Serene'], genres: ['Ambient', 'Electronic'] },
+  { label: 'Sports hype spot', domain: 'brand', category: 'Sports', moods: ['Energetic', 'Gritty'], genres: ['Hip-Hop', 'Rock'], vocals: true },
+  { label: 'Open world sunrise', domain: 'games', category: 'Exploration / Open World', moods: ['Adventurous', 'Atmospheric'], genres: ['Orchestral', 'Ambient'] },
+];
+
+/** A step in the summary bar: the pick, or a dashed slot that jumps to where you make it. */
+function Slot({ value, empty, target }: { value: string | null; empty: string; target: string }) {
+  if (value) return <span className="text-[var(--text-primary)]">{value}</span>;
+  return (
+    <button
+      type="button"
+      onClick={() => document.getElementById(target)?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
+      className="inline-flex items-center h-7 px-2.5 rounded-full border border-dashed border-[var(--border-subtle)] text-[12.5px] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:border-[var(--border-hover)]"
+    >
+      {empty}
+    </button>
+  );
+}
 
 const CATEGORY_NAMES: Record<Domain, string[]> = {
   brand: Object.values(BRAND_CATEGORIES).map((c) => c.name),
@@ -63,9 +91,9 @@ function Pick({ active, onClick, children }: { active: boolean; onClick: () => v
   );
 }
 
-function Group({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+function Group({ id, label, hint, children }: { id?: string; label: string; hint?: string; children: ReactNode }) {
   return (
-    <fieldset>
+    <fieldset id={id} className="scroll-mt-24">
       <legend className="text-[14px] font-medium mb-3">
         {label} {hint && <span className="text-[var(--text-dim)] font-normal">· {hint}</span>}
       </legend>
@@ -118,6 +146,14 @@ export default function BriefGenerator({
     const allowed = domain === 'brand' ? CATEGORY_MOODS[c] ?? DEFAULT_MOODS : moodOptions;
     setMoods((m) => m.filter((x) => allowed.includes(x)));
     setCategory(c);
+  }
+
+  function applyIdea(idea: (typeof IDEAS)[number]) {
+    setDomain(idea.domain);
+    setCategory(idea.category);
+    setMoods(idea.moods);
+    setGenres(idea.genres);
+    setWithVocals(!!idea.vocals);
   }
 
   async function generate() {
@@ -177,6 +213,19 @@ export default function BriefGenerator({
       )}
 
       <div className="grid gap-9 max-w-3xl">
+        <Group label="Start from an idea" hint="or build your own below">
+          <div className="flex flex-wrap gap-2">
+            {IDEAS.map((idea) => {
+              const on = domain === idea.domain && category === idea.category && idea.moods.every((m) => moods.includes(m)) && idea.genres.every((g) => genres.includes(g));
+              return (
+                <Pick key={idea.label} active={on} onClick={() => applyIdea(idea)}>
+                  {idea.label}
+                </Pick>
+              );
+            })}
+          </div>
+        </Group>
+
         <Group label="Type">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             {DOMAINS.map((d) => (
@@ -198,7 +247,7 @@ export default function BriefGenerator({
           </div>
         </Group>
 
-        <Group label={domain === 'film' ? 'Scene' : domain === 'games' ? 'Game moment' : 'Category'}>
+        <Group id="gen-category" label={domain === 'film' ? 'Scene' : domain === 'games' ? 'Game moment' : 'Category'}>
           <div className="flex flex-wrap gap-2">
             {CATEGORY_NAMES[domain].map((c) => (
               <Pick key={c} active={category === c} onClick={() => chooseCategory(c)}>
@@ -208,7 +257,7 @@ export default function BriefGenerator({
           </div>
         </Group>
 
-        <Group label="Mood" hint="up to 3">
+        <Group id="gen-mood" label="Mood" hint="up to 3">
           <div className="flex flex-wrap gap-2">
             {moodOptions.map((m) => (
               <Pick key={m} active={moods.includes(m)} onClick={() => setMoods((x) => upTo3(x, m))}>
@@ -218,7 +267,7 @@ export default function BriefGenerator({
           </div>
         </Group>
 
-        <Group label="Genre" hint="up to 3">
+        <Group id="gen-genre" label="Genre" hint="up to 3">
           <div className="flex flex-wrap gap-2">
             {GENRES.map((g) => (
               <Pick key={g} active={genres.includes(g)} onClick={() => setGenres((x) => upTo3(x, g))}>
@@ -239,18 +288,27 @@ export default function BriefGenerator({
           </div>
         </Group>
 
-        <div className="flex flex-wrap items-center gap-3">
+        {/* Pinned to the bottom while you pick, so Generate is always in reach. */}
+        <div className="sticky z-20 bottom-[calc(var(--tabbar-h,0px)+var(--player-h,0px)+12px)] flex flex-col sm:flex-row sm:items-center gap-3 rounded-[22px] border border-[var(--border-card)] bg-[var(--bg-card)]/90 backdrop-blur-xl p-3 pl-4 shadow-[0_10px_40px_rgba(0,0,0,0.5)]">
+          <p className="flex-1 min-w-0 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[13.5px] text-[var(--text-muted)]">
+            <span className="text-[var(--text-primary)]">{DOMAINS.find((d) => d.id === domain)?.label}</span>
+            <span aria-hidden="true">·</span>
+            <Slot value={category} empty={domain === 'film' ? '+ Scene' : domain === 'games' ? '+ Game moment' : '+ Category'} target="gen-category" />
+            <span aria-hidden="true">·</span>
+            <Slot value={moods.length ? moods.join(', ') : null} empty="+ Mood" target="gen-mood" />
+            <span aria-hidden="true">·</span>
+            <Slot value={genres.length ? genres.join(', ') : null} empty="+ Genre" target="gen-genre" />
+            <span aria-hidden="true">·</span>
+            <span>{withVocals ? 'Vocals' : 'Instrumental'}</span>
+          </p>
           {signedIn ? (
-            <button type="button" onClick={generate} disabled={!canGenerate || loading} className={btn('primary', 'lg')}>
+            <button type="button" onClick={generate} disabled={!canGenerate || loading} className={`${btn('primary', 'lg')} shrink-0`}>
               <IconSpark size={15} /> {loading ? 'Writing…' : generated ? 'Generate another' : 'Generate brief'}
             </button>
           ) : (
-            <Link href="/signup?redirect=/practice/new" className={btn('primary', 'lg')}>
+            <Link href="/signup?redirect=/practice/new" className={`${btn('primary', 'lg')} shrink-0`}>
               Sign up to generate
             </Link>
-          )}
-          {!canGenerate && !loading && (
-            <span className="text-[13px] text-[var(--text-dim)]">Pick a category, a mood, and a genre.</span>
           )}
         </div>
         {error && <p className="text-[14px] text-[var(--signal)]">{error}</p>}
