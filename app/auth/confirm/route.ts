@@ -3,6 +3,7 @@ import { type NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { safeInternalPath } from '@/lib/referrals';
 import { addSignupToResendList } from '@/lib/email';
+import { readSound } from '@/lib/sound';
 
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = new URL(request.url);
@@ -21,11 +22,14 @@ export async function GET(request: NextRequest) {
         await addSignupToResendList({ email: data.user.email, firstName });
       }
       const fromMeta = safeInternalPath(data.user.user_metadata?.signup_next);
-      const dest =
-        type === 'recovery'
-          ? '/update-password'
-          : fromMeta ?? '/briefs';
-      return NextResponse.redirect(`${origin}${dest}`);
+      if (type === 'recovery') return NextResponse.redirect(`${origin}/update-password`);
+      // A new composer with no sound yet picks it first, then carries on to where they were headed.
+      const sound = readSound(data.user.user_metadata);
+      if (sound.genres.length + sound.moods.length === 0) {
+        const next = fromMeta ?? '/practice?view=foryou';
+        return NextResponse.redirect(`${origin}/welcome?next=${encodeURIComponent(next)}`);
+      }
+      return NextResponse.redirect(`${origin}${fromMeta ?? '/briefs'}`);
     }
   }
 

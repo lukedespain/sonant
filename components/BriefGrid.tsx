@@ -213,6 +213,7 @@ export default function BriefGrid({
   filters = false,
   admin = false,
   sound = null,
+  startForYou = false,
   emptyText = 'No open requests right now. New ones land here first.',
 }: {
   briefs: BriefCard[];
@@ -226,6 +227,8 @@ export default function BriefGrid({
   admin?: boolean;
   /** The viewer's sound, when signed in. Null hides For you. */
   sound?: { genres: string[]; moods: string[] } | null;
+  /** Open on For you, with your sound picked, as after the welcome step. */
+  startForYou?: boolean;
   emptyText?: string;
 }) {
   // Every tag in the shared words, so what a card shows is what the menus offer.
@@ -234,10 +237,11 @@ export default function BriefGrid({
     [given]
   );
   const hasSound = !!sound && sound.genres.length + sound.moods.length > 0;
-  const [view, setView] = useState<'foryou' | 'all'>('all');
+  const opensForYou = startForYou && hasSound;
+  const [view, setView] = useState<'foryou' | 'all'>(opensForYou ? 'foryou' : 'all');
   const [query, setQuery] = useState('');
-  const [genres, setGenres] = useState<string[]>([]);
-  const [moods, setMoods] = useState<string[]>([]);
+  const [genres, setGenres] = useState<string[]>(opensForYou && sound ? [...sound.genres] : []);
+  const [moods, setMoods] = useState<string[]>(opensForYou && sound ? [...sound.moods] : []);
   const [media, setMedia] = useState<string[]>([]);
   const [vocals, setVocals] = useState<string[]>([]);
   const [allChips, setAllChips] = useState(false);
@@ -313,6 +317,18 @@ export default function BriefGrid({
 
   return (
     <div>
+      {filters && sound && !hasSound && (
+        <Link
+          href={`/welcome?next=${encodeURIComponent('/practice?view=foryou')}`}
+          className="mb-6 flex items-center justify-between gap-4 rounded-2xl border border-[var(--border-card)] bg-[var(--bg-card)] px-5 py-4 hover:border-[var(--border-hover)] transition-colors"
+        >
+          <span>
+            <span className="block text-[14px] font-medium">Tell us what you write</span>
+            <span className="block text-[13px] text-[var(--text-muted)]">Pick a few genres and moods, and briefs that fit you come first.</span>
+          </span>
+          <span className="shrink-0 text-[13px] text-[var(--text-primary)]">Pick your sound →</span>
+        </Link>
+      )}
       {filters && (
         <div className="mb-6 flex flex-col gap-3">
           <div className="flex flex-wrap items-center gap-2">

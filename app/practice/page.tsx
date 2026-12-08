@@ -13,7 +13,8 @@ export const metadata: Metadata = {
   description: 'Practice briefs for brands, film, and games. Write to one, or generate your own.',
 };
 
-export default async function PracticePage() {
+export default async function PracticePage({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
+  const { view } = await searchParams;
   const supabase = await createClient();
   const {
     data: { user },
@@ -35,7 +36,7 @@ export default async function PracticePage() {
           </Link>
         }
       />
-      <BriefGrid briefs={briefs} filters sound={sound} emptyText="No practice briefs yet. Generate the first one." />
+      <BriefGrid briefs={briefs} filters sound={sound} startForYou={view === 'foryou'} emptyText="No practice briefs yet. Generate the first one." />
     </AppPage>
   );
 }

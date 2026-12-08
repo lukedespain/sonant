@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { btn } from '@/components/ui';
 import type { Sound } from '@/lib/sound';
@@ -49,10 +49,18 @@ export default function SoundPicker({
   initial,
   genreOptions,
   moodOptions,
+  saveLabel = 'Save my sound',
+  onSaved,
+  extra,
 }: {
   initial: Sound;
   genreOptions: string[];
   moodOptions: string[];
+  saveLabel?: string;
+  /** Runs after a save goes through, in place of refreshing the page. */
+  onSaved?: () => void;
+  /** Beside the save button, like a Skip link. */
+  extra?: ReactNode;
 }) {
   const router = useRouter();
   const [sound, setSound] = useState(initial);
@@ -74,18 +82,32 @@ export default function SoundPicker({
       body: JSON.stringify(sound),
     });
     setState(res.ok ? 'saved' : 'error');
-    if (res.ok) router.refresh();
+    if (res.ok) {
+      if (onSaved) onSaved();
+      else router.refresh();
+    }
   }
 
   return (
     <div className="flex flex-col gap-6">
       <Chips label="Genres" options={genreOptions} value={sound.genres} onToggle={toggle('genres')} />
       <Chips label="Moods" options={moodOptions} value={sound.moods} onToggle={toggle('moods')} />
-      <div className="pt-5 border-t border-[var(--border-base)] flex items-center gap-4">
-        <button type="button" onClick={save} disabled={state === 'saving'} className={btn('primary', 'md')}>
-          {state === 'saving' ? 'Saving…' : 'Save my sound'}
+      {/* In the welcome flow the list is long on a phone, so Continue stays in reach at the bottom. */}
+      <div
+        className={`pt-5 border-t border-[var(--border-base)] flex items-center gap-4 ${
+          onSaved ? 'sticky bottom-[calc(var(--tabbar-h,0px)+var(--player-h,0px))] z-10 bg-[var(--bg-base)] pb-5' : ''
+        }`}
+      >
+        <button
+          type="button"
+          onClick={save}
+          disabled={state === 'saving' || (!!onSaved && sound.genres.length + sound.moods.length === 0)}
+          className={btn('primary', 'md')}
+        >
+          {state === 'saving' ? 'Saving…' : saveLabel}
         </button>
-        {state === 'saved' && <span className="text-[13px] text-[var(--positive)]">Saved. Briefs now sorts by it.</span>}
+        {extra}
+        {state === 'saved' && !onSaved && <span className="text-[13px] text-[var(--positive)]">Saved. Briefs now sorts by it.</span>}
         {state === 'error' && <span className="text-[13px] text-[var(--danger)]">Could not save. Try again.</span>}
       </div>
     </div>
