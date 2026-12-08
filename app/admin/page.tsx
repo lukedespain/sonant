@@ -39,7 +39,7 @@ function rosterFor(composers: RosterComposer[], houseName: string | null) {
     .filter((c) => c.tracks.length > 0);
 }
 
-/** The NDA each house asks composers to sign before its custom briefs open. */
+/** The NDA each house asks composers to sign before its client projects open. */
 async function HouseNdaSection({ houses }: { houses: House[] }) {
   const admin = createAdminClient();
   const cards = await Promise.all(
@@ -90,11 +90,11 @@ const HEADERS = {
     description: 'Who to call for what.',
   },
   briefs: {
-    title: 'Library briefs',
+    title: 'Library requests',
     description: 'What each house wants more of. Every composer on Sonant sees these.',
   },
   projects: {
-    title: 'New custom brief',
+    title: 'New client project',
     description: 'A private client brief, sent only to composers you invite.',
   },
   new: { title: 'New brief', description: 'What are you writing?' },
@@ -111,7 +111,7 @@ const HEADERS = {
 
 /** House staff see their own words for the same tabs. */
 const STAFF_HEADERS: Partial<Record<keyof typeof HEADERS, { title: string; description: string }>> = {
-  briefs: { title: 'Library briefs', description: 'What your catalog wants more of. Every composer on Sonant sees these.' },
+  briefs: { title: 'Library requests', description: 'What your catalog wants more of. Every composer on Sonant sees these.' },
   roster: { title: 'Composer roster', description: 'Composers whose tracks you accepted.' },
 };
 
@@ -137,9 +137,9 @@ export default async function AdminPage({
   void queue;
   void kind;
   const header = (staffHouse && STAFF_HEADERS[active]) || HEADERS[active];
-  // Library briefs opens on the list. The form is one click in, with a way back.
+  // Library requests opens on the list. The form is one click in, with a way back.
   const writing = active === 'briefs' && isNew === '1';
-  const shownHeader = writing ? { title: 'New library brief', description: 'Posts to your house page and to every composer on Sonant.' } : header;
+  const shownHeader = writing ? { title: 'New library request', description: 'Posts to your house page and to every composer on Sonant.' } : header;
 
   return (
     <AppPage width={writing || active === 'houses' || active === 'projects' || active === 'profile' ? 'narrow' : 'wide'}>
@@ -148,7 +148,7 @@ export default async function AdminPage({
           href={writing ? '/admin?tab=briefs' : '/projects'}
           className="inline-flex items-center gap-1.5 h-8 pl-2 pr-3 -ml-2 mb-4 rounded-full text-[13px] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--accent-soft)] transition-colors"
         >
-          <IconChevronLeft size={14} /> {writing ? 'All library briefs' : 'All custom briefs'}
+          <IconChevronLeft size={14} /> {writing ? 'All library requests' : 'All client projects'}
         </Link>
       )}
       <AppHeader
@@ -158,7 +158,7 @@ export default async function AdminPage({
         actions={
           active === 'briefs' && !writing ? (
             <Link href="/admin?tab=briefs&new=1" className={btn('primary', 'md')}>
-              <IconPlus size={14} /> New library brief
+              <IconPlus size={14} /> New library request
             </Link>
           ) : undefined
         }

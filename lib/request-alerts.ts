@@ -11,7 +11,7 @@ import { listLibraryOwners, loadLibrary, readLibrary } from '@/lib/tracks';
 type AdminClient = ReturnType<typeof createAdminClient>;
 
 /**
- * Tell every composer whose tracks share tags with a new library brief.
+ * Tell every composer whose tracks share tags with a new library request.
  * One alert and one email per composer, listing the tracks that fit.
  */
 export async function alertMatchingTracks(admin: AdminClient, briefId: string): Promise<number> {

@@ -12,7 +12,7 @@ import { catalogPartnerFromBrief } from '@/lib/partners';
 import { isOpenCatalog } from '@/lib/open-catalog';
 
 /**
- * The Sonant team sends a composer's opted-in track to a library brief.
+ * The Sonant team sends a composer's opted-in track to a library request.
  * It goes in as already shortlisted for the house, and the composer is told.
  */
 export async function POST(req: Request) {

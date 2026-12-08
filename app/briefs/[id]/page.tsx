@@ -103,12 +103,12 @@ export default async function BrowseBriefPage({ params, searchParams }: PageProp
             <IconLock size={18} />
           </div>
           <p className="text-[13px] text-[var(--signal)] font-medium">Roster only</p>
-          <h1 className="mt-2 text-[28px] md:text-[34px] font-semibold tracking-[-0.03em]">Custom briefs</h1>
+          <h1 className="mt-2 text-[28px] md:text-[34px] font-semibold tracking-[-0.03em]">Client projects</h1>
           <p className="mt-3 text-[15px] text-[var(--text-muted)] leading-relaxed max-w-sm mx-auto">
-            Get a track accepted by a house and you join its roster. Custom briefs open up from there.
+            Client projects are custom songs and compositions for a house’s clients. Get a track accepted by a house and you join its roster. Client projects open up from there.
           </p>
           <Link href="/briefs" className={btn('primary', 'md', 'mt-8')}>
-            See library briefs
+            See library requests
           </Link>
         </div>
       </AppPage>
@@ -232,7 +232,7 @@ export default async function BrowseBriefPage({ params, searchParams }: PageProp
           href={canEdit ? '/admin?tab=briefs' : isFeatured ? '/briefs' : '/practice'}
           className="inline-flex items-center gap-1.5 h-8 pl-2 pr-3 -ml-2 rounded-full text-[13px] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--accent-soft)] transition-colors"
         >
-          <IconChevronLeft size={14} /> {isFeatured ? 'All library briefs' : 'Practice briefs'}
+          <IconChevronLeft size={14} /> {isFeatured ? 'All library requests' : 'All practice'}
         </Link>
         <div className="flex items-center gap-2">
           {canEdit && !editing && (
@@ -316,7 +316,7 @@ export default async function BrowseBriefPage({ params, searchParams }: PageProp
             <div className="min-w-0 flex-1">
               <p className="text-[14px] font-medium truncate">{title}</p>
               <p className="text-[12px] text-[var(--text-dim)] truncate">
-                {submissionState ? submissionState.line : isClientBrief ? 'Custom brief' : isFeatured ? 'Library brief' : 'Practice brief'}
+                {submissionState ? submissionState.line : isClientBrief ? 'Client project' : isFeatured ? 'Library request' : 'Practice brief'}
               </p>
             </div>
             <div className="shrink-0">

@@ -17,7 +17,7 @@ export function staffHouseFor(user: UserLike): House | null {
   return HOUSES.find((h) => h.staff.some((s) => s.toLowerCase() === email)) ?? null;
 }
 
-/** Sonant admins manage everything. House staff manage their own house's requests and custom briefs. */
+/** Sonant admins manage everything. House staff manage their own house's requests and client projects. */
 export function canManageBrief(user: UserLike, briefContent: unknown, kind: 'catalog' | 'client' | 'community'): boolean {
   if (isSiteAdmin(user)) return true;
   const house = staffHouseFor(user);

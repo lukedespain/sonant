@@ -27,7 +27,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 }
 
 /**
- * One demo on a custom brief, start to finish: the track it came from, its
+ * One demo on a client project, start to finish: the track it came from, its
  * sound and stems, who wrote it and its codes, and where the demo is now. Read
  * only, so the house and the composer see the same record.
  */

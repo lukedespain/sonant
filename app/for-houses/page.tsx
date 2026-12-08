@@ -22,7 +22,7 @@ const PRICING = [
     price: '$0',
     per: '',
     line: 'Try it with a few requests.',
-    features: ['3 open library briefs', 'Your own house page', 'Listen to every submission yourself'],
+    features: ['3 open library requests', 'Your own house page', 'Listen to every submission yourself'],
     featured: false,
   },
   {
@@ -31,8 +31,8 @@ const PRICING = [
     per: '/month',
     line: 'For houses posting every week.',
     features: [
-      'Unlimited library briefs',
-      'Private custom briefs for invited composers',
+      'Unlimited library requests',
+      'Private client projects for invited composers',
       'Listed on the houses page',
       'Delivery to DISCO, Drive, or email',
     ],
@@ -112,7 +112,7 @@ export default async function ForHousesPage({
         ))}
       </ul>
       <p className="mt-4 text-[13px] text-[var(--text-muted)] leading-relaxed">
-        On custom briefs we help you win, Sonant takes 10% of the project fee. We never take a cut of sync royalties.
+        On client projects we help you win, Sonant takes 10% of the project fee. We never take a cut of sync royalties.
         Pay yearly and get two months free.
       </p>
 

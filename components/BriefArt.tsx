@@ -13,6 +13,7 @@ export default function BriefArt({
   moods,
   size = 'md',
   closed = false,
+  variant = 'diamond',
   className = '',
 }: {
   seed: string;
@@ -21,13 +22,15 @@ export default function BriefArt({
   moods?: string[] | null;
   size?: 'sm' | 'md' | 'lg';
   closed?: boolean;
+  /** Practice briefs paint colour washes only; house briefs keep the diamond. */
+  variant?: 'washes' | 'diamond';
   className?: string;
 }) {
   const tagged = (genres?.length ?? 0) + (moods?.length ?? 0) > 0;
   const tags = tagged ? { genres: genres ?? [], moods: moods ?? [] } : tagsFromText(text ?? '');
   return (
     <span aria-hidden className={`absolute inset-0 block overflow-hidden ${closed ? 'grayscale opacity-50' : ''} ${className}`}>
-      <TrackArt genres={tags.genres} moods={tags.moods} seed={seed} size={size} />
+      <TrackArt genres={tags.genres} moods={tags.moods} seed={seed} size={size} variant={variant} />
     </span>
   );
 }

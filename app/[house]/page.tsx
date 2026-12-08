@@ -53,7 +53,7 @@ export default async function HousePage({ params }: Props) {
   const starred = open.find((b) => b.houseFeatured) ?? null;
   const briefs = starred ? [starred, ...open.filter((b) => b.id !== starred.id)] : open;
   const shown = briefs.slice(0, SHOW);
-  // Open custom briefs, counted only. Their details stay private to invited composers.
+  // Open client projects, counted only. Their details stay private to invited composers.
   const openCustom = (await loadProjects(admin)).filter((p) => p.houseSlug === house.slug && !p.closed).length;
 
   // A composer's own history with this house: what they sent, and projects they are invited to.
@@ -143,7 +143,7 @@ export default async function HousePage({ params }: Props) {
                       <li key={row.id}>
                         <Link href={`/briefs/${row.brief_id}`} className="row-hover flex items-center justify-between gap-4 px-4 py-3">
                           <span className="min-w-0">
-                            <span className="block text-[14px] font-medium truncate">{titles.get(row.brief_id) ?? 'Library brief'}</span>
+                            <span className="block text-[14px] font-medium truncate">{titles.get(row.brief_id) ?? 'Library request'}</span>
                             <span className="block text-[12px] text-[var(--text-dim)]">
                               Sent {new Date(row.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })}
                             </span>
@@ -167,10 +167,10 @@ export default async function HousePage({ params }: Props) {
 
       <section className="mt-12">
         <div className="flex items-baseline justify-between gap-4 mb-5">
-          <h2 className="text-[20px] font-semibold tracking-[-0.02em]">Library briefs</h2>
+          <h2 className="text-[20px] font-semibold tracking-[-0.02em]">Library requests</h2>
           {(isAdmin || ownTeam) && (
             <Link href="/admin?tab=briefs&new=1" className={btn('secondary', 'sm')}>
-              <IconPlus size={13} /> New library brief
+              <IconPlus size={13} /> New library request
             </Link>
           )}
         </div>
@@ -192,23 +192,23 @@ export default async function HousePage({ params }: Props) {
                 href={isAdmin || ownTeam ? '/admin?tab=briefs' : `/briefs?house=${house.slug}`}
                 className="self-start inline-flex items-center gap-1.5 text-[14px] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
               >
-                View all {all.length} library briefs →
+                View all {all.length} library requests →
               </Link>
             )}
           </div>
         ) : (
           <p className="rounded-2xl border border-dashed border-[var(--border-subtle)] px-6 py-10 text-center text-[14px] text-[var(--text-muted)]">
-            No open library briefs from {house.name} right now.
+            No open library requests from {house.name} right now.
           </p>
         )}
       </section>
 
       <section className="mt-14">
         <div className="flex items-baseline justify-between gap-4 mb-5">
-          <h2 className="text-[20px] font-semibold tracking-[-0.02em]">Custom briefs</h2>
+          <h2 className="text-[20px] font-semibold tracking-[-0.02em]">Client projects</h2>
           {(isAdmin || ownTeam) && (
             <Link href="/projects" className="text-[13px] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors">
-              Manage custom briefs →
+              Manage client projects →
             </Link>
           )}
         </div>

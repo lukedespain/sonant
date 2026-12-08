@@ -20,7 +20,7 @@ function clean(v: unknown, max: number, oneLine = false): string {
 }
 
 /**
- * Save edits made on a library brief's own page. Only the written parts
+ * Save edits made on a library request's own page. Only the written parts
  * change: its id, date, cover, deal, and submissions stay as they are.
  */
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {

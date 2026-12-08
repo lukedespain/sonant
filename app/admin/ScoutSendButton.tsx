@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { postJson } from '@/lib/upload-client';
 import { btn } from '@/components/ui';
 
-/** Pick a library brief and send a scouted track to it for the composer. */
+/** Pick a library request and send a scouted track to it for the composer. */
 export default function ScoutSendButton({
   userId,
   trackId,
@@ -44,7 +44,7 @@ export default function ScoutSendButton({
       <select
         value={briefId}
         onChange={(e) => setBriefId(e.target.value)}
-        aria-label="Library brief"
+        aria-label="Library request"
         className="h-8 px-3 rounded-full bg-[var(--bg-input)] border border-[var(--border-card)] text-[13px] max-w-full sm:max-w-[320px]"
       >
         {requests.map((r) => (

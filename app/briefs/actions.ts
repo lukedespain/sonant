@@ -393,7 +393,7 @@ export async function setHomeFeatured(briefId: string, featured: boolean): Promi
 }
 
 /**
- * The library brief a house leads its page with. One per house: starring a
+ * The library request a house leads its page with. One per house: starring a
  * brief clears the star from that house's others. Sonant admins and the
  * house's own team can set it.
  */

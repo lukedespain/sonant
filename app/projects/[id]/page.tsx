@@ -111,7 +111,7 @@ export default async function ProjectPage({
           </div>
           <h1 className="text-[26px] md:text-[30px] font-semibold tracking-[-0.03em]">This project is invite only</h1>
           <p className="mt-3 text-[15px] text-[var(--text-muted)] leading-relaxed max-w-sm mx-auto">
-            We send custom briefs to roster composers whose accepted tracks fit the job. Yours will show up in Custom briefs.
+            We send client projects to roster composers whose accepted tracks fit the job. Yours will show up in Client projects.
           </p>
           <Link href="/projects" className={btn('primary', 'md', 'mt-8')}>
             Go to Projects
@@ -133,7 +133,7 @@ export default async function ProjectPage({
             href="/projects"
             className="inline-flex items-center gap-1.5 h-8 pl-2 pr-3 -ml-2 rounded-full text-[13px] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--accent-soft)] transition-colors"
           >
-            <IconChevronLeft size={14} /> All custom briefs
+            <IconChevronLeft size={14} /> All client projects
           </Link>
         </div>
         <NdaGate
@@ -275,7 +275,7 @@ export default async function ProjectPage({
           href="/projects"
           className="inline-flex items-center gap-1.5 h-8 pl-2 pr-3 -ml-2 rounded-full text-[13px] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--accent-soft)] transition-colors"
         >
-          <IconChevronLeft size={14} /> All custom briefs
+          <IconChevronLeft size={14} /> All client projects
         </Link>
         {isAdmin && (
           <AdminMenu>
@@ -292,7 +292,7 @@ export default async function ProjectPage({
           </span>
           <div className="min-w-0">
             <div className="flex items-center gap-2 mb-2">
-              <span className="text-[13px] text-[var(--text-muted)]">{[projectHouse.name, 'Custom brief', project.client].filter(Boolean).join(' · ')}</span>
+              <span className="text-[13px] text-[var(--text-muted)]">{[projectHouse.name, 'Client project', project.client].filter(Boolean).join(' · ')}</span>
               {project.closed ? <StatusPill tone="muted">Closed</StatusPill> : <StatusPill tone="live">Open</StatusPill>}
             </div>
             <h1 className="text-[28px] md:text-[36px] font-semibold tracking-[-0.03em] leading-[1.08] text-balance">{project.title}</h1>

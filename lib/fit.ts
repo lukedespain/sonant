@@ -1,7 +1,7 @@
 import { norm, titleCase } from '@/lib/sound';
 
 /**
- * Whether a track in My music fits a library brief. Strict on purpose: one
+ * Whether a track in My music fits a library request. Strict on purpose: one
  * shared tag is not a fit. A track has to share a genre family, sit close to
  * the request's emotion, land in its tempo range, and match its vocals.
  */

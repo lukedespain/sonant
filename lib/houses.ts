@@ -24,7 +24,7 @@ export type House = {
   join: 'everyone' | 'open' | 'request';
   /** Typical days to hear back on a submission. Null when there is nothing to hear back on. */
   replyDays: number | null;
-  /** What the house pays for. Decides how many requests and whether custom briefs. */
+  /** What the house pays for. Decides how many requests and whether client projects. */
   plan: PlanId;
   /** Logins for the house's own team. They manage this house only. */
   staff: string[];

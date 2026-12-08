@@ -3,7 +3,7 @@ import { btn } from '@/components/ui';
 import { IconLock } from '@/components/shell/icons';
 
 /**
- * Custom briefs on a house page, for someone not invited to any. They are
+ * Client projects on a house page, for someone not invited to any. They are
  * paid client work under NDA, so nothing real is shown: only how many are
  * open, behind a lock, and how to get on the roster that unlocks them.
  */
@@ -23,7 +23,7 @@ export default function LockedCustomBriefs({
   const body =
     state === 'roster'
       ? `You are on ${houseName}'s roster. When a client brief fits your sound, ${houseName} invites you and it shows here.`
-      : `Real client jobs with a demo fee and a fee if your track wins. Get a track accepted on one of ${houseName}'s library briefs and you join its roster. That is how you get invited.`;
+      : `Real client jobs with a demo fee and a fee if your track wins. Get a track accepted on one of ${houseName}'s library requests and you join its roster. That is how you get invited.`;
   const placeholders = Math.min(Math.max(openCount, 2), 3);
 
   return (

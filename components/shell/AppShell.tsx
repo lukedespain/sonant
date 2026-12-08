@@ -61,26 +61,26 @@ type NavItem = {
 const isProfileTab = (tab: string | null) => tab === 'profile' || tab === 'info' || tab === 'settings';
 
 // What you can write for, in the order a composer climbs: practice, then
-// library briefs, then paid briefs.
+// library requests, then paid briefs.
 function briefItems(data: ShellData): NavItem[] {
   return [
     {
       href: '/practice',
-      label: 'Practice briefs',
+      label: 'Practice',
       icon: IconSpark,
       flow: 'practice',
       match: (p) => p === '/practice',
     },
     {
       href: '/briefs',
-      label: 'Library briefs',
+      label: 'Library requests',
       icon: IconBriefs,
       flow: 'briefs',
       match: (p) => p === '/briefs' || p.startsWith('/briefs/'),
     },
     {
       href: '/projects',
-      label: 'Custom briefs',
+      label: 'Client projects',
       icon: IconBriefcase,
       badge: data.projectUnread,
       flow: 'projects',
@@ -148,14 +148,14 @@ function staffGroups(data: ShellData): NavGroup[] {
         { href: '/admin?tab=new', label: 'New brief', icon: IconPlus, match: tabIs('new') },
         {
           href: '/admin?tab=briefs',
-          label: 'Library briefs',
+          label: 'Library requests',
           icon: IconBriefs,
           flow: 'requests',
           match: (p, tab) => (p === '/admin' && tab === 'briefs') || p.startsWith('/briefs/'),
         },
         {
           href: '/projects',
-          label: 'Custom briefs',
+          label: 'Client projects',
           icon: IconBriefcase,
           badge: data.projectUnread,
           flow: 'projects',
@@ -197,13 +197,13 @@ function adminGroups(data: ShellData): NavGroup[] {
         { href: '/admin?tab=new', label: 'New brief', icon: IconPlus, match: tabIs('new') },
         {
           href: '/admin?tab=briefs',
-          label: 'Library briefs',
+          label: 'Library requests',
           icon: IconBriefs,
           match: (p, tab) => (p === '/admin' && tab === 'briefs') || p.startsWith('/briefs/'),
         },
         {
           href: '/projects',
-          label: 'Custom briefs',
+          label: 'Client projects',
           icon: IconBriefcase,
           badge: data.projectUnread,
           match: (p, tab) => p === '/projects' || p.startsWith('/projects/') || (p === '/admin' && tab === 'projects'),
@@ -474,13 +474,13 @@ function SidebarContent({ data, onNavigate }: { data: ShellData; onNavigate?: ()
 function tabItems(data: ShellData): NavItem[] {
   if (data.isAdmin || data.staffHouse) {
     const groups = data.isAdmin ? adminGroups(data) : staffGroups(data);
-    return groups.flatMap((g) => g.items).filter((i) => i.label !== 'New brief' && i.label !== 'Custom briefs').slice(0, 4);
+    return groups.flatMap((g) => g.items).filter((i) => i.label !== 'New brief' && i.label !== 'Client projects').slice(0, 4);
   }
   const [practice, library] = briefItems(data);
   const [submissions, music] = youItems(data);
   return [
     { ...practice, label: 'Practice' },
-    { ...library, label: 'Briefs' },
+    { ...library, label: 'Requests' },
     music,
     submissions,
   ];

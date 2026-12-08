@@ -5,7 +5,7 @@ import { sendProjectInviteEmail } from '@/lib/email';
 import { readInvites, type ProjectInvite } from '@/lib/projects';
 import { displayName, loadProjectContext } from '../_shared';
 
-/** Admins add or remove composers from a custom brief. New invitees get an email. */
+/** Admins add or remove composers from a client project. New invitees get an email. */
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const ctx = await loadProjectContext(id);
@@ -36,7 +36,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       await addNotification(ctx.admin, invite.composerId, {
         type: 'project_invite',
         title: `New project: ${ctx.name}`,
-        body: 'You were picked for a custom brief. Open it to read the brief and upload.',
+        body: 'You were picked for a client project. Open it to read the brief and upload.',
         href: `/projects/${id}`,
       }).catch(() => undefined);
       if (who.email) await sendProjectInviteEmail({ to: who.email, projectName: ctx.name, projectUrl: ctx.url, due });

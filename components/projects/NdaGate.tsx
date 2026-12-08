@@ -58,7 +58,7 @@ export default function NdaGate({
           <IconLock size={16} />
         </span>
         <div className="min-w-0">
-          <p className="text-[13px] text-[var(--text-muted)]">Custom brief · {houseName}</p>
+          <p className="text-[13px] text-[var(--text-muted)]">Client project · {houseName}</p>
           <h1 className="mt-1 text-[26px] md:text-[32px] font-semibold tracking-[-0.03em] leading-[1.1] text-balance">{title}</h1>
           {facts.length > 0 && <p className="mt-2 text-[14px] text-[var(--text-muted)]">{facts.join(' · ')}</p>}
         </div>
@@ -69,7 +69,7 @@ export default function NdaGate({
         <p className="mt-1.5 text-[14px] text-[var(--text-muted)] leading-relaxed">
           {perProject
             ? `The client asked for their own NDA on this project. Sign it once and the brief, references, and workspace open.`
-            : `${houseName} asks every composer to keep client work private. Sign once and every custom brief from ${houseName} opens.`}
+            : `${houseName} asks every composer to keep client work private. Sign once and every client project from ${houseName} opens.`}
         </p>
 
         <div className="mt-5">

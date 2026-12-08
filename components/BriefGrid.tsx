@@ -79,6 +79,7 @@ function Cover({ brief, className = '', admin = false }: { brief: BriefCard; cla
         genres={brief.genres}
         moods={brief.moods}
         closed={brief.closed}
+        variant={isPractice(brief) ? 'washes' : 'diamond'}
         className="transition-transform duration-700 ease-out group-hover:scale-[1.06]"
       />
     </div>
@@ -141,8 +142,13 @@ export function FeatureCard({ brief, admin = false, label = 'Featured' }: { brie
 }
 
 /** House briefs show the house and date. Practice briefs show the type instead. */
+/** Practice briefs belong to Sonant, or to the composer who generated them. */
+function isPractice(brief: BriefCard) {
+  return !!brief.mine || brief.house === 'Sonant' || !brief.house;
+}
+
 function cardMeta(brief: BriefCard) {
-  const practice = brief.mine || brief.house === 'Sonant' || !brief.house;
+  const practice = isPractice(brief);
   const parts = practice ? [brief.mine ? 'Yours' : null, MODE_LABELS[brief.mode]] : [brief.house];
   return [...parts, postedLabel(brief.createdAt)].filter(Boolean).join(' · ');
 }
@@ -175,7 +181,7 @@ function Row({ brief }: { brief: BriefCard }) {
       className="row-hover grid grid-cols-[56px_minmax(0,1fr)_auto] md:grid-cols-[56px_minmax(0,1fr)_minmax(0,260px)_110px] gap-4 items-center px-4 py-3"
     >
       <span className="relative block w-14 h-10 rounded-lg overflow-hidden bg-[var(--bg-elevated)]">
-        <BriefArt seed={brief.id} text={brief.artText} genres={brief.genres} moods={brief.moods} size="sm" closed={brief.closed} />
+        <BriefArt seed={brief.id} text={brief.artText} genres={brief.genres} moods={brief.moods} size="sm" closed={brief.closed} variant={isPractice(brief) ? 'washes' : 'diamond'} />
       </span>
       <span className="text-[14px] font-medium truncate">{brief.title}</span>
       <span className="hidden md:block">
@@ -215,6 +221,7 @@ export default function BriefGrid({
   sound = null,
   startForYou = false,
   askSound = true,
+  browse = false,
   emptyText = 'No open requests right now. New ones land here first.',
 }: {
   briefs: BriefCard[];
@@ -232,6 +239,8 @@ export default function BriefGrid({
   startForYou?: boolean;
   /** Show the "Tell us what you write" card to a composer with no sound. Off for admins and house staff. */
   askSound?: boolean;
+  /** Show the Browse by genre tiles above the list (Practice only, so the pages read differently). */
+  browse?: boolean;
   emptyText?: string;
 }) {
   // Every tag in the shared words, so what a card shows is what the menus offer.
@@ -446,7 +455,7 @@ export default function BriefGrid({
               {fits.length} {fits.length === 1 ? 'brief fits' : 'briefs fit'} your sound
             </p>
           )}
-          {filters && !filtering && view === 'all' && genreOptions.length > 3 && (
+          {browse && filters && !filtering && view === 'all' && genreOptions.length > 3 && (
             <section aria-label="Browse by genre" className="mb-4">
               <h2 className="text-[15px] font-semibold tracking-[-0.01em] mb-3">Browse by genre</h2>
               {/* Big type over the genre's own colours. Tapping one filters to it. */}

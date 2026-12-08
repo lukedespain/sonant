@@ -266,9 +266,9 @@ export type BriefShareParams = {
   signupUrl: string;
   loginUrl: string;
   senderName: string;
-  /** A library brief from a house, or a practice brief. */
+  /** A library request from a house, or a practice brief. */
   kind: 'catalog' | 'practice';
-  /** The house a library brief is for. */
+  /** The house a library request is for. */
   houseName?: string;
   /** One line on the track they want. */
   summary?: string;
@@ -290,12 +290,12 @@ export function briefShareEmail(params: BriefShareParams): { subject: string; ht
   const subject = catalog
     ? `${params.senderName} shared a ${params.houseName || 'catalog'} request with you: ${params.briefName}`
     : `${params.senderName} shared a practice brief with you: ${params.briefName}`;
-  const kicker = catalog ? '◆ Sonant · Library brief' : '◆ Sonant · Practice brief';
+  const kicker = catalog ? '◆ Sonant · Library request' : '◆ Sonant · Practice brief';
   const headline = catalog ? `${house} wants more of this.` : 'You have a brief to write to.';
   const intro = catalog
-    ? `${senderName} shared <em style="color:#F5F1E8;font-style:italic;">${briefName}</em> with you on Sonant. It is a library brief: what ${house} wants more of in their catalog right now. Write a track to it and send it in. Accepted tracks join the ${house} catalog and get pitched to brands, agencies, and trailer houses.`
+    ? `${senderName} shared <em style="color:#F5F1E8;font-style:italic;">${briefName}</em> with you on Sonant. It is a library request: what ${house} wants more of in their catalog right now. Write a track to it and send it in. Accepted tracks join the ${house} catalog and get pitched to brands, agencies, and trailer houses.`
     : `${senderName} shared <em style="color:#F5F1E8;font-style:italic;">${briefName}</em> with you on Sonant. It is a practice brief written the way a music supervisor would ask: the scene, the direction, and references. Practice tracks are yours to keep, release, or pitch.`;
-  const cardLabel = catalog ? `Library brief · ${house}` : 'Practice brief';
+  const cardLabel = catalog ? `Library request · ${house}` : 'Practice brief';
   const button = catalog ? 'Open the request →' : 'View the brief →';
   const after = catalog
     ? 'New here? Create a free account from this invite to play the references and send your track. Already on Sonant? Sign in and it opens the request.'
@@ -426,9 +426,9 @@ export async function sendPaidBriefAnnouncementEmail(params: {
       from: FROM,
       replyTo: LUKE,
       to: params.to,
-      subject: 'A custom brief is up on Sonant',
+      subject: 'A client project is up on Sonant',
       html: briefAnnouncementHtml({
-        kicker: '◆ Sonant · Custom brief',
+        kicker: '◆ Sonant · Client project',
         heading: 'A paid job just went live.',
         body: `Verified composers only. <em style="color:#F5F1E8;font-style:italic;">${briefName}</em> is a real client brief. Write to it like the job.`,
         briefName,
@@ -460,10 +460,10 @@ export async function sendFeaturedBriefAnnouncementEmail(params: {
       to: params.to,
       subject: house ? `${catalogName} is looking for a song` : 'A new Sonant brief is up',
       html: briefAnnouncementHtml({
-        kicker: house ? `◆ Sonant · ${house}` : '◆ Sonant · Catalog brief',
+        kicker: house ? `◆ Sonant · ${house}` : '◆ Sonant · Library request',
         heading: house ? `${house} is looking for this.` : 'The catalog is looking for this.',
         body: house
-          ? `<em style="color:#F5F1E8;font-style:italic;">${briefName}</em> is a new catalog brief from ${house}. Write to it, or submit it for review.`
+          ? `<em style="color:#F5F1E8;font-style:italic;">${briefName}</em> is a new library request from ${house}. Write to it, or submit it for review.`
           : `<em style="color:#F5F1E8;font-style:italic;">${briefName}</em> is a new Sonant brief. Write to it and submit it for review.`,
         briefName,
         briefUrl,
@@ -695,12 +695,12 @@ export async function sendReferralCreditEmail(params: {
     return { error: 'Email failed to send.' };
   }
 }
-/* ---------------- Custom briefs ---------------- */
+/* ---------------- Client projects ---------------- */
 
 function projectEmailHtml(params: { heading: string; body: string; quote?: string; url: string; button: string }) {
   return `
     <div style="font-family: Inter, Helvetica, Arial, sans-serif; color: #0A0A0A; line-height: 1.6; max-width: 520px;">
-      <p style="font-size: 13px; color: #6E6E6E; margin: 0 0 16px;">Thought Collective · Custom brief</p>
+      <p style="font-size: 13px; color: #6E6E6E; margin: 0 0 16px;">Thought Collective · Client project</p>
       <h2 style="font-weight: 600; font-size: 22px; letter-spacing: -0.02em; margin: 0 0 12px;">${params.heading}</h2>
       <p style="margin: 0 0 16px;">${params.body}</p>
       ${
@@ -720,7 +720,7 @@ export async function sendProjectInviteEmail(params: { to: string; projectName: 
       from: FROM,
       replyTo: LUKE,
       to: params.to,
-      subject: `You are invited to a custom brief: ${params.projectName}`,
+      subject: `You are invited to a client project: ${params.projectName}`,
       html: projectEmailHtml({
         heading: 'You are on this one.',
         body: `We picked you for <strong>${name}</strong> because your accepted tracks fit what the client needs.${
@@ -894,7 +894,7 @@ export async function sendCatalogLinkEmail(params: { to: string; trackTitle: str
   }
 }
 
-// A new library brief shares tags with tracks the composer has in My music.
+// A new library request shares tags with tracks the composer has in My music.
 export async function sendRequestMatchEmail(params: { to: string; houseName: string; requestTitle: string; trackTitles: string[]; url: string }) {
   const e = escapeHtml;
   const n = params.trackTitles.length;
@@ -908,7 +908,7 @@ export async function sendRequestMatchEmail(params: { to: string; houseName: str
       html: `
         <div style="font-family: Inter, Helvetica, Arial, sans-serif; color: #0A0A0A; line-height: 1.6; max-width: 520px;">
           <h2 style="font-weight: 600; font-size: 22px; letter-spacing: -0.02em; margin: 0 0 12px;">${e(params.requestTitle)}</h2>
-          <p style="margin: 0 0 12px;">${e(params.houseName)} just posted a library brief, and it shares genres or moods with ${n === 1 ? 'a track' : 'tracks'} in your music:</p>
+          <p style="margin: 0 0 12px;">${e(params.houseName)} just posted a library request, and it shares genres or moods with ${n === 1 ? 'a track' : 'tracks'} in your music:</p>
           <ul style="margin: 0 0 16px; padding-left: 20px;">${list}</ul>
           <p style="margin: 0 0 16px;">Have a listen to the brief. If one fits, send it from the track page. No new upload needed.</p>
           <p style="margin: 24px 0;"><a href="${e(params.url)}" style="display: inline-block; background: #0A0A0A; color: #FFFFFF; text-decoration: none; padding: 12px 20px; border-radius: 999px; font-weight: 500;">Read the request</a></p>

@@ -38,7 +38,7 @@ export default async function PracticePage({ searchParams }: { searchParams: Pro
           </Link>
         }
       />
-      <BriefGrid briefs={briefs} filters sound={sound} startForYou={view === 'foryou'} askSound={!isSiteAdmin(user) && !staffHouseFor(user)} emptyText="No practice briefs yet. Generate the first one." />
+      <BriefGrid briefs={briefs} filters browse sound={sound} startForYou={view === 'foryou'} askSound={!isSiteAdmin(user) && !staffHouseFor(user)} emptyText="No practice briefs yet. Generate the first one." />
     </AppPage>
   );
 }

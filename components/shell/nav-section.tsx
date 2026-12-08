@@ -4,7 +4,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 
 /**
  * Lets a page tell the sidebar which item it belongs to when the address does
- * not say: a practice brief lives at /briefs/<id>, like a library brief.
+ * not say: a practice brief lives at /briefs/<id>, like a library request.
  */
 const Ctx = createContext<{ section: string | null; setSection: (s: string | null) => void }>({
   section: null,

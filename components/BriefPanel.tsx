@@ -113,7 +113,7 @@ export function BriefPrimaryAction(props: BriefPanelProps & { size?: 'md' | 'lg'
       </Link>
     );
   }
-  // Library briefs use the same upload steps as My music, with the request filled in.
+  // Library requests use the same upload steps as My music, with the request filled in.
   return (
     <UploadTrackButton
       label={submission ? (props.compact ? 'Submit again' : 'Submit another track') : props.compact ? 'Submit' : 'Submit your track'}
@@ -138,7 +138,7 @@ export default function BriefPanel(props: BriefPanelProps) {
       <div className={`${card} p-5`}>
         <div className="flex items-center justify-between gap-3">
           <p className="text-[13px] text-[var(--text-muted)]">
-            {variant === 'client' ? 'Custom brief' : variant === 'catalog' ? 'Library brief' : 'Practice brief'}
+            {variant === 'client' ? 'Client project' : variant === 'catalog' ? 'Library request' : 'Practice brief'}
           </p>
           {closed ? (
             <StatusPill tone="muted">Closed</StatusPill>
@@ -147,7 +147,7 @@ export default function BriefPanel(props: BriefPanelProps) {
           )}
         </div>
 
-        {/* The terms of a library brief are at the top of the brief, so this card is about the composer's tracks. */}
+        {/* The terms of a library request are at the top of the brief, so this card is about the composer's tracks. */}
         {(client || deadline) && (
           <dl className="mt-3 divide-y divide-[var(--border-base)] border-y border-[var(--border-base)]">
             {client && (

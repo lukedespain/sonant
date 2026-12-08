@@ -89,8 +89,8 @@ export default async function SoundColorsPage() {
 
       {briefs.length > 0 && (
         <section className="mb-12">
-          <h2 className="text-[17px] font-semibold tracking-[-0.015em] mb-1">Library briefs, painted from their tags</h2>
-          <p className="text-[13px] text-[var(--text-muted)] mb-4">The latest library briefs, from the genres and moods they already carry. Washes, diamond, then both.</p>
+          <h2 className="text-[17px] font-semibold tracking-[-0.015em] mb-1">Library requests, painted from their tags</h2>
+          <p className="text-[13px] text-[var(--text-muted)] mb-4">The latest library requests, from the genres and moods they already carry. Washes, diamond, then both.</p>
           <div className="grid grid-cols-4 sm:grid-cols-6 lg:grid-cols-8 gap-4">
             {briefs.map((b) => (
               <div key={b.id} className="flex flex-col items-center gap-2 min-w-0">

@@ -5,13 +5,13 @@ const CHOICES = [
   {
     href: '/admin?tab=briefs&new=1',
     icon: IconBriefs,
-    title: 'Library brief',
+    title: 'Library request',
     body: 'What your catalog wants more of. Every composer on Sonant sees it and can write to it.',
   },
   {
     href: '/admin?tab=projects',
     icon: IconBriefcase,
-    title: 'Custom brief',
+    title: 'Client project',
     body: 'A paid job for a client. Private, sent only to the composers you invite.',
   },
 ];

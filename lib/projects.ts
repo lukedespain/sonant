@@ -13,7 +13,7 @@ import { readSubmissionDetails } from '@/lib/submission-details';
 import { loadLibrary, trackAudioUrl, type TrackView } from '@/lib/tracks';
 
 /**
- * Custom briefs are client briefs (brief_type 'client') that admins send to
+ * Client projects are client briefs (brief_type 'client') that admins send to
  * chosen roster composers. Invites live on the brief's generated_content; each
  * composer's thread with Thought Collective is a JSON file in storage, next to
  * the notification lists.

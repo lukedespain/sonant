@@ -4,7 +4,7 @@ import { useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { setHouseFeatured } from '@/app/briefs/actions';
 
-/** Star a library brief to lead its house's page. One per house. */
+/** Star a library request to lead its house's page. One per house. */
 export default function HouseStarButton({ briefId, featured }: { briefId: string; featured: boolean }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();

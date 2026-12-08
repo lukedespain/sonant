@@ -208,13 +208,13 @@ export function HouseTrackPanel({ item, onClose, onChanged }: { item: ReviewItem
                 const Icon = s.isClient ? IconBriefcase : IconBriefs;
                 const body = (
                   <>
-                    <span className="w-8 h-8 rounded-lg bg-[var(--bg-elevated)] flex items-center justify-center text-[var(--text-muted)] shrink-0" title={s.isClient ? 'Custom brief' : 'Library brief'}>
+                    <span className="w-8 h-8 rounded-lg bg-[var(--bg-elevated)] flex items-center justify-center text-[var(--text-muted)] shrink-0" title={s.isClient ? 'Client project' : 'Library request'}>
                       <Icon size={14} />
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block text-[14px] font-medium truncate">{s.briefName}</span>
                       <span className="block text-[12px] text-[var(--text-dim)] truncate">
-                        {[s.scouted ? 'Sent by Sonant' : s.isClient ? 'Custom brief' : 'Library brief', s.version, shortDate(s.at)].filter(Boolean).join(' · ')}
+                        {[s.scouted ? 'Sent by Sonant' : s.isClient ? 'Client project' : 'Library request', s.version, shortDate(s.at)].filter(Boolean).join(' · ')}
                       </span>
                     </span>
                     <StatusPill tone={st.tone}>{st.label}</StatusPill>

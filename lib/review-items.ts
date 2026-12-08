@@ -24,7 +24,7 @@ export type ReviewSend = {
   isClient: boolean;
   /** Sonant sent the track to the house itself, not through one of the house's briefs. */
   scouted: boolean;
-  /** For a custom brief: the version that went, by its file name. */
+  /** For a client project: the version that went, by its file name. */
   version: string | null;
   status: string;
   at: string;
@@ -119,7 +119,7 @@ async function loadBriefs(admin: Admin, ids: string[]): Promise<Record<string, B
           {
             isClient: client,
             name: projectName(b.generated_content, client),
-            // Custom briefs name their house in their own field.
+            // Client projects name their house in their own field.
             catalogId: client
               ? (houseForBrief(b.generated_content, 'client').partnerId ?? 'sonant')
               : (catalogPartnerFromBrief(b.generated_content)?.id ?? 'sonant'),
@@ -246,7 +246,7 @@ export async function loadReviewItems(admin: Admin, opts: { ids?: string[]; part
   }
   const missingBriefs = [...rowById.values()].map((r) => r.brief_id).filter((id) => !briefMap[id]);
   Object.assign(briefMap, await loadBriefs(admin, [...new Set(missingBriefs)]));
-  // Custom brief versions are named by their file.
+  // Client project versions are named by their file.
   const clientSendIds = [...rowById.values()].filter((r) => briefMap[r.brief_id]?.isClient).map((r) => r.id);
   const versionNames = Object.fromEntries(
     await Promise.all(

@@ -337,7 +337,7 @@ export default function BriefGenerator({
                   <span className="text-[var(--positive)]">
                     <IconCheck size={14} />
                   </span>
-                  Saved to your practice briefs.
+                  Saved to Practice.
                 </>
               ) : saved.state === 'error' ? (
                 <span className="text-[var(--danger)]">Could not save this one. It is still here to read.</span>

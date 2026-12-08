@@ -60,12 +60,12 @@ export default async function BriefsPage({ searchParams }: { searchParams: Promi
   return (
     <AppPage>
       <AppHeader
-        title="Library briefs"
+        title="Library requests"
         description="What the houses on Sonant want more of. No deadline. The best tracks join their catalogs."
         actions={
           isAdmin ? (
             <Link href="/admin?tab=briefs&new=1" className={btn('secondary', 'md')}>
-              <IconPlus size={14} /> New library brief
+              <IconPlus size={14} /> New library request
             </Link>
           ) : !user ? (
             <Link href="/signup" className={btn('primary', 'md')}>

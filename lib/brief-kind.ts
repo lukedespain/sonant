@@ -17,7 +17,7 @@ export function classifyBrief(brief: {
 }
 
 export const BRIEF_KIND_LABEL: Record<BriefKind, string> = {
-  community: 'Practice brief',
-  catalog: 'Library brief',
-  client: 'Custom brief',
+  community: 'Practice',
+  catalog: 'Library request',
+  client: 'Client project',
 };
