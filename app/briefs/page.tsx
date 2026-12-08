@@ -10,12 +10,10 @@ import { loadCatalogueBriefs } from '@/lib/tc-briefs';
 import { AppHeader, AppPage, btn } from '@/components/ui';
 import BriefGrid, { type BriefCard } from '@/components/BriefGrid';
 import { IconClose, IconPlus } from '@/components/shell/icons';
-import Segmented from '@/components/Segmented';
-import { defaultHouseNames, houseBySlug, readHiddenHouses } from '@/lib/houses';
+import { houseBySlug, readHiddenHouses } from '@/lib/houses';
 
-export default async function BriefsPage({ searchParams }: { searchParams: Promise<{ houses?: string; house?: string }> }) {
+export default async function BriefsPage({ searchParams }: { searchParams: Promise<{ house?: string }> }) {
   const params = await searchParams;
-  const showAll = params.houses === 'all';
   // One house only, from "See all" on a house page.
   const onlyHouse = params.house ? houseBySlug(params.house) : null;
   const admin = createAdminClient();
@@ -48,14 +46,11 @@ export default async function BriefsPage({ searchParams }: { searchParams: Promi
   const withStatus = (list: BriefCard[]) =>
     list.map((b) => ({ ...b, submission: byBrief.get(b.id) ?? null, fit: sound ? soundMatches(sound, b) : [] }));
 
-  // Your houses by default: the ones you added, minus any you hid.
-  const yours = user ? new Set(defaultHouseNames(user.app_metadata)) : null;
+  // Every house, minus any the composer hid on Find houses. One house only from its page.
+  const hidden = new Set(user ? readHiddenHouses(user.app_metadata).map((slug) => houseBySlug(slug)?.name) : []);
   const scoped = onlyHouse
     ? houseBriefs.filter((b) => b.house === onlyHouse.name)
-    : yours && !showAll
-      ? houseBriefs.filter((b) => b.house && yours.has(b.house))
-      : houseBriefs;
-  const hiddenCount = user ? readHiddenHouses(user.app_metadata).length : 0;
+    : houseBriefs.filter((b) => !b.house || !hidden.has(b.house));
 
   return (
     <AppPage>
@@ -95,22 +90,7 @@ export default async function BriefsPage({ searchParams }: { searchParams: Promi
             {onlyHouse.name} house page
           </Link>
         </div>
-      ) : yours && (
-        <div className="flex flex-wrap items-center gap-3 mb-6">
-          <Segmented
-            className=""
-            items={[
-              { href: '/briefs', label: 'Your houses', active: !showAll },
-              { href: '/briefs?houses=all', label: 'All houses', active: showAll },
-            ]}
-          />
-          {hiddenCount > 0 && !showAll && (
-            <Link href="/houses" className="text-[13px] text-[var(--text-dim)] hover:text-[var(--text-primary)]">
-              {hiddenCount} hidden {hiddenCount === 1 ? 'house' : 'houses'}
-            </Link>
-          )}
-        </div>
-      )}
+      ) : null}
 
       <BriefGrid
         briefs={withStatus(scoped)}
@@ -119,7 +99,7 @@ export default async function BriefsPage({ searchParams }: { searchParams: Promi
         admin={isAdmin}
         sound={sound}
         askSound={!isSiteAdmin(user) && !staffHouseFor(user)}
-        emptyText={onlyHouse ? `No open requests from ${onlyHouse.name} right now.` : showAll ? undefined : 'No open requests from your houses. Try All houses, or add more on Find houses.'}
+        emptyText={onlyHouse ? `No open requests from ${onlyHouse.name} right now.` : 'No open requests right now. New ones show up here.'}
       />
     </AppPage>
   );

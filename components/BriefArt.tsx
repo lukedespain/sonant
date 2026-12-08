@@ -22,8 +22,8 @@ export default function BriefArt({
   moods?: string[] | null;
   size?: 'sm' | 'md' | 'lg';
   closed?: boolean;
-  /** Practice briefs paint colour washes only; house briefs keep the diamond. */
-  variant?: 'washes' | 'diamond';
+  /** Practice briefs paint the genre field with no diamond; house briefs keep the diamond. */
+  variant?: 'field' | 'diamond';
   className?: string;
 }) {
   const tagged = (genres?.length ?? 0) + (moods?.length ?? 0) > 0;

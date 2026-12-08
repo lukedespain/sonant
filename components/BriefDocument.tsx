@@ -197,7 +197,7 @@ export default function BriefDocument({
 
       <BriefHero>
         {artSeed ? (
-          <BriefArt seed={artSeed} text={briefArtText(brief)} genres={artTags?.genres} moods={artTags?.moods} size="lg" variant={isClient || isFeatured || partner ? 'diamond' : 'washes'} />
+          <BriefArt seed={artSeed} text={briefArtText(brief)} genres={artTags?.genres} moods={artTags?.moods} size="lg" variant={isClient || isFeatured || partner ? 'diamond' : 'field'} />
         ) : brief.imageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={brief.imageUrl} alt="" className="w-full h-full object-cover" style={{ display: 'block' }} />

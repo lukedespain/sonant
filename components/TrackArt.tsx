@@ -30,10 +30,11 @@ export default function TrackArt({
   seed?: string;
   size?: 'sm' | 'md' | 'lg';
   /** diamond (default): genres behind, moods blended inside the diamond. washes: mood shapes over the genres. hybrid: mood shapes painted inside the diamond. */
-  variant?: 'washes' | 'diamond' | 'hybrid';
+  variant?: 'washes' | 'diamond' | 'field' | 'hybrid';
 }) {
   const art = trackArt(genres, moods, seed);
   if (variant === 'diamond') return <DiamondArt genres={genres} moods={moods} seed={seed} size={size} />;
+  if (variant === 'field') return <DiamondArt genres={genres} moods={moods} seed={seed} size={size} bare />;
   if (variant === 'hybrid') return <HybridArt genres={genres} moods={moods} seed={seed} size={size} />;
   const blur = size === 'sm' ? 4 : size === 'lg' ? 30 : 14;
   // Same inputs, same picture, so a shared id between identical tiles is harmless.
@@ -59,8 +60,11 @@ const DIAMOND_BOX: CSSProperties = {
   clipPath: 'polygon(50% 0, 100% 50%, 50% 100%, 0 50%)',
 };
 
-/** Genres behind, the moods blended inside a hard-edged Sonant diamond. The house style. */
-function DiamondArt({ genres, moods, seed, size }: { genres: string[]; moods: string[]; seed: string; size: 'sm' | 'md' | 'lg' }) {
+/**
+ * Genres behind, the moods blended inside a hard-edged Sonant diamond. The house style.
+ * bare: the same genre field with no diamond, for practice briefs and genre tiles.
+ */
+function DiamondArt({ genres, moods, seed, size, bare = false }: { genres: string[]; moods: string[]; seed: string; size: 'sm' | 'md' | 'lg'; bare?: boolean }) {
   // The genre field, with no mood shapes: the diamond carries the moods.
   const art = trackArt(genres, [], seed);
   const d = diamondArt(moods, seed);
@@ -70,7 +74,7 @@ function DiamondArt({ genres, moods, seed, size }: { genres: string[]; moods: st
     <span aria-hidden className="absolute inset-0 block overflow-hidden" style={{ background: art.base, containerType: 'size' }}>
       <span className="absolute block" style={{ inset: '-18%', backgroundImage: art.fields, filter: `blur(${blur}px)` }} />
       <span className="absolute inset-0 block opacity-[0.12] mix-blend-overlay" style={{ backgroundImage: GRAIN }} />
-      {d ? (
+      {bare ? null : d ? (
         <span className="absolute inset-0 block" style={{ filter: 'drop-shadow(0 2px 6px rgba(0,0,0,0.4))' }}>
           <span className="block overflow-hidden" style={{ ...DIAMOND_BOX, background: d.innerBase }}>
             <span className="absolute block" style={{ inset: '-15%', backgroundImage: d.inner, filter: `blur(${innerBlur}px) saturate(1.1)` }} />

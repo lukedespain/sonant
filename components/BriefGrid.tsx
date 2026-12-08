@@ -79,7 +79,7 @@ function Cover({ brief, className = '', admin = false }: { brief: BriefCard; cla
         genres={brief.genres}
         moods={brief.moods}
         closed={brief.closed}
-        variant={isPractice(brief) ? 'washes' : 'diamond'}
+        variant={isPractice(brief) ? 'field' : 'diamond'}
         className="transition-transform duration-700 ease-out group-hover:scale-[1.06]"
       />
     </div>
@@ -181,7 +181,7 @@ function Row({ brief }: { brief: BriefCard }) {
       className="row-hover grid grid-cols-[56px_minmax(0,1fr)_auto] md:grid-cols-[56px_minmax(0,1fr)_minmax(0,260px)_110px] gap-4 items-center px-4 py-3"
     >
       <span className="relative block w-14 h-10 rounded-lg overflow-hidden bg-[var(--bg-elevated)]">
-        <BriefArt seed={brief.id} text={brief.artText} genres={brief.genres} moods={brief.moods} size="sm" closed={brief.closed} variant={isPractice(brief) ? 'washes' : 'diamond'} />
+        <BriefArt seed={brief.id} text={brief.artText} genres={brief.genres} moods={brief.moods} size="sm" closed={brief.closed} variant={isPractice(brief) ? 'field' : 'diamond'} />
       </span>
       <span className="text-[14px] font-medium truncate">{brief.title}</span>
       <span className="hidden md:block">
@@ -348,8 +348,8 @@ export default function BriefGrid({
               <div className="inline-flex p-1 rounded-full border border-[var(--border-card)] bg-[var(--bg-card)]" role="tablist">
                 {(
                   [
-                    ['foryou', 'For you'],
                     ['all', `All ${briefs.length}`],
+                    ['foryou', 'For you'],
                   ] as const
                 ).map(([id, label]) => (
                   <button
@@ -471,7 +471,7 @@ export default function BriefGrid({
                         className="group relative block w-[140px] sm:w-[168px] aspect-square rounded-2xl overflow-hidden border border-[var(--border-card)] text-left"
                       >
                         <span className="absolute inset-0 transition-transform duration-500 group-hover:scale-[1.06]">
-                          <TrackArt genres={[o.label]} seed={o.label} size="md" variant="washes" />
+                          <TrackArt genres={[o.label]} seed={o.label} size="md" variant="field" />
                         </span>
                         <span className="absolute inset-x-0 top-0 p-3.5 text-[20px] sm:text-[22px] font-semibold leading-[1.05] tracking-[-0.02em] text-white drop-shadow-[0_1px_8px_rgba(0,0,0,0.35)]">
                           {o.label}
