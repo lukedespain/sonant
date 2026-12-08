@@ -4,6 +4,8 @@ import { createClient } from '@/lib/supabase/server';
 import { isAdminView } from '@/lib/admin-view';
 import { readHandoffs } from '@/lib/handoff';
 import { readSound, soundMatches } from '@/lib/sound';
+import { isSiteAdmin } from '@/lib/admin';
+import { staffHouseFor } from '@/lib/house-staff';
 import { loadCatalogueBriefs } from '@/lib/tc-briefs';
 import { AppHeader, AppPage, btn } from '@/components/ui';
 import BriefGrid, { type BriefCard } from '@/components/BriefGrid';
@@ -116,6 +118,7 @@ export default async function BriefsPage({ searchParams }: { searchParams: Promi
         filters
         admin={isAdmin}
         sound={sound}
+        askSound={!isSiteAdmin(user) && !staffHouseFor(user)}
         emptyText={onlyHouse ? `No open requests from ${onlyHouse.name} right now.` : showAll ? undefined : 'No open requests from your houses. Try All houses, or add more on Find houses.'}
       />
     </AppPage>

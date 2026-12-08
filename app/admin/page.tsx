@@ -9,6 +9,7 @@ import PeopleTab from './PeopleTab';
 import HouseDigestTab from './HouseDigestTab';
 import HouseRequestsPanel from './HouseRequestsPanel';
 import ScoutTab from './ScoutTab';
+import SignupsTab from './SignupsTab';
 import { readPicks } from '@/lib/house-picks';
 import { CATALOG_PARTNER_LIST } from '@/lib/partners';
 import UsageMeters from './UsageMeters';
@@ -102,6 +103,7 @@ const HEADERS = {
     description: 'Every track in your catalog: accepted by you and signed by the composer. Click one for its DNA, stems, and catalog link.',
   },
   people: { title: 'People', description: 'Everyone with an account, newest first.' },
+  signups: { title: 'Sign-ups', description: 'How far new composers get, from making an account to a track accepted.' },
   scout: { title: 'Scout', description: 'Tracks composers asked Sonant to scout. Send one to a house when it fits.' },
   houses: { title: 'Houses', description: 'Houses composers are asking for, and curated notes to send a house.' },
   profile: { title: 'House profile', description: 'What composers see on your house page and card.' },
@@ -116,7 +118,7 @@ const STAFF_HEADERS: Partial<Record<keyof typeof HEADERS, { title: string; descr
 export default async function AdminPage({
   searchParams,
 }: {
-  searchParams: Promise<{ tab?: string; queue?: string; kind?: string; new?: string }>;
+  searchParams: Promise<{ tab?: string; queue?: string; kind?: string; new?: string; since?: string }>;
 }) {
   const supabase = await createClient();
   const {
@@ -127,10 +129,10 @@ export default async function AdminPage({
   if (!isSiteAdmin(user) && !staffHouse) redirect('/');
   const partnerId = staffHouse?.partnerId ?? null;
 
-  const { tab, queue, kind, new: isNew } = await searchParams;
+  const { tab, queue, kind, new: isNew, since } = await searchParams;
   const allowed: (keyof typeof HEADERS)[] = staffHouse
     ? ['submissions', 'roster', 'briefs', 'projects', 'catalog', 'profile', 'new']
-    : ['submissions', 'roster', 'briefs', 'projects', 'catalog', 'people', 'houses', 'scout', 'new'];
+    : ['submissions', 'roster', 'briefs', 'projects', 'catalog', 'people', 'signups', 'houses', 'scout', 'new'];
   const active: keyof typeof HEADERS = allowed.includes(tab as keyof typeof HEADERS) ? (tab as keyof typeof HEADERS) : 'submissions';
   void queue;
   void kind;
@@ -192,6 +194,8 @@ export default async function AdminPage({
         <ScoutTab />
       ) : active === 'people' ? (
         <PeopleTab />
+      ) : active === 'signups' ? (
+        <SignupsTab since={since} />
       ) : (
         <SubmissionsTab queue="catalog" partnerId={partnerId} />
       )}

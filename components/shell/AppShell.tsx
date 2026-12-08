@@ -25,6 +25,7 @@ import {
   IconSpark,
   IconStar,
   IconUser,
+  IconUsers,
   IconWaveform,
 } from './icons';
 
@@ -215,6 +216,7 @@ function adminGroups(data: ShellData): NavGroup[] {
         { href: '/admin', label: 'Submissions', icon: IconInbox, badge: data.reviewQueue, match: (p, tab) => p === '/admin' && !tab },
         { href: '/admin?tab=roster', label: 'Roster', icon: IconStar, match: tabIs('roster') },
         { href: '/admin?tab=scout', label: 'Scout', icon: IconEye, match: tabIs('scout') },
+        { href: '/admin?tab=signups', label: 'Sign-ups', icon: IconUsers, match: tabIs('signups') },
       ],
     },
     {

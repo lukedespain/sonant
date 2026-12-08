@@ -4,6 +4,8 @@ import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { loadPracticeBriefs } from '@/lib/tc-briefs';
 import { readSound, soundMatches } from '@/lib/sound';
+import { isSiteAdmin } from '@/lib/admin';
+import { staffHouseFor } from '@/lib/house-staff';
 import BriefGrid from '@/components/BriefGrid';
 import { AppHeader, AppPage, btn } from '@/components/ui';
 import { IconPlus } from '@/components/shell/icons';
@@ -36,7 +38,7 @@ export default async function PracticePage({ searchParams }: { searchParams: Pro
           </Link>
         }
       />
-      <BriefGrid briefs={briefs} filters sound={sound} startForYou={view === 'foryou'} emptyText="No practice briefs yet. Generate the first one." />
+      <BriefGrid briefs={briefs} filters sound={sound} startForYou={view === 'foryou'} askSound={!isSiteAdmin(user) && !staffHouseFor(user)} emptyText="No practice briefs yet. Generate the first one." />
     </AppPage>
   );
 }

@@ -214,6 +214,7 @@ export default function BriefGrid({
   admin = false,
   sound = null,
   startForYou = false,
+  askSound = true,
   emptyText = 'No open requests right now. New ones land here first.',
 }: {
   briefs: BriefCard[];
@@ -229,6 +230,8 @@ export default function BriefGrid({
   sound?: { genres: string[]; moods: string[] } | null;
   /** Open on For you, with your sound picked, as after the welcome step. */
   startForYou?: boolean;
+  /** Show the "Tell us what you write" card to a composer with no sound. Off for admins and house staff. */
+  askSound?: boolean;
   emptyText?: string;
 }) {
   // Every tag in the shared words, so what a card shows is what the menus offer.
@@ -317,7 +320,7 @@ export default function BriefGrid({
 
   return (
     <div>
-      {filters && sound && !hasSound && (
+      {filters && askSound && sound && !hasSound && (
         <Link
           href={`/welcome?next=${encodeURIComponent('/practice?view=foryou')}`}
           className="mb-6 flex items-center justify-between gap-4 rounded-2xl border border-[var(--border-card)] bg-[var(--bg-card)] px-5 py-4 hover:border-[var(--border-hover)] transition-colors"
