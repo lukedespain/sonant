@@ -95,7 +95,7 @@ export default function SoundPicker({
       {/* In the welcome flow the list is long on a phone, so Continue stays in reach at the bottom. */}
       <div
         className={`pt-5 border-t border-[var(--border-base)] flex items-center gap-4 ${
-          onSaved ? 'sticky bottom-[calc(var(--tabbar-h,0px)+var(--player-h,0px))] z-10 bg-[var(--bg-base)] pb-5' : ''
+          onSaved ? 'sticky bottom-0 z-10 bg-[var(--bg-base)] pb-[calc(var(--tabbar-h,0px)+var(--player-h,0px)+20px)]' : ''
         }`}
       >
         <button
