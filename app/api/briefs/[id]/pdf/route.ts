@@ -1,4 +1,6 @@
 import { createElement } from 'react';
+import { after } from 'next/server';
+import { recordBriefDownload } from '@/lib/brief-downloads';
 import { renderToBuffer } from '@react-pdf/renderer';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
@@ -30,9 +32,13 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   if (!row) return new Response('Brief not found.', { status: 404 });
 
   const kind = classifyBrief(row);
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  // Count practice and library downloads, so the admin Sign-ups view can see who is using briefs.
+  if (user && (kind === 'community' || kind === 'catalog')) {
+    after(() => recordBriefDownload(admin, user.id, id, kind === 'community' ? 'practice' : 'library'));
+  }
   if (kind === 'client') {
-    const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
     const manages = !!user && canManageBrief(user, row.generated_content, 'client');
     const allowed = manages || (!!user && isInvited(row.generated_content, user.id));
     if (!allowed) return new Response('Invited composers only.', { status: 403 });

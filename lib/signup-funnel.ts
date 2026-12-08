@@ -4,6 +4,7 @@ import { isSiteAdmin } from '@/lib/admin';
 import { staffHouseFor } from '@/lib/house-staff';
 import { readSound } from '@/lib/sound';
 import { listLibraryOwners } from '@/lib/tracks';
+import { readBriefDownloads } from '@/lib/brief-downloads';
 
 type AdminClient = ReturnType<typeof createAdminClient>;
 
@@ -12,6 +13,7 @@ export const FUNNEL_STEPS = [
   { key: 'signedUp', label: 'Signed up', hint: 'Made an account.' },
   { key: 'confirmed', label: 'Confirmed email', hint: 'Tapped the link in the confirmation email.' },
   { key: 'sound', label: 'Picked a sound', hint: 'Told us the genres and moods they write.' },
+  { key: 'downloaded', label: 'Downloaded a brief', hint: 'Downloaded a practice or library brief PDF. Counted from 8 Dec 2026.' },
   { key: 'practice', label: 'Made a practice brief', hint: 'Generated at least one practice brief.' },
   { key: 'uploaded', label: 'Uploaded a track', hint: 'Has a track in My music or sent one to a brief.' },
   { key: 'submitted', label: 'Sent to a brief', hint: 'Sent a track to a library or custom brief.' },
@@ -81,6 +83,10 @@ export async function loadFunnel(admin: AdminClient, sinceDays: number | null): 
       sound: (() => {
         const s = readSound(u.user_metadata);
         return s.genres.length + s.moods.length > 0;
+      })(),
+      downloaded: (() => {
+        const d = readBriefDownloads(u.app_metadata);
+        return Object.keys(d.practice ?? {}).length + Object.keys(d.library ?? {}).length > 0;
       })(),
       practice: madePractice.has(u.id),
       uploaded: hasLibrary.has(u.id) || submitted.has(u.id),
