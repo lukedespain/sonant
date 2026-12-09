@@ -1,7 +1,7 @@
 import type { Reference } from '@/components/BriefDocument';
 import { MAX_REFERENCES } from '@/lib/request-form';
 
-/** What can be changed on a library request, and how long each part can be. */
+/** What can be changed on a library brief, and how long each part can be. */
 export const BRIEF_LIMITS = {
   projectTitle: 120,
   project: 400,

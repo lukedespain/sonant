@@ -41,13 +41,13 @@ export default function HouseCard({
         </Link>
       </h3>
       <p className="mt-0.5 text-[12px] text-[var(--text-dim)]">
-        {hidden ? 'Hidden from your requests and alerts' : [house.where, house.focus].join(' · ')}
+        {hidden ? 'Hidden from your briefs and alerts' : [house.where, house.focus].join(' · ')}
       </p>
       {/* Two lines of room for every blurb, so the cards line up. */}
       <p className="mt-3 text-[14px] text-[var(--text-muted)] leading-[1.45] line-clamp-2 min-h-[2.9em]">{house.blurb}</p>
       <div className="mt-auto pt-5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-[var(--text-dim)]">
         <span className="tabular-nums">
-          {briefCount} {house.join === 'everyone' ? (briefCount === 1 ? 'practice brief' : 'practice briefs') : briefCount === 1 ? 'request' : 'requests'}
+          {briefCount} {house.join === 'everyone' ? (briefCount === 1 ? 'practice brief' : 'practice briefs') : briefCount === 1 ? 'brief' : 'briefs'}
         </span>
         {reply && (
           <>

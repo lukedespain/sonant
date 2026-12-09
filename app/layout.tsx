@@ -18,7 +18,7 @@ import { catalogPartnerFromBrief } from "@/lib/partners";
 // Branch previews stay out of search. Netlify sets CONTEXT=production for sonant.ac.
 export const metadata: Metadata = {
   title: "Sonant",
-  description: "Sonant gives composers a way to practice writing to spec, and a direct line to real sync work: library requests from music libraries and client projects from music supervisors.",
+  description: "Sonant gives composers a way to practice writing to spec, and a direct line to real sync work: library briefs from music libraries and client projects from music supervisors.",
   robots: process.env.DEPLOY_CONTEXT === 'production' ? undefined : { index: false, follow: false },
 };
 

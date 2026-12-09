@@ -148,15 +148,15 @@ export default async function ProjectsPage() {
             </div>
             <h2 className="text-[24px] md:text-[28px] font-semibold tracking-[-0.03em] leading-tight">Client projects open up when you join a roster</h2>
             <p className="mt-3 text-[15px] text-[var(--text-muted)] leading-relaxed">
-              Get a track accepted on a library request and you join the roster of that house, tagged for the genres and moods it nails. When a client needs that sound, you get invited here.
+              Get a track accepted on a library brief and you join the roster of that house, tagged for the genres and moods it nails. When a client needs that sound, you get invited here.
             </p>
             <Link href="/briefs" className={btn('primary', 'md', 'mt-7')}>
-              See library requests
+              See library briefs
             </Link>
           </div>
           <ol className="flex flex-col gap-3">
             {[
-              { icon: IconWaveform, title: 'Write to a library request', body: 'Download it, write the track, and submit it.' },
+              { icon: IconWaveform, title: 'Write to a library brief', body: 'Download it, write the track, and submit it.' },
               { icon: IconStar, title: 'Get a track accepted', body: 'You join the roster, tagged by what your track nails.' },
               { icon: IconMessage, title: 'Get invited to client projects', body: 'Custom songs for client jobs in your lane, with notes from the house.' },
             ].map((step) => (

@@ -8,7 +8,7 @@ import { sendSubmissionReceivedEmail } from '@/lib/email';
 import { sendLibraryTrack } from '@/lib/tracks';
 
 /**
- * Send a track from My music to a library request. The audio is copied into
+ * Send a track from My music to a library brief. The audio is copied into
  * an ordinary submission, so review works the same as a brief upload.
  */
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -21,7 +21,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
   const body = (await req.json().catch(() => ({}))) as { briefId?: unknown };
   const briefId = typeof body.briefId === 'string' ? body.briefId : '';
-  if (!briefId) return NextResponse.json({ error: 'Pick a request to send it to.' }, { status: 400 });
+  if (!briefId) return NextResponse.json({ error: 'Pick a brief to send it to.' }, { status: 400 });
 
   if (!isSiteAdmin(user) && validateRights(readRights(user.user_metadata)) !== null) {
     return NextResponse.json({ error: 'Finish your profile first: your PRO and IPI.' }, { status: 400 });

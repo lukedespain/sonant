@@ -26,7 +26,7 @@ export type LibraryRow = {
   fits: number;
   sentCount: number;
   lockedTo: string | null;
-  /** Accepted on a library request. A later demo on a client project does not change that. */
+  /** Accepted on a library brief. A later demo on a client project does not change that. */
   inCatalog: boolean;
   latest: { house: string; status: string; briefId: string; briefTitle: string; at: string; project?: boolean } | null;
   createdAt: string;
@@ -74,7 +74,7 @@ export default function DashboardView({
   moodOptions: string[];
 }) {
   const router = useRouter();
-  // Houses that have taken at least one track: library requests and client projects, not practice.
+  // Houses that have taken at least one track: library briefs and client projects, not practice.
   const houses = [...new Set(submissions.filter((s) => s.status === 'accepted' && s.briefType !== 'community' && s.houseName && s.houseName !== 'Sonant').map((s) => s.houseName!))];
   const [name, setName] = useState(initialName);
   const [email, setEmail] = useState(initialEmail);
@@ -337,7 +337,7 @@ export default function DashboardView({
         <AppHeader
           eyebrow={firstName ? `Hi ${firstName}` : undefined}
           title="Submissions"
-          description="Songs you sent to library requests and client projects."
+          description="Songs you sent to library briefs and client projects."
           actions={
             <Link href="/briefs" className={btn('secondary', 'md')}>
               Find a request

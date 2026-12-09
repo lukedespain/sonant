@@ -140,7 +140,7 @@ function Step({ n, title, done, children }: { n: number; title: string; done: bo
 /** "Brief A (House)", "Brief A (House) and Brief B (House)", or "3 other requests". */
 function sendList(list: { briefTitle: string; houseName: string }[]) {
   const named = list.map((w) => `${w.briefTitle} (${w.houseName})`);
-  if (named.length > 3) return `${named.length} other requests`;
+  if (named.length > 3) return `${named.length} other briefs`;
   return named.length === 1 ? named[0] : `${named.slice(0, -1).join(', ')} and ${named[named.length - 1]}`;
 }
 

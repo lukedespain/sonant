@@ -23,7 +23,7 @@ export default function LockedCustomBriefs({
   const body =
     state === 'roster'
       ? `You are on ${houseName}'s roster. When a client brief fits your sound, ${houseName} invites you and it shows here.`
-      : `Real client jobs with a demo fee and a fee if your track wins. Get a track accepted on one of ${houseName}'s library requests and you join its roster. That is how you get invited.`;
+      : `Real client jobs with a demo fee and a fee if your track wins. Get a track accepted on one of ${houseName}'s library briefs and you join its roster. That is how you get invited.`;
   const placeholders = Math.min(Math.max(openCount, 2), 3);
 
   return (

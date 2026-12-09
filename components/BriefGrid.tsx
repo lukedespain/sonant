@@ -222,7 +222,7 @@ export default function BriefGrid({
   startForYou = false,
   askSound = true,
   browse = false,
-  emptyText = 'No open requests right now. New ones land here first.',
+  emptyText = 'No open briefs right now. New ones land here first.',
 }: {
   briefs: BriefCard[];
   /** False for the homepage's plain row of cards. */

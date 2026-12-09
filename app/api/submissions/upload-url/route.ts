@@ -65,7 +65,7 @@ export async function POST(req: Request) {
     .single();
   if (!brief) return NextResponse.json({ error: 'Brief not found' }, { status: 404 });
   if (isOpenCatalog(brief.generated_content) && !isSiteAdmin(user)) {
-    return NextResponse.json({ error: 'That request is not open.' }, { status: 403 });
+    return NextResponse.json({ error: 'That brief is not open.' }, { status: 403 });
   }
   // Client projects: open to invited composers and admins, and free.
   const isProject = isClientBriefRecord(brief);

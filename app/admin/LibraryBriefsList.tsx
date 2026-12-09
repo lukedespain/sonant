@@ -53,7 +53,7 @@ function State({ brief, counts }: { brief: BriefCard; counts: Counts }) {
 }
 
 /**
- * Every library request a house has posted, newest first, with how many tracks
+ * Every library brief a house has posted, newest first, with how many tracks
  * came in. The star picks the one that leads the house's page.
  */
 export default async function LibraryBriefsList({ houseName = null }: { houseName?: string | null }) {
@@ -73,7 +73,7 @@ export default async function LibraryBriefsList({ houseName = null }: { houseNam
   if (briefs.length === 0) {
     return (
       <div className="rounded-2xl border border-dashed border-[var(--border-subtle)] px-6 py-16 text-center">
-        <p className="text-[17px] font-semibold tracking-[-0.015em]">No library requests yet</p>
+        <p className="text-[17px] font-semibold tracking-[-0.015em]">No library briefs yet</p>
         <p className="mt-2 text-[14px] text-[var(--text-muted)] max-w-sm mx-auto leading-relaxed">
           Post what your catalog wants more of. It shows on your house page and to every composer on Sonant.
         </p>

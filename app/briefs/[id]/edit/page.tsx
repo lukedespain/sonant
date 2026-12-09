@@ -11,7 +11,7 @@ import CatalogBriefsForm from '@/app/admin/CatalogBriefsForm';
 import { AppHeader, AppPage } from '@/components/ui';
 import { IconChevronLeft } from '@/components/shell/icons';
 
-export const metadata: Metadata = { title: 'Edit request · Sonant' };
+export const metadata: Metadata = { title: 'Edit brief · Sonant' };
 
 export default async function EditRequestPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -33,12 +33,12 @@ export default async function EditRequestPage({ params }: { params: Promise<{ id
         href={`/briefs/${id}`}
         className="inline-flex items-center gap-1.5 h-8 pl-2 pr-3 -ml-2 mb-4 rounded-full text-[13px] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--accent-soft)] transition-colors"
       >
-        <IconChevronLeft size={14} /> Back to the request
+        <IconChevronLeft size={14} /> Back to the brief
       </Link>
       <AppHeader
         eyebrow={house.name}
-        title="Edit request"
-        description="Change any answer and save. We rewrite the request page from your answers and keep its link, cover, and submissions."
+        title="Edit brief"
+        description="Change any answer and save. We rewrite the brief page from your answers and keep its link, cover, and submissions."
       />
       <CatalogBriefsForm lockedHouse={house.partnerId} initial={formFromBrief(row.generated_content)} editId={id} />
     </AppPage>

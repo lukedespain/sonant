@@ -20,7 +20,7 @@ export default function HouseHideButton({ slug, hidden }: { slug: string; hidden
           router.refresh();
         })
       }
-      title={hidden ? 'Show its requests again' : 'Hide its requests and alerts'}
+      title={hidden ? 'Show its briefs again' : 'Hide its briefs and alerts'}
       className={btn('ghost', 'sm', 'disabled:opacity-50')}
     >
       {hidden ? (

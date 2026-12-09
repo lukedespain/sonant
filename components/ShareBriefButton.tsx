@@ -15,10 +15,10 @@ export default function ShareBriefButton({
   briefId: string;
   briefName: string;
   loggedIn: boolean;
-  /** Library requests and practice briefs get their own email and words. */
+  /** Library briefs and practice briefs get their own email and words. */
   kind?: 'catalog' | 'practice';
 }) {
-  const noun = kind === 'catalog' ? 'request' : 'brief';
+  const noun = 'brief';
   const [preview, setPreview] = useState<{ subject: string; html: string; from: string } | null>(null);
   const [previewing, setPreviewing] = useState(false);
 

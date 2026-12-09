@@ -44,7 +44,7 @@ function Choice({ on, onClick, children }: { on: boolean; onClick: () => void; c
 }
 
 function targetLabel(b: UploadTarget) {
-  return b.kind === 'catalog' ? `${b.house} · Library request` : 'Practice brief';
+  return b.kind === 'catalog' ? `${b.house} · Library brief` : 'Practice brief';
 }
 
 /** Pick the brief a track was written for: search by name or paste its link. */
@@ -138,8 +138,8 @@ function BriefSearch({
 
 /**
  * Add a track to My music in four short steps, and send it on when it was
- * written for a library request. Opened from My music, a practice brief, or a
- * library request (which fills in the brief).
+ * written for a library brief. Opened from My music, a practice brief, or a
+ * library brief (which fills in the brief).
  */
 export default function UploadTrackButton({
   className,
@@ -372,7 +372,7 @@ export default function UploadTrackButton({
             {step === 1 && (
               <>
                 <div>
-                  <span className={fieldLabel}>Genres and moods. These decide which requests it fits.</span>
+                  <span className={fieldLabel}>Genres and moods. These decide which briefs it fits.</span>
                   <TagPicker genreOptions={GENRE_OPTIONS} moodOptions={MOOD_OPTIONS} value={tags} onChange={setTags} strike={false} />
                 </div>
                 <div>

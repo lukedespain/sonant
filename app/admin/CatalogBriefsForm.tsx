@@ -178,7 +178,7 @@ export default function CatalogBriefsForm({
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
-    if (!form.title.trim()) return setError('Give the request a name.');
+    if (!form.title.trim()) return setError('Give the brief a name.');
     if (!form.sound.trim() && !form.notes.trim() && files.length === 0) return setError('Describe the sound you want.');
     const nameless = form.references.findIndex((r) => !r.track.trim() && !r.audioPath && r.link.trim());
     if (nameless >= 0) return setError(`Add the artist and song for reference ${nameless + 1}.`);
@@ -205,7 +205,7 @@ export default function CatalogBriefsForm({
 
   return (
     <form onSubmit={handleSubmit} className="max-w-2xl flex flex-col divide-y divide-[var(--border-base)] [&>section]:pb-8">
-      <Part title="The request" help="Composers see the name first, then where the music is going.">
+      <Part title="The brief" help="Composers see the name first, then where the music is going.">
         {!lockedHouse && !editId && (
           <div>
             <span className={fieldLabel}>House</span>
@@ -367,10 +367,10 @@ export default function CatalogBriefsForm({
         {error && <p className="text-[13px] text-[var(--danger)]">{error}</p>}
         <div className="flex flex-wrap items-center gap-3">
           <button type="submit" disabled={submitting} className={btn('primary', 'lg')}>
-            {submitting ? 'Writing the request…' : editId ? 'Save changes' : 'Post request'}
+            {submitting ? 'Writing the brief…' : editId ? 'Save changes' : 'Post brief'}
           </button>
           <span className="text-[12px] text-[var(--text-dim)]">
-            {submitting ? 'This takes about half a minute.' : 'We turn your answers into the request page composers see.'}
+            {submitting ? 'This takes about half a minute.' : 'We turn your answers into the brief page composers see.'}
           </span>
         </div>
       </section>

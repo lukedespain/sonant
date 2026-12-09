@@ -258,7 +258,7 @@ export function EditReferences({ references, searchLinks }: { references: Refere
   );
 }
 
-/** The editor around a library request: holds the changes and saves them in one go. */
+/** The editor around a library brief: holds the changes and saves them in one go. */
 export function BriefEditProvider({ briefId, initial, children }: { briefId: string; initial: BriefDraft; children: ReactNode }) {
   const router = useRouter();
   const [draft, setDraftState] = useState<BriefDraft>(initial);

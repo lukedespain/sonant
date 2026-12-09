@@ -12,7 +12,7 @@ import { catalogPartnerFromBrief } from '@/lib/partners';
 import { isOpenCatalog } from '@/lib/open-catalog';
 
 /**
- * The Sonant team sends a composer's opted-in track to a library request.
+ * The Sonant team sends a composer's opted-in track to a library brief.
  * It goes in as already shortlisted for the house, and the composer is told.
  */
 export async function POST(req: Request) {
@@ -26,7 +26,7 @@ export async function POST(req: Request) {
   const userId = typeof body.userId === 'string' ? body.userId : '';
   const trackId = typeof body.trackId === 'string' ? body.trackId : '';
   const briefId = typeof body.briefId === 'string' ? body.briefId : '';
-  if (!userId || !trackId || !briefId) return NextResponse.json({ error: 'Pick a request first.' }, { status: 400 });
+  if (!userId || !trackId || !briefId) return NextResponse.json({ error: 'Pick a brief first.' }, { status: 400 });
 
   const admin = createAdminClient();
   const track = (await readLibrary(admin, userId)).find((t) => t.id === trackId);

@@ -13,10 +13,10 @@ export const FUNNEL_STEPS = [
   { key: 'signedUp', label: 'Signed up', hint: 'Made an account.' },
   { key: 'confirmed', label: 'Confirmed email', hint: 'Tapped the link in the confirmation email.' },
   { key: 'sound', label: 'Picked a sound', hint: 'Told us the genres and moods they write.' },
-  { key: 'downloaded', label: 'Downloaded a brief', hint: 'Downloaded a practice or library request PDF. Counted from 8 Dec 2026.' },
+  { key: 'downloaded', label: 'Downloaded a brief', hint: 'Downloaded a practice or library brief PDF. Counted from 8 Dec 2026.' },
   { key: 'practice', label: 'Made a practice brief', hint: 'Generated at least one practice brief.' },
   { key: 'uploaded', label: 'Uploaded a track', hint: 'Has a track in My music or sent one to a brief.' },
-  { key: 'submitted', label: 'Sent to a brief', hint: 'Sent a track to a library request or client project.' },
+  { key: 'submitted', label: 'Sent to a brief', hint: 'Sent a track to a library brief or client project.' },
   { key: 'accepted', label: 'Accepted', hint: 'A house took one of their tracks.' },
 ] as const;
 

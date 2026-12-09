@@ -108,7 +108,7 @@ export default async function BrowseBriefPage({ params, searchParams }: PageProp
             Client projects are custom songs and compositions for a house’s clients. Get a track accepted by a house and you join its roster. Client projects open up from there.
           </p>
           <Link href="/briefs" className={btn('primary', 'md', 'mt-8')}>
-            See library requests
+            See library briefs
           </Link>
         </div>
       </AppPage>
@@ -232,12 +232,12 @@ export default async function BrowseBriefPage({ params, searchParams }: PageProp
           href={canEdit ? '/admin?tab=briefs' : isFeatured ? '/briefs' : '/practice'}
           className="inline-flex items-center gap-1.5 h-8 pl-2 pr-3 -ml-2 rounded-full text-[13px] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--accent-soft)] transition-colors"
         >
-          <IconChevronLeft size={14} /> {isFeatured ? 'All library requests' : 'All practice'}
+          <IconChevronLeft size={14} /> {isFeatured ? 'All library briefs' : 'All practice'}
         </Link>
         <div className="flex items-center gap-2">
           {canEdit && !editing && (
             <Link href={`/briefs/${briefRow.id}?edit=1`} className={btn('secondary', 'sm')}>
-              <IconPen size={13} /> Edit request
+              <IconPen size={13} /> Edit brief
             </Link>
           )}
           {!isClientBrief && <ShareBriefButton briefId={briefRow.id} briefName={title} loggedIn={!!user} kind={isFeatured ? "catalog" : "practice"} />}
@@ -316,7 +316,7 @@ export default async function BrowseBriefPage({ params, searchParams }: PageProp
             <div className="min-w-0 flex-1">
               <p className="text-[14px] font-medium truncate">{title}</p>
               <p className="text-[12px] text-[var(--text-dim)] truncate">
-                {submissionState ? submissionState.line : isClientBrief ? 'Client project' : isFeatured ? 'Library request' : 'Practice brief'}
+                {submissionState ? submissionState.line : isClientBrief ? 'Client project' : isFeatured ? 'Library brief' : 'Practice brief'}
               </p>
             </div>
             <div className="shrink-0">

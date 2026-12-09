@@ -51,7 +51,7 @@ export async function POST(req: Request) {
   }
   let sourceText = form ? requestFormToSource(form) : String(formData.get('sourceText') ?? '');
   const projectTitle = form ? form.title : String(formData.get('projectTitle') ?? '');
-  if (!projectTitle.trim()) return NextResponse.json({ error: 'Add a request title.' }, { status: 400 });
+  if (!projectTitle.trim()) return NextResponse.json({ error: 'Add a brief title.' }, { status: 400 });
 
   // Editing an existing request: same house, same page, rewritten from the new answers.
   const editId = String(formData.get('editId') ?? '');

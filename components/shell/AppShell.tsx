@@ -61,7 +61,7 @@ type NavItem = {
 const isProfileTab = (tab: string | null) => tab === 'profile' || tab === 'info' || tab === 'settings';
 
 // What you can write for, in the order a composer climbs: practice, then
-// library requests, then paid briefs.
+// library briefs, then paid briefs.
 function briefItems(data: ShellData): NavItem[] {
   return [
     {
@@ -73,7 +73,7 @@ function briefItems(data: ShellData): NavItem[] {
     },
     {
       href: '/briefs',
-      label: 'Library requests',
+      label: 'Library briefs',
       icon: IconBriefs,
       flow: 'briefs',
       match: (p) => p === '/briefs' || p.startsWith('/briefs/'),
@@ -148,7 +148,7 @@ function staffGroups(data: ShellData): NavGroup[] {
         { href: '/admin?tab=new', label: 'New brief', icon: IconPlus, match: tabIs('new') },
         {
           href: '/admin?tab=briefs',
-          label: 'Library requests',
+          label: 'Library briefs',
           icon: IconBriefs,
           flow: 'requests',
           match: (p, tab) => (p === '/admin' && tab === 'briefs') || p.startsWith('/briefs/'),
@@ -197,7 +197,7 @@ function adminGroups(data: ShellData): NavGroup[] {
         { href: '/admin?tab=new', label: 'New brief', icon: IconPlus, match: tabIs('new') },
         {
           href: '/admin?tab=briefs',
-          label: 'Library requests',
+          label: 'Library briefs',
           icon: IconBriefs,
           match: (p, tab) => (p === '/admin' && tab === 'briefs') || p.startsWith('/briefs/'),
         },
@@ -397,7 +397,7 @@ function SidebarContent({ data, onNavigate }: { data: ShellData; onNavigate?: ()
             </>
           ) : (
             <>
-              <Section label="Briefs">
+              <Section label="Write">
                 <NavLinks items={briefItems(data)} onNavigate={onNavigate} />
               </Section>
               <Section label="You">
@@ -480,7 +480,7 @@ function tabItems(data: ShellData): NavItem[] {
   const [submissions, music] = youItems(data);
   return [
     { ...practice, label: 'Practice' },
-    { ...library, label: 'Requests' },
+    { ...library, label: 'Briefs' },
     music,
     submissions,
   ];

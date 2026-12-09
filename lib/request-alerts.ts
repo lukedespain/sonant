@@ -11,7 +11,7 @@ import { listLibraryOwners, loadLibrary, readLibrary } from '@/lib/tracks';
 type AdminClient = ReturnType<typeof createAdminClient>;
 
 /**
- * Tell every composer whose tracks share tags with a new library request.
+ * Tell every composer whose tracks share tags with a new library brief.
  * One alert and one email per composer, listing the tracks that fit.
  */
 export async function alertMatchingTracks(admin: AdminClient, briefId: string): Promise<number> {
@@ -24,7 +24,7 @@ export async function alertMatchingTracks(admin: AdminClient, briefId: string): 
     tempo: c.tempo ?? null,
     vocals: vocalKind(c.vocals),
   };
-  const title = c.projectTitle || c.codename || 'A new request';
+  const title = c.projectTitle || c.codename || 'A new brief';
   const houseRecord = houseForBrief(brief.generated_content);
   const house = houseRecord.name;
   const url = `${siteUrl()}/briefs/${briefId}`;
@@ -46,7 +46,7 @@ export async function alertMatchingTracks(admin: AdminClient, briefId: string): 
     try {
       await addNotification(admin, userId, {
         type: 'request_match',
-        title: `New ${house} request fits ${fits.length === 1 ? 'one of your tracks' : `${fits.length} of your tracks`}`,
+        title: `New ${house} brief fits ${fits.length === 1 ? 'one of your tracks' : `${fits.length} of your tracks`}`,
         body: `${title}: ${names.slice(0, 3).join(', ')}`,
         href: fits.length === 1 ? `/tracks/${fits[0].id}` : `/briefs/${briefId}`,
       });

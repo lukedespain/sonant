@@ -27,7 +27,7 @@ export default async function WelcomePage({ searchParams }: { searchParams: Prom
       <p className="text-[13px] text-[var(--text-muted)] mb-2">{first ? `Welcome, ${first}` : 'Welcome to Sonant'}</p>
       <h1 className="text-[28px] md:text-[34px] font-semibold tracking-[-0.03em] leading-[1.1] text-balance">What do you write?</h1>
       <p className="mt-2.5 mb-8 text-[15px] text-[var(--text-muted)] leading-relaxed max-w-xl">
-        Pick a few genres and moods. Practice and library requests show the best fits first. You can change it any time in your profile.
+        Pick a few genres and moods. Practice and library briefs show the best fits first. You can change it any time in your profile.
       </p>
       <WelcomeSound
         initial={sound}

@@ -164,7 +164,7 @@ export type SentStatus = {
   status: string;
   at: string;
   exclusive: boolean;
-  /** A version on a client project, not a send to a library request. */
+  /** A version on a client project, not a send to a library brief. */
   project: boolean;
 };
 
@@ -245,7 +245,7 @@ export async function trackAudioUrl(admin: AdminClient, track: LibraryTrack) {
 }
 
 /**
- * Copy a library track into a submission for one library request. Used when a
+ * Copy a library track into a submission for one library brief. Used when a
  * composer presses Send, and when the Sonant team sends a scouted track.
  */
 export async function sendLibraryTrack(
@@ -263,8 +263,8 @@ export async function sendLibraryTrack(
     .select('id, user_id, brief_type, generated_content')
     .eq('id', params.briefId)
     .maybeSingle();
-  if (!brief || classifyBrief(brief) !== 'catalog') return { error: 'Tracks from My music go to library requests only.' };
-  if (isOpenCatalog(brief.generated_content) && !params.byTeam) return { error: 'That request is not open.' };
+  if (!brief || classifyBrief(brief) !== 'catalog') return { error: 'Tracks from My music go to library briefs only.' };
+  if (isOpenCatalog(brief.generated_content) && !params.byTeam) return { error: 'That brief is not open.' };
 
   const submissionId = crypto.randomUUID();
   const fileName = track.storagePath.split('/').pop() ?? 'track.mp3';
@@ -297,7 +297,7 @@ export async function sendLibraryTrack(
   }
   await joinHouseForBrief(admin, params.userId, brief.generated_content);
   const c = (brief.generated_content ?? {}) as { projectTitle?: string; codename?: string };
-  return { submissionId, track, briefTitle: c.projectTitle || c.codename || 'a request' };
+  return { submissionId, track, briefTitle: c.projectTitle || c.codename || 'a brief' };
 }
 
 /** Statuses a send can still change from: the house has not decided yet. */

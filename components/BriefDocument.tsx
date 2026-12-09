@@ -73,7 +73,7 @@ export interface Brief {
 /** Human label for a brief, shared by the page and the PDF. */
 export function briefKindLabel(brief: Pick<Brief, 'kind' | 'catalogId'>, isCatalog: boolean): string {
   if (brief.kind === 'client') return 'Client project';
-  if (isCatalog || catalogPartnerFromBrief(brief)) return 'Library request';
+  if (isCatalog || catalogPartnerFromBrief(brief)) return 'Library brief';
   return 'Practice';
 }
 
@@ -268,7 +268,7 @@ export default function BriefDocument({
           </p>
           {editing && (
             <p className="no-print mt-4 rounded-xl border border-dashed border-[var(--border-subtle)] px-4 py-3 text-[13px] text-[var(--text-muted)] max-w-2xl">
-              These are {house.name}&apos;s standing terms, the same on every library request, so they are not changed here. To change them, ask the Sonant team.
+              These are {house.name}&apos;s standing terms, the same on every library brief, so they are not changed here. To change them, ask the Sonant team.
             </p>
           )}
         </Row>

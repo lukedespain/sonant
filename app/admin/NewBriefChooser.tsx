@@ -5,7 +5,7 @@ const CHOICES = [
   {
     href: '/admin?tab=briefs&new=1',
     icon: IconBriefs,
-    title: 'Library request',
+    title: 'Library brief',
     body: 'What your catalog wants more of. Every composer on Sonant sees it and can write to it.',
   },
   {

@@ -95,7 +95,7 @@ function Artwork({ dna, seed, size = 40 }: { dna: { genres: string[]; moods: str
 function kindLabel(sub: { briefType?: string; houseName?: string }) {
   if (isProject(sub)) return sub.houseName && sub.houseName !== 'Sonant' ? `${sub.houseName} · Client project` : 'Client project';
   if (sub.briefType === 'community') return 'Practice brief';
-  return sub.houseName ? `${sub.houseName} · Library request` : 'Library request';
+  return sub.houseName ? `${sub.houseName} · Library brief` : 'Library brief';
 }
 
 type Status = { label: string; tone: React.ComponentProps<typeof StatusPill>['tone']; pulse?: boolean };
@@ -144,7 +144,7 @@ function livesOf(sends: SubmissionItem[], lockedTo?: string | null): Lives {
 
 function briefCount(l: Lives) {
   const n = (count: number, word: string) => (count ? `${count} ${word}${count === 1 ? '' : 's'}` : null);
-  return [n(l.library, 'library request'), n(l.custom, 'client project'), n(l.practice, 'practice brief')].filter(Boolean).join(' · ');
+  return [n(l.library, 'library brief'), n(l.custom, 'client project'), n(l.practice, 'practice brief')].filter(Boolean).join(' · ');
 }
 
 /** What the side panel shows: a track in My music, one of its sends, or a track sent straight to a request. */
@@ -293,7 +293,7 @@ function libraryStatus(t: LibraryRow): Status {
     return t.latest.status === 'accepted' || t.latest.status === 'not_accepted' ? s : { label: 'In a client project', tone: 'info' };
   }
   if (t.latest) return composerStatus({ status: t.latest.status, briefType: 'catalog' });
-  if (t.fits > 0) return { label: `Fits ${t.fits} ${t.fits === 1 ? 'request' : 'requests'}`, tone: 'live' };
+  if (t.fits > 0) return { label: `Fits ${t.fits} ${t.fits === 1 ? 'brief' : 'briefs'}`, tone: 'live' };
   return { label: 'Not sent yet', tone: 'muted' };
 }
 
@@ -421,10 +421,10 @@ export default function SubmissionHistory({
       <EmptyState
         icon={<IconWaveform size={18} />}
         title="No music here yet"
-        body="Upload a finished track to see which requests it fits, or find a library request and write to it. Every track shows up here with where it went and how it is doing."
+        body="Upload a finished track to see which requests it fits, or find a library brief and write to it. Every track shows up here with where it went and how it is doing."
         action={
           <Link href="/briefs" className={btn('primary', 'md')}>
-            See library requests
+            See library briefs
           </Link>
         }
       />
@@ -619,7 +619,7 @@ function SubmissionQueue({ items, tracks, onOpen }: { items: SubmissionItem[]; t
         body="When you send a track to a brief, it shows up here with where it stands."
         action={
           <Link href="/briefs" className={btn('primary', 'md')}>
-            See library requests
+            See library briefs
           </Link>
         }
       />
@@ -1220,7 +1220,7 @@ function TrackSheet({
             ) : (
               <p className="text-[14px] text-[var(--text-muted)] leading-relaxed">
                 Not sent anywhere yet.
-                {track && track.fits > 0 ? ` It fits ${track.fits} open ${track.fits === 1 ? 'request' : 'requests'}.` : ''}
+                {track && track.fits > 0 ? ` It fits ${track.fits} open ${track.fits === 1 ? 'brief' : 'briefs'}.` : ''}
               </p>
             )}
           </section>
@@ -1242,10 +1242,10 @@ function TrackSheet({
             <div className="mt-9 rounded-2xl border border-[var(--border-card)] bg-[var(--bg-card)] p-5">
               <p className="text-[14px] font-medium">Give it another life</p>
               <p className="mt-1 text-[13px] text-[var(--text-muted)] leading-relaxed">
-                The client went another way, but the track is still yours. If it fits a library request, submit it there. It might be right for the next project.
+                The client went another way, but the track is still yours. If it fits a library brief, submit it there. It might be right for the next project.
               </p>
               <Link href="/briefs" className={btn('secondary', 'sm', 'mt-4')}>
-                See library requests
+                See library briefs
               </Link>
             </div>
           )}

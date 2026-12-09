@@ -247,10 +247,10 @@ export default async function TrackPage({
         <>
           <section className="mt-10">
             <h2 className="text-[17px] font-semibold tracking-[-0.02em]">
-              {fits.length ? `Fits ${fits.length} open ${fits.length === 1 ? 'request' : 'requests'}` : 'No close matches yet'}
+              {fits.length ? `Fits ${fits.length} open ${fits.length === 1 ? 'brief' : 'briefs'}` : 'No close matches yet'}
             </h2>
             <p className="mt-1 mb-3 text-[13px] text-[var(--text-muted)]">
-              {fits.length ? 'Requests that match its genre, mood, and tempo.' : 'No open request matches its genre, mood, and tempo right now. You can still send it below.'}
+              {fits.length ? 'Briefs that match its genre, mood, and tempo.' : 'No open brief matches its genre, mood, and tempo right now. You can still send it below.'}
             </p>
             {fits.length > 0 && (
               <ul className={`${card} divide-y divide-[var(--border-base)] overflow-hidden`}>
