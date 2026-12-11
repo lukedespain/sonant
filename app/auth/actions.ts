@@ -1,6 +1,8 @@
 'use server';
 
 import { redirect } from 'next/navigation';
+import { cookies } from 'next/headers';
+import { SOURCE_COOKIE, cleanSource } from '@/lib/signup-source';
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import { isUserId, safeInternalPath } from '@/lib/referrals';
@@ -22,6 +24,7 @@ export async function signUp(formData: FormData) {
   const referredBy = isUserId(referredByRaw)
     ? referredByRaw
     : await resolveReferrerId(createAdminClient(), referredByRaw);
+  const source = cleanSource((await cookies()).get(SOURCE_COOKIE)?.value);
 
   const { error } = await supabase.auth.signUp({
     email,
@@ -32,6 +35,7 @@ export async function signUp(formData: FormData) {
         account_type: accountType,
         ...(referredBy ? { referred_by: referredBy } : {}),
         ...(signupNext ? { signup_next: signupNext } : {}),
+        ...(source ? { signup_source: source } : {}),
       },
       emailRedirectTo: `${process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3001'}/auth/confirm?next=/briefs`,
     },

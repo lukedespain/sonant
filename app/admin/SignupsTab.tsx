@@ -17,9 +17,11 @@ const day = (iso: string | null) =>
   iso ? new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Never';
 
 /** Where new composers get to, and where they stop. Admin only. */
-export default async function SignupsTab({ since }: { since?: string }) {
+export default async function SignupsTab({ since, from }: { since?: string; from?: string }) {
   const period = PERIODS.find((p) => p.id === since) ?? PERIODS[2];
-  const { people, counts, cameBack } = await loadFunnel(createAdminClient(), period.days);
+  const source = from && /^[a-z0-9-]{2,24}$/.test(from) ? from : null;
+  const { people, counts, cameBack, sources } = await loadFunnel(createAdminClient(), period.days, source);
+  const href = (s: string | null, f: string | null) => `/admin?tab=signups&since=${s}${f ? `&from=${f}` : ''}`;
   const total = counts.signedUp;
 
   return (
@@ -28,7 +30,7 @@ export default async function SignupsTab({ since }: { since?: string }) {
         {PERIODS.map((p) => (
           <Link
             key={p.id}
-            href={`/admin?tab=signups&since=${p.id}`}
+            href={href(p.id, source)}
             aria-current={p.id === period.id ? 'page' : undefined}
             className={`h-9 px-4 inline-flex items-center rounded-full text-[13px] border transition-colors ${
               p.id === period.id
@@ -40,6 +42,26 @@ export default async function SignupsTab({ since }: { since?: string }) {
           </Link>
         ))}
       </nav>
+
+      {sources.some((s) => s.id !== 'none') && (
+        <nav aria-label="Where they came from" className="-mt-6 flex flex-wrap items-center gap-2">
+          <span className="text-[13px] text-[var(--text-dim)] mr-1">From</span>
+          {[{ id: null as string | null, label: 'Everywhere', count: sources.reduce((n, s) => n + s.count, 0) }, ...sources.map((s) => ({ id: s.id as string | null, label: s.id === 'none' ? 'No link' : `?from=${s.id}`, count: s.count }))].map((s) => (
+            <Link
+              key={s.id ?? 'all'}
+              href={href(period.id, s.id)}
+              aria-current={s.id === source ? 'page' : undefined}
+              className={`h-9 px-4 inline-flex items-center rounded-full text-[13px] border transition-colors ${
+              s.id === source
+                ? 'bg-[var(--accent)] border-[var(--accent)] text-[#0A0A0A] font-medium'
+                : 'border-[var(--border-card)] text-[var(--text-secondary)] hover:border-[var(--border-hover)]'
+            }`}
+            >
+              {s.label} <span className="ml-1.5 tabular-nums opacity-60">{s.count}</span>
+            </Link>
+          ))}
+        </nav>
+      )}
 
       {total === 0 ? (
         <p className="text-[14px] text-[var(--text-muted)]">Nobody signed up in this period.</p>
@@ -89,7 +111,10 @@ export default async function SignupsTab({ since }: { since?: string }) {
                     <p className="text-[14px] truncate">{p.name || p.email}</p>
                     {p.name && <p className="text-[12px] text-[var(--text-dim)] truncate">{p.email}</p>}
                   </div>
-                  <p className="text-[13px] text-[var(--text-muted)] tabular-nums">Joined {day(p.joinedAt)}</p>
+                  <p className="text-[13px] text-[var(--text-muted)] tabular-nums">
+                    Joined {day(p.joinedAt)}
+                    {p.source && <span className="block text-[12px] text-[var(--text-dim)]">from {p.source}</span>}
+                  </p>
                   <div>
                     <StatusPill tone={STEP_TONE[p.furthest] ?? 'neutral'}>{STEP_LABEL[p.furthest]}</StatusPill>
                   </div>

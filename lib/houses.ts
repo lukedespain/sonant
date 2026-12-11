@@ -36,12 +36,12 @@ export const BLURB_MAX = 56;
 
 export type PlanId = 'free' | 'studio' | 'curated' | 'partner';
 
-/** House plans. Prices are shown on /for-houses; these are the limits the site enforces. */
+/** House plans: the limits the site enforces. During the beta every house is on partner. */
 export const PLANS: Record<PlanId, { label: string; maxRequests: number | null; paidBriefs: boolean }> = {
   free: { label: 'Free', maxRequests: 3, paidBriefs: false },
   studio: { label: 'Studio', maxRequests: null, paidBriefs: true },
   curated: { label: 'Curated', maxRequests: null, paidBriefs: true },
-  // Thought Collective, the first house: everything while terms are worked out.
+  // Every house during the beta: everything, free. /for-houses says so.
   partner: { label: 'Founding partner', maxRequests: null, paidBriefs: true },
 };
 

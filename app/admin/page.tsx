@@ -118,7 +118,7 @@ const STAFF_HEADERS: Partial<Record<keyof typeof HEADERS, { title: string; descr
 export default async function AdminPage({
   searchParams,
 }: {
-  searchParams: Promise<{ tab?: string; queue?: string; kind?: string; new?: string; since?: string }>;
+  searchParams: Promise<{ tab?: string; queue?: string; kind?: string; new?: string; since?: string; from?: string }>;
 }) {
   const supabase = await createClient();
   const {
@@ -129,7 +129,7 @@ export default async function AdminPage({
   if (!isSiteAdmin(user) && !staffHouse) redirect('/');
   const partnerId = staffHouse?.partnerId ?? null;
 
-  const { tab, queue, kind, new: isNew, since } = await searchParams;
+  const { tab, queue, kind, new: isNew, since, from } = await searchParams;
   const allowed: (keyof typeof HEADERS)[] = staffHouse
     ? ['submissions', 'roster', 'briefs', 'projects', 'catalog', 'profile', 'new']
     : ['submissions', 'roster', 'briefs', 'projects', 'catalog', 'people', 'signups', 'houses', 'scout', 'new'];
@@ -195,7 +195,7 @@ export default async function AdminPage({
       ) : active === 'people' ? (
         <PeopleTab />
       ) : active === 'signups' ? (
-        <SignupsTab since={since} />
+        <SignupsTab since={since} from={from} />
       ) : (
         <SubmissionsTab queue="catalog" partnerId={partnerId} />
       )}

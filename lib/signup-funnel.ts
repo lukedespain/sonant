@@ -5,6 +5,7 @@ import { staffHouseFor } from '@/lib/house-staff';
 import { readSound } from '@/lib/sound';
 import { listLibraryOwners } from '@/lib/tracks';
 import { readBriefDownloads } from '@/lib/brief-downloads';
+import { cleanSource } from '@/lib/signup-source';
 
 type AdminClient = ReturnType<typeof createAdminClient>;
 
@@ -33,12 +34,16 @@ export type FunnelPerson = {
   steps: Record<StepKey, boolean>;
   /** The furthest step reached, by the order above. */
   furthest: StepKey;
+  /** The ?from= tag they arrived with, like "tpe". */
+  source: string | null;
 };
 
 export type Funnel = {
   people: FunnelPerson[];
   counts: Record<StepKey, number>;
   cameBack: number;
+  /** Every source in the period, with how many signed up from it. "none" is no tag. */
+  sources: { id: string; count: number }[];
 };
 
 async function allUsers(admin: AdminClient): Promise<User[]> {
@@ -55,7 +60,7 @@ async function allUsers(admin: AdminClient): Promise<User[]> {
  * Where composers who signed up since `sinceDays` ago got to. Sonant admins and
  * house staff are left out: they are not composers finding their way in.
  */
-export async function loadFunnel(admin: AdminClient, sinceDays: number | null): Promise<Funnel> {
+export async function loadFunnel(admin: AdminClient, sinceDays: number | null, source?: string | null): Promise<Funnel> {
   const cutoff = sinceDays ? Date.now() - sinceDays * 86_400_000 : 0;
   const users = (await allUsers(admin)).filter(
     (u) => !isSiteAdmin(u) && !staffHouseFor(u) && new Date(u.created_at).getTime() >= cutoff,
@@ -76,7 +81,7 @@ export async function loadFunnel(admin: AdminClient, sinceDays: number | null): 
   const accepted = new Set((subs ?? []).filter((s) => s.status === 'accepted').map((s) => s.user_id));
   const hasLibrary = new Set(owners);
 
-  const people: FunnelPerson[] = users.map((u) => {
+  const everyone: FunnelPerson[] = users.map((u) => {
     const steps: Record<StepKey, boolean> = {
       signedUp: true,
       confirmed: !!u.email_confirmed_at,
@@ -106,10 +111,16 @@ export async function loadFunnel(admin: AdminClient, sinceDays: number | null): 
       cameBack: seen - joined > 86_400_000,
       steps,
       furthest,
+      source: cleanSource(u.user_metadata?.signup_source),
     };
   });
-  people.sort((a, b) => b.joinedAt.localeCompare(a.joinedAt));
+  everyone.sort((a, b) => b.joinedAt.localeCompare(a.joinedAt));
+
+  const tally = new Map<string, number>();
+  for (const p of everyone) tally.set(p.source ?? 'none', (tally.get(p.source ?? 'none') ?? 0) + 1);
+  const sources = [...tally].map(([id, count]) => ({ id, count })).sort((a, b) => b.count - a.count);
+  const people = source ? everyone.filter((p) => (p.source ?? 'none') === source) : everyone;
 
   const counts = Object.fromEntries(FUNNEL_STEPS.map((s) => [s.key, people.filter((p) => p.steps[s.key]).length])) as Record<StepKey, number>;
-  return { people, counts, cameBack: people.filter((p) => p.cameBack).length };
+  return { people, counts, cameBack: people.filter((p) => p.cameBack).length, sources };
 }

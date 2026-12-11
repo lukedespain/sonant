@@ -1,5 +1,6 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
+import { SOURCE_COOKIE, SOURCE_MAX_AGE, cleanSource } from '@/lib/signup-source';
 
 export async function proxy(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
@@ -27,6 +28,12 @@ export async function proxy(request: NextRequest) {
 
   // Refreshes session cookies if needed
   await supabase.auth.getUser();
+
+  // Remember where a visitor first came from (?from=tpe), so signup can record it.
+  const from = cleanSource(request.nextUrl.searchParams.get('from'));
+  if (from && !request.cookies.get(SOURCE_COOKIE)) {
+    supabaseResponse.cookies.set(SOURCE_COOKIE, from, { path: '/', maxAge: SOURCE_MAX_AGE, sameSite: 'lax' });
+  }
 
   return supabaseResponse;
 }
