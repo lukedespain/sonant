@@ -6,7 +6,7 @@ import { IconCheck } from '@/components/shell/icons';
 
 export const metadata: Metadata = {
   title: 'For music houses · Sonant',
-  description: 'Post briefs to composers who practice writing to spec. Free to set up.',
+  description: 'Post briefs to composers who practice writing to spec. Free during the beta.',
 };
 
 const POINTS = [
@@ -40,7 +40,7 @@ export default async function ForHousesPage({
       </h1>
       <p className="mt-4 text-[16px] text-[var(--text-muted)] leading-relaxed">
         Sonant is where composers practice writing to spec and send their best work to music houses. Post your briefs and
-        hear from composers who already write that way. It is free to set up.
+        hear from composers who already write that way. It is free during the beta.
       </p>
 
       <ul className="mt-8 grid sm:grid-cols-3 gap-3">
