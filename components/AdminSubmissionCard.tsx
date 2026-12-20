@@ -293,7 +293,7 @@ export default function AdminSubmissionCard({ item }: { item: ReviewItem }) {
                 disabled={submitting || tags.genres.length === 0 || tags.moods.length === 0}
                 className={btn('accent', 'lg', 'flex-1')}
               >
-                {submitting ? 'Accepting…' : 'Accept and email them'}
+                {submitting ? 'Accepting…' : 'Accept'}
               </button>
               <button type="button" onClick={() => setAccepting(false)} disabled={submitting} className={btn('secondary', 'lg')}>
                 Cancel

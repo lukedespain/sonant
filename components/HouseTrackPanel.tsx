@@ -296,12 +296,12 @@ export function HouseTrackPanel({ item, onClose, onChanged }: { item: ReviewItem
             <>
               {item.status !== 'accepted' && (
                 <button type="button" onClick={() => void decide('accepted')} disabled={busy} className={btn('accent', 'md', 'flex-1')}>
-                  {busy ? 'Saving…' : 'Accept and email them'}
+                  {busy ? 'Saving…' : 'Accept'}
                 </button>
               )}
               {undecided && canShortlist && (
                 <button type="button" onClick={() => void decide('sent_to_catalog')} disabled={busy} className={btn('secondary', 'md')}>
-                  Shortlist
+                  Maybe
                 </button>
               )}
               {item.status !== 'not_accepted' && (
