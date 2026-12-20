@@ -8,6 +8,7 @@ import { readHandoffs, validateStemsUrl } from '@/lib/handoff';
 import { cleanSoundFields, readSubmissionDetails, writeSubmissionDetails } from '@/lib/submission-details';
 import { readLibrary, writeLibrary, TITLE_MAX } from '@/lib/tracks';
 import { tagProblem, withTrackTags } from '@/lib/track-tags';
+import { readSplits, writeSplits } from '@/lib/splits';
 
 /**
  * A house edits an accepted track's DNA: title, sound, tempo, key, notes,
@@ -57,7 +58,27 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   if (track) {
     // A track from My music: change it there, so every send of it agrees.
     const next = { ...track, ...sound };
-    if (title) next.title = title;
+    if (title && title !== track.title) {
+      next.title = title;
+      // Rename the audio too, so the file a house downloads carries the new name.
+      const oldName = track.storagePath.split('/').pop() ?? '';
+      const ext = oldName.match(/\.[a-z0-9]+$/i)?.[0] ?? '';
+      const newName = `${toStorageStem(title)}${ext}`;
+      if (oldName && newName !== oldName) {
+        const newPath = `${track.storagePath.slice(0, -oldName.length)}${newName}`;
+        const { error } = await admin.storage.from(SUBMISSION_BUCKET).move(track.storagePath, newPath);
+        if (error) return NextResponse.json({ error: 'Could not rename the track. Try another title.' }, { status: 500 });
+        next.storagePath = newPath;
+        // Each send keeps its own copy. Rename the ones that are still this file, not a later edit.
+        for (const s of track.sent) {
+          const { data: objects } = await admin.storage.from(SUBMISSION_BUCKET).list(s.submissionId, { limit: 20 });
+          if ((objects ?? []).some((o) => o.name === oldName)) {
+            const { error: moveError } = await admin.storage.from(SUBMISSION_BUCKET).move(`${s.submissionId}/${oldName}`, `${s.submissionId}/${newName}`);
+            if (moveError) console.error('Could not rename a sent copy:', s.submissionId, moveError);
+          }
+        }
+      }
+    }
     if (stems) {
       next.stemsUrl = stems.stemsUrl;
       next.noStems = stems.noStems;
@@ -100,6 +121,14 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     }
   }
 
+  // A signed track's split sheet keeps its own copy of the title, which co-writers see.
+  if (title) {
+    for (const sid of track ? track.sent.map((s) => s.submissionId) : [id]) {
+      const splits = await readSplits(admin, sid);
+      if (splits && splits.trackTitle !== title) await writeSplits(admin, { ...splits, trackTitle: title }).catch(() => {});
+    }
+  }
+
   // The signed hand-off keeps its own copy of the stems; the house tags drive the roster.
   const handoffs = readHandoffs(appMetadata);
   const signedIds = (track ? track.sent.map((s) => s.submissionId) : [id]).filter((sid) => handoffs[sid]?.agreedAt);
@@ -116,5 +145,6 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
 
   revalidatePath('/admin');
   revalidatePath('/dashboard');
+  revalidatePath('/music');
   return NextResponse.json({ success: true });
 }
