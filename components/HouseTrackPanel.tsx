@@ -107,13 +107,21 @@ export function HouseTrackPanel({ item, onClose, onChanged }: { item: ReviewItem
     }
     setBusy(true);
     setError(null);
-    const result = await recordDecision({
-      submissionId: item.id,
-      decision,
-      feedback,
-      catalogId: item.catalogId,
-      tags: decision === 'accepted' ? tags : undefined,
-    });
+    let result: Awaited<ReturnType<typeof recordDecision>>;
+    try {
+      result = await recordDecision({
+        submissionId: item.id,
+        decision,
+        feedback,
+        catalogId: item.catalogId,
+        tags: decision === 'accepted' ? tags : undefined,
+      });
+    } catch {
+      // The decision may have saved even though the answer never came back.
+      setBusy(false);
+      router.refresh();
+      return setError('The page lost touch with the server. Reload to see whether it saved before trying again.');
+    }
     setBusy(false);
     if (result.error) return setError(result.error);
     setChanging(false);
@@ -251,7 +259,7 @@ export function HouseTrackPanel({ item, onClose, onChanged }: { item: ReviewItem
                 </Section>
               )}
               <Section title="Note to the composer">
-                <textarea value={feedback} onChange={(e) => setFeedback(e.target.value)} placeholder="Optional. Sent with the decision email." rows={3} className={textareaClass} />
+                <textarea value={feedback} onChange={(e) => setFeedback(e.target.value)} disabled={busy} placeholder="Optional. Write it before you decide: it goes out with the decision email." rows={3} className={`${textareaClass} disabled:opacity-60`} />
               </Section>
             </>
           )}

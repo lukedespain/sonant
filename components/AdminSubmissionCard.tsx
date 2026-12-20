@@ -172,13 +172,21 @@ export default function AdminSubmissionCard({ item }: { item: ReviewItem }) {
     }
     setSubmitting(true);
     setError(null);
-    const result = await recordDecision({
-      submissionId: item.id,
-      decision,
-      feedback,
-      catalogId: item.catalogId,
-      tags: decision === 'accepted' ? tags : undefined,
-    });
+    let result: Awaited<ReturnType<typeof recordDecision>>;
+    try {
+      result = await recordDecision({
+        submissionId: item.id,
+        decision,
+        feedback,
+        catalogId: item.catalogId,
+        tags: decision === 'accepted' ? tags : undefined,
+      });
+    } catch {
+      setSubmitting(false);
+      router.refresh();
+      setError('The page lost touch with the server. Reload to see whether it saved before trying again.');
+      return false;
+    }
     setSubmitting(false);
     if (result.error) {
       setError(result.error);
