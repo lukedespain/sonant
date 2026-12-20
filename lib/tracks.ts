@@ -256,7 +256,7 @@ export async function sendLibraryTrack(
   const track = views.find((t) => t.id === params.trackId);
   if (!track) return { error: 'That track is not in My music.' };
   if (track.lockedTo) return { error: `This track is exclusive to ${track.lockedTo} now, so it cannot go anywhere else.` };
-  if (track.sent.some((s) => s.briefId === params.briefId)) return { error: 'This track already went to that request.' };
+  if (track.sent.some((s) => s.briefId === params.briefId)) return { error: 'This track already went to that brief. To send a new version, upload it from the brief.' };
 
   const { data: brief } = await admin
     .from('briefs')
