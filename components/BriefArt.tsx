@@ -13,7 +13,7 @@ export default function BriefArt({
   moods,
   size = 'md',
   closed = false,
-  variant = 'diamond',
+  variant = 'field',
   className = '',
 }: {
   seed: string;

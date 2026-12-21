@@ -23,7 +23,7 @@ export default function TrackArt({
   moods = [],
   seed = '',
   size = 'sm',
-  variant = 'diamond',
+  variant = 'field',
 }: {
   genres?: string[];
   moods?: string[];
