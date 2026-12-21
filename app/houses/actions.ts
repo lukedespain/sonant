@@ -6,6 +6,7 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { houseBySlug, readHiddenHouses, readMemberships } from '@/lib/houses';
 import { cleanRequestName, withHouseRequest } from '@/lib/house-requests';
 import { getOrCreateReferralCode, resolveReferrerId } from '@/lib/referral-codes';
+import { cleanSource } from '@/lib/signup-source';
 import { sendHouseInquiryEmail } from '@/lib/email';
 import { siteUrl } from '@/lib/site-url';
 import { isSiteAdmin } from '@/lib/admin';
@@ -130,6 +131,8 @@ export async function sendHouseInquiry(form: {
     } catch (error) {
       console.error('House inquiry referrer lookup failed', error);
     }
+    // A plain tag, like ?ref=jay on a link someone shared for us.
+    if (!referredBy) referredBy = cleanSource(form.ref);
   }
 
   const result = await sendHouseInquiryEmail({

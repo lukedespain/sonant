@@ -821,7 +821,7 @@ export async function sendHouseInquiryEmail(params: {
     ['Contact', params.contactName],
     ['Email', params.email],
     ['Website', params.website ?? ''],
-    ['Sent by a composer', params.referredBy ?? ''],
+    ['Sent by', params.referredBy ?? ''],
   ].filter(([, v]) => v.trim());
   try {
     return await sendResend({
