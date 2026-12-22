@@ -49,6 +49,32 @@ export async function sendSubmissionReceivedEmail(params: {
   }
 }
 
+// Sent to Luke when a composer sends a track to a library brief. Replying writes to the composer.
+export async function sendNewSubmissionAlert(params: {
+  composerName: string;
+  composerEmail: string | null;
+  trackName: string;
+  briefTitle: string;
+  houseName: string;
+}) {
+  const e = escapeHtml;
+  return sendResend({
+    from: FROM,
+    to: LUKE,
+    ...(params.composerEmail ? { replyTo: params.composerEmail } : {}),
+    subject: `New track from ${params.composerName}: ${params.trackName}`,
+    html: `
+      <div style="font-family: Inter, Helvetica, Arial, sans-serif; color: #0A0A0A; line-height: 1.6; max-width: 520px;">
+        <p style="font-size: 13px; color: #6E6E6E; margin: 0 0 16px;">${e(params.houseName)} · Library brief</p>
+        <h2 style="font-weight: 600; font-size: 22px; letter-spacing: -0.02em; margin: 0 0 12px;">New track to review</h2>
+        <p style="margin: 0 0 16px;">${e(params.composerName)} sent <strong>${e(params.trackName)}</strong> to ${e(params.briefTitle)}.</p>
+        <p style="margin: 24px 0;"><a href="${siteUrl()}/admin" style="display: inline-block; background: #0A0A0A; color: #FFFFFF; text-decoration: none; padding: 12px 20px; border-radius: 999px; font-weight: 500;">Listen and decide</a></p>
+        ${params.composerEmail ? `<p style="font-size: 13px; color: #6E6E6E; margin: 0;">Replying to this email writes to ${e(params.composerEmail)}.</p>` : ''}
+      </div>
+    `,
+  });
+}
+
 // Sent when an admin moves a submission to a new stage.
 export async function sendDecisionEmail(params: {
   to: string;

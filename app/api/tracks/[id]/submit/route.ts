@@ -6,6 +6,7 @@ import { isSiteAdmin } from '@/lib/admin';
 import { readRights, validateRights } from '@/lib/handoff';
 import { sendSubmissionReceivedEmail } from '@/lib/email';
 import { sendLibraryTrack } from '@/lib/tracks';
+import { alertNewSubmission } from '@/lib/submission-alert';
 
 /**
  * Send a track from My music to a library brief. The audio is copied into
@@ -39,6 +40,20 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     } catch {
       void send();
     }
+  }
+
+  const alert = () =>
+    alertNewSubmission(admin, {
+      userId: user.id,
+      email: user.email ?? null,
+      trackName: result.track.title,
+      briefTitle: result.briefTitle,
+      briefContent: result.briefContent,
+    });
+  try {
+    after(alert);
+  } catch {
+    void alert();
   }
 
   revalidatePath('/dashboard');

@@ -10,6 +10,7 @@ import { sendProjectUploadEmail } from '@/lib/email';
 import { siteUrl } from '@/lib/site-url';
 import { MAX_AUDIO_BYTES, SUBMISSION_BUCKET, tooLargeMessage } from '@/lib/audio-upload';
 import { joinHouseForBrief } from '@/lib/house-membership';
+import { alertNewSubmission } from '@/lib/submission-alert';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -144,6 +145,20 @@ export async function POST(req: Request) {
     }
   } else {
     await joinHouseForBrief(admin, user.id, brief.generated_content);
+    const content = brief.generated_content as { projectTitle?: string; codename?: string } | null;
+    const alert = () =>
+      alertNewSubmission(admin, {
+        userId: user.id,
+        email: user.email ?? null,
+        trackName: objectName.replace(/\.[^/.]+$/, ''),
+        briefTitle: content?.projectTitle || content?.codename || 'a brief',
+        briefContent: brief.generated_content,
+      });
+    try {
+      after(alert);
+    } catch {
+      void alert();
+    }
   }
   if (!isProject && user.email) {
     const to = user.email;

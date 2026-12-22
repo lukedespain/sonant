@@ -251,7 +251,7 @@ export async function trackAudioUrl(admin: AdminClient, track: LibraryTrack) {
 export async function sendLibraryTrack(
   admin: AdminClient,
   params: { userId: string; trackId: string; briefId: string; status: 'received' | 'sent_to_catalog'; byTeam?: boolean },
-): Promise<{ error: string } | { submissionId: string; track: TrackView; briefTitle: string }> {
+): Promise<{ error: string } | { submissionId: string; track: TrackView; briefTitle: string; briefContent: unknown }> {
   const views = await loadLibrary(admin, params.userId);
   const track = views.find((t) => t.id === params.trackId);
   if (!track) return { error: 'That track is not in My music.' };
@@ -297,7 +297,7 @@ export async function sendLibraryTrack(
   }
   await joinHouseForBrief(admin, params.userId, brief.generated_content);
   const c = (brief.generated_content ?? {}) as { projectTitle?: string; codename?: string };
-  return { submissionId, track, briefTitle: c.projectTitle || c.codename || 'a brief' };
+  return { submissionId, track, briefTitle: c.projectTitle || c.codename || 'a brief', briefContent: brief.generated_content };
 }
 
 /** Statuses a send can still change from: the house has not decided yet. */
