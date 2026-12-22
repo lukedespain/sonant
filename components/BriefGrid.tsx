@@ -46,7 +46,7 @@ const MODE_LABELS: Record<string, string> = { brand: 'Brand', film: 'Film & TV',
 function postedLabel(iso: string) {
   const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);
   if (days < 7) return 'New';
-  return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 }
 
 /* ---------------- Cards ---------------- */

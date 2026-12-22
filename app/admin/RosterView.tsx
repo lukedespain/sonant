@@ -13,7 +13,7 @@ import { norm, titleCase } from '@/lib/sound';
 
 function formatDate(iso: string | null) {
   if (!iso) return '';
-  return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 }
 
 /** Tags across a composer's tracks, most used first. */
@@ -434,7 +434,7 @@ export default function RosterView({ composers: initial }: { composers: RosterCo
                       <span className="hidden md:block text-[13px] text-[var(--text-secondary)] truncate">{topTags(c, 'genres').slice(0, 3).join(', ') || '·'}</span>
                       <span className="hidden md:block text-[13px] text-[var(--text-secondary)] truncate">{topTags(c, 'moods').slice(0, 3).join(', ') || '·'}</span>
                       <span className="hidden md:block text-[13px] text-[var(--text-muted)] tabular-nums">
-                        {c.lastPlacedAt ? new Date(c.lastPlacedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '·'}
+                        {c.lastPlacedAt ? new Date(c.lastPlacedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }) : '·'}
                       </span>
                     </button>
                   </li>

@@ -14,7 +14,7 @@ import type { ProjectVersion } from '@/lib/projects';
 import PlayOriginal from './PlayOriginal';
 
 function day(iso: string) {
-  return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 }
 
 function Section({ title, children }: { title: string; children: ReactNode }) {

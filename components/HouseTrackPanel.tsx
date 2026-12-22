@@ -18,7 +18,7 @@ import { OPEN_TRACK_EVENT, rememberTrack, type OpenTrackDetail } from '@/lib/tra
 import type { ReviewItem, ReviewSend } from '@/lib/review-items';
 
 function shortDate(iso: string) {
-  return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 }
 
 function sendStatus(s: ReviewSend): { label: string; tone: Tone } {

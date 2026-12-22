@@ -14,7 +14,7 @@ const STEP_TONE: Partial<Record<StepKey, Tone>> = { accepted: 'positive', submit
 
 const pct = (n: number, of: number) => (of ? Math.round((n / of) * 100) : 0);
 const day = (iso: string | null) =>
-  iso ? new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Never';
+  iso ? new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : 'Never';
 
 /** Where new composers get to, and where they stop. Admin only. */
 export default async function SignupsTab({ since, from }: { since?: string; from?: string }) {

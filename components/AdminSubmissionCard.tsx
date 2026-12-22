@@ -381,7 +381,7 @@ export function HandoffPanel({ handoff, catalogName, splits }: { handoff: AdminH
     <div className="rounded-xl border border-[var(--border-card)] bg-[var(--bg-base)] p-4">
       <div className="flex items-center justify-between gap-3 mb-3">
         <StatusPill tone="positive">
-          Signed {new Date(handoff.agreedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}
+          Signed {new Date(handoff.agreedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })}
         </StatusPill>
         <span className="text-[12px] text-[var(--text-dim)]">Ready for {catalogName}</span>
       </div>
