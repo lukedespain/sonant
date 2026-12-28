@@ -10,7 +10,7 @@ import TrackArt from '@/components/TrackArt';
 import PlayPauseIcon from '@/components/PlayPauseIcon';
 import TagPicker from '@/components/TagPicker';
 import { CatalogLinkField, HandoffPanel, status_ } from '@/components/AdminSubmissionCard';
-import { AboutTrack, StemsStrip } from '@/components/SubmissionHistory';
+import { AboutTrack, StemsStrip, Timeline, recordSteps } from '@/components/SubmissionHistory';
 import { StatusPill, btn, textareaClass, type Tone } from '@/components/ui';
 import { IconArrowUpRight, IconBriefcase, IconBriefs, IconClose, IconDownload } from '@/components/shell/icons';
 import { catalogPartnerById } from '@/lib/partners';
@@ -199,6 +199,14 @@ export function HouseTrackPanel({ item, onClose, onChanged }: { item: ReviewItem
             <>
               <StemsStrip key={`stems:${item.dna.stemsUrl ?? ''}:${item.dna.stems}`} info={item.dna} onSaved={onChanged} />
               <AboutTrack key={`dna:${JSON.stringify(item.dna)}`} info={item.dna} onSaved={onChanged} />
+
+              {!!item.dna.record?.length && (
+                <Section title="Record">
+                  <div className="rounded-2xl border border-[var(--border-card)] bg-[var(--bg-card)] p-4">
+                    <Timeline steps={recordSteps(item.dna.record)} />
+                  </div>
+                </Section>
+              )}
 
               {item.status === 'accepted' && !item.isClient && (!item.handoff || item.handoff.agreedAt) && (
                 <div className="mt-8">

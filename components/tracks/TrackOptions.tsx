@@ -80,7 +80,7 @@ export default function TrackOptions({
                 Cancel
               </button>
             </>
-          ) : (
+          ) : locked ? null : (
             <button type="button" onClick={() => setEditingTitle(true)} className={btn('secondary', 'sm')}>
               Edit
             </button>
@@ -159,7 +159,7 @@ export default function TrackOptions({
         <div className="flex gap-2 shrink-0">
           {editingStems ? (
             <>
-              <button type="button" disabled={busy} onClick={() => run({ stemsUrl: stems }, () => setEditingStems(false))} className={btn('primary', 'sm')}>
+              <button type="button" disabled={busy || (locked && !stems.trim())} onClick={() => run({ stemsUrl: stems }, () => setEditingStems(false))} className={btn('primary', 'sm')}>
                 Save
               </button>
               <button type="button" onClick={() => setEditingStems(false)} className={btn('ghost', 'sm')}>

@@ -2,7 +2,9 @@ import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
-import { canManageSubmission } from '@/lib/house-staff';
+import { canManageSubmission, staffHouseFor } from '@/lib/house-staff';
+import { isSiteAdmin } from '@/lib/admin';
+import { addFileChange, cleanFileNote } from '@/lib/track-files';
 import { SUBMISSION_BUCKET, toStorageStem } from '@/lib/audio-upload';
 import { readHandoffs, validateStemsUrl } from '@/lib/handoff';
 import { cleanSoundFields, readSubmissionDetails, writeSubmissionDetails } from '@/lib/submission-details';
@@ -132,6 +134,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   // The signed hand-off keeps its own copy of the stems; the house tags drive the roster.
   const handoffs = readHandoffs(appMetadata);
   const signedIds = (track ? track.sent.map((s) => s.submissionId) : [id]).filter((sid) => handoffs[sid]?.agreedAt);
+  const before = new Map(signedIds.map((sid) => [sid, handoffs[sid].stemsUrl ?? null]));
   if (stems && signedIds.length) {
     for (const sid of signedIds) handoffs[sid] = { ...handoffs[sid], stemsUrl: stems.stemsUrl || undefined, noStems: stems.noStems };
     appMetadata = { ...appMetadata, handoffs };
@@ -141,6 +144,16 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   if (appMetadata !== fresh.user.app_metadata) {
     const { error } = await admin.auth.admin.updateUserById(sub.user_id, { app_metadata: appMetadata });
     if (error) return NextResponse.json({ error: 'Could not save. Try again.' }, { status: 500 });
+  }
+
+  // Keep the earlier files on the track's record.
+  if (stems) {
+    const name = isSiteAdmin(user) ? 'Sonant' : (staffHouseFor(user)?.name ?? 'The house');
+    const to = stems.stemsUrl || null;
+    for (const [sid, from] of before) {
+      if (from === to) continue;
+      await addFileChange(admin, sid, { at: new Date().toISOString(), by: 'house', name, from, to, note: cleanFileNote(body.filesNote) || undefined });
+    }
   }
 
   revalidatePath('/admin');

@@ -1,14 +1,19 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, after } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { SUBMISSION_BUCKET, toStorageStem } from '@/lib/audio-upload';
 import { readHandoffs, validateStemsUrl } from '@/lib/handoff';
+import { catalogPartnerById } from '@/lib/partners';
+import { composerChangedFiles, managedBy } from '@/lib/signed-files';
+import { submissionFileName } from '@/lib/submission-files';
+import { cleanFileNote } from '@/lib/track-files';
 import { cleanSoundFields, readSubmissionDetails, writeSubmissionDetails } from '@/lib/submission-details';
 
 /**
  * A composer edits a track they sent straight to a request: its title (the
- * file name everyone sees and downloads), its sound, and its stems.
+ * file name everyone sees and downloads), its sound, and its stems. Once it
+ * is signed to an exclusive house, only the files link can still change.
  */
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -23,8 +28,16 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   if (!sub || sub.user_id !== user.id) return NextResponse.json({ error: 'Track not found.' }, { status: 404 });
 
   const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
+  const { data: fresh } = await admin.auth.admin.getUserById(user.id);
+  const handoffs = readHandoffs(fresh?.user?.app_metadata);
+  const sound = cleanSoundFields(body);
+  if ('title' in body || Object.keys(sound).length > 0) {
+    const house = await managedBy(admin, handoffs, [id]);
+    if (house) return NextResponse.json({ error: `${house} manages this track now. Ask them if something needs changing.` }, { status: 403 });
+  }
+
   const saved = (await readSubmissionDetails(admin, id)) ?? {};
-  const nextDetails = { ...saved, ...cleanSoundFields(body) };
+  const nextDetails = { ...saved, ...sound };
 
   if ('title' in body) {
     const raw = typeof body.title === 'string' ? body.title.replace(/\s+/g, ' ').trim() : '';
@@ -47,15 +60,29 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       const problem = validateStemsUrl(stemsUrl);
       if (problem) return NextResponse.json({ error: problem }, { status: 400 });
     }
-    const { data: fresh } = await admin.auth.admin.getUserById(user.id);
-    const handoffs = readHandoffs(fresh?.user?.app_metadata);
     if (handoffs[id]?.agreedAt) {
       // Signed on: the hand-off is what the house reads, so change it there.
+      const before = handoffs[id].stemsUrl ?? null;
+      if (before && !stemsUrl) {
+        return NextResponse.json({ error: 'The house is using these files. Paste a new link to replace them.' }, { status: 400 });
+      }
       handoffs[id] = { ...handoffs[id], stemsUrl: stemsUrl || undefined, noStems };
       const { error } = await admin.auth.admin.updateUserById(user.id, {
         app_metadata: { ...fresh?.user?.app_metadata, handoffs },
       });
       if (error) return NextResponse.json({ error: 'Could not save. Try again.' }, { status: 500 });
+      if (stemsUrl && stemsUrl !== before) {
+        const houseName = catalogPartnerById(handoffs[id].catalogId)?.name ?? 'Sonant';
+        const trackTitle = (await submissionFileName(admin, id))?.replace(/\.[^/.]+$/, '') || 'Untitled track';
+        const alert = await composerChangedFiles(admin, {
+          userId: user.id,
+          composerEmail: user.email ?? null,
+          trackTitle,
+          note: cleanFileNote(body.filesNote),
+          changes: [{ submissionId: id, houseName, from: before, to: stemsUrl }],
+        });
+        after(alert);
+      }
     } else {
       nextDetails.stemsUrl = stemsUrl || undefined;
       nextDetails.noStems = noStems;

@@ -19,6 +19,8 @@ import { loadCatalogueBriefs } from '@/lib/tc-briefs';
 import { trackFit } from '@/lib/fit';
 import type { LibraryRow } from './DashboardView';
 import { submissionFileName } from '@/lib/submission-files';
+import { readFileChangesMany } from '@/lib/track-files';
+import { fileChangeEntries } from '@/lib/track-record';
 import { readSubmissionDetailsMany, stemsFor, stemsState } from '@/lib/submission-details';
 import { readTrackTags } from '@/lib/track-tags';
 import { rightsList, type TrackInfo } from '@/lib/track-info';
@@ -85,10 +87,11 @@ export default async function DashboardPage({
   const handoffs = readHandoffs(user.app_metadata);
   // Splits exist only once a composer signs an accepted track on.
   const signedIds = rows.filter((s) => s.status === 'accepted' && handoffs[s.id as string]?.agreedAt).map((s) => s.id as string);
-  const [catalogLinks, savedDetails, splitsBySubmission] = await Promise.all([
+  const [catalogLinks, savedDetails, splitsBySubmission, fileChanges] = await Promise.all([
     readCatalogLinks(admin, rows.filter((s) => s.status === 'accepted').map((s) => s.id as string)),
     readSubmissionDetailsMany(admin, rows.map((s) => s.id as string)),
     readSplitsMany(admin, signedIds),
+    readFileChangesMany(signedIds),
   ]);
   const houseTags = readTrackTags(user.app_metadata);
   // Signed to a house on exclusive terms: that house runs the track's DNA from here.
@@ -119,6 +122,7 @@ export default async function DashboardPage({
       notes: d.notes ?? '',
       stems: stemsState(stems),
       stemsUrl: stems.stemsUrl ?? null,
+      signed: signedIds.includes(id),
       rights: [],
       fileName,
       addedAt: at,
@@ -143,6 +147,7 @@ export default async function DashboardPage({
     catalogLink: catalogLinks[s.id as string]?.url ?? null,
     info: directInfo(s.id as string, fileNames[s.id as string] ?? null, briefMap[s.brief_id as string]?.house, s.created_at as string),
     splits: summarizeSplits(splitsBySubmission.get(s.id as string)),
+    fileChanges: fileChangeEntries(fileChanges.get(s.id as string) ?? []),
   }));
 
   // Tracks in My music. Loaded first so an offer can reuse a track's stems link.
@@ -205,6 +210,7 @@ export default async function DashboardPage({
         notes: t.notes,
         stems: stemsState(t),
         stemsUrl: t.stemsUrl || null,
+        signed: t.sent.some((s) => signedIds.includes(s.submissionId)),
         rights: rightsList(t.rights),
         fileName: t.storagePath.split('/').pop() ?? null,
         addedAt: t.createdAt,

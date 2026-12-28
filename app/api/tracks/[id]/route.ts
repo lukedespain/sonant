@@ -1,10 +1,16 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, after } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { SUBMISSION_BUCKET } from '@/lib/audio-upload';
 import { checkWrittenTo, cleanTrackDetails, readLibrary, writeLibrary, type LibraryTrack } from '@/lib/tracks';
 import { readHandoffs } from '@/lib/handoff';
+import { catalogPartnerById } from '@/lib/partners';
+import { composerChangedFiles, managedBy } from '@/lib/signed-files';
+import { cleanFileNote } from '@/lib/track-files';
+
+/** What a house runs once a track is signed to it on exclusive terms. */
+const HOUSE_FIELDS = ['title', 'genres', 'moods', 'vocals', 'notes', 'bpm', 'key'];
 
 async function owner() {
   const supabase = await createClient();
@@ -26,6 +32,19 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   const library = await readLibrary(admin, user.id);
   const track = library.find((t) => t.id === id);
   if (!track) return NextResponse.json({ error: 'Track not found.' }, { status: 404 });
+
+  const { data: fresh } = await admin.auth.admin.getUserById(user.id);
+  const handoffs = readHandoffs(fresh?.user?.app_metadata);
+  const sentIds = track.sent.map((s) => s.submissionId);
+  const signed = sentIds.filter((sid) => handoffs[sid]?.agreedAt);
+  if (HOUSE_FIELDS.some((f) => f in body)) {
+    const house = await managedBy(admin, handoffs, sentIds);
+    if (house) return NextResponse.json({ error: `${house} manages this track now. Ask them if something needs changing.` }, { status: 403 });
+  }
+  const changesFiles = 'stemsUrl' in body || 'noStems' in body;
+  if (changesFiles && !clean.stemsUrl && signed.some((sid) => handoffs[sid].stemsUrl)) {
+    return NextResponse.json({ error: 'The house is using these files. Paste a new link to replace them.' }, { status: 400 });
+  }
 
   const next: LibraryTrack = { ...track };
   if ('title' in body) {
@@ -59,13 +78,28 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   await writeLibrary(admin, user.id, library.map((t) => (t.id === id ? next : t)));
 
   // Signed hand-offs keep their own copy of the stems, which the house reads. Keep it in step.
-  if ('stemsUrl' in body || 'noStems' in body) {
-    const { data: fresh } = await admin.auth.admin.getUserById(user.id);
-    const handoffs = readHandoffs(fresh?.user?.app_metadata);
-    const signed = next.sent.map((s) => s.submissionId).filter((sid) => handoffs[sid]?.agreedAt);
-    if (signed.length) {
-      for (const sid of signed) handoffs[sid] = { ...handoffs[sid], stemsUrl: next.stemsUrl || undefined, noStems: !!next.noStems };
-      await admin.auth.admin.updateUserById(user.id, { app_metadata: { ...fresh?.user?.app_metadata, handoffs } });
+  if (changesFiles && signed.length) {
+    const to = next.stemsUrl || '';
+    const changes = signed
+      .filter((sid) => to && to !== handoffs[sid].stemsUrl)
+      .map((sid) => ({
+        submissionId: sid,
+        houseName: catalogPartnerById(handoffs[sid].catalogId)?.name ?? 'Sonant',
+        from: handoffs[sid].stemsUrl ?? null,
+        to,
+      }));
+    for (const sid of signed) handoffs[sid] = { ...handoffs[sid], stemsUrl: to || undefined, noStems: !!next.noStems };
+    const { error } = await admin.auth.admin.updateUserById(user.id, { app_metadata: { ...fresh?.user?.app_metadata, handoffs } });
+    if (error) return NextResponse.json({ error: 'Could not save. Try again.' }, { status: 500 });
+    if (changes.length) {
+      const alert = await composerChangedFiles(admin, {
+        userId: user.id,
+        composerEmail: user.email ?? null,
+        trackTitle: next.title,
+        note: cleanFileNote(body.filesNote),
+        changes,
+      });
+      after(alert);
     }
   }
   revalidatePath(`/tracks/${id}`);

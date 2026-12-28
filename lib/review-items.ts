@@ -11,6 +11,8 @@ import { readSplitsMany, summarizeSplits, type SplitsSummary } from '@/lib/split
 import type { AdminHandoff, ComposerTrackInfo } from '@/components/AdminSubmissionCard';
 import { stemsState } from '@/lib/submission-details';
 import { rightsList, type TrackInfo } from '@/lib/track-info';
+import { readFileChangesMany } from '@/lib/track-files';
+import { buildRecord } from '@/lib/track-record';
 
 type Admin = ReturnType<typeof createAdminClient>;
 
@@ -219,10 +221,8 @@ export async function loadReviewItems(admin: Admin, opts: { ids?: string[]; part
     admin,
     scoped.filter((r) => r.status !== 'not_accepted' && !fromLibrary.has(r.id)).map((r) => r.id),
   );
-  const splitsBySubmission = await readSplitsMany(
-    admin,
-    scoped.filter((r) => r.status === 'accepted' && handoffFor(r)?.agreedAt).map((r) => r.id),
-  );
+  const signedIds = scoped.filter((r) => r.status === 'accepted' && handoffFor(r)?.agreedAt).map((r) => r.id);
+  const [splitsBySubmission, fileChanges] = await Promise.all([readSplitsMany(admin, signedIds), readFileChangesMany(signedIds)]);
   function composerInfoFor(sub: SubmissionRow, handoff: AdminHandoff | null): ComposerTrackInfo | null {
     const t = fromLibrary.get(sub.id);
     const d = submissionDetails[sub.id];
@@ -333,6 +333,23 @@ export async function loadReviewItems(admin: Admin, opts: { ids?: string[]; part
         notes: info?.notes ?? '',
         stems: stemsState(stems),
         stemsUrl: stems.stemsUrl,
+        signed: !!handoff?.agreedAt,
+        record: brief.isClient
+          ? undefined
+          : buildRecord({
+              sentAt: sub.created_at,
+              to: scouted ? 'the house, scouted by Sonant' : brief.name,
+              acceptedAt: sub.status === 'accepted' ? readHandoffs(authUsers[sub.user_id]?.app_metadata)[sub.id]?.offeredAt || null : null,
+              declined: sub.status === 'not_accepted',
+              signedAt: handoff?.agreedAt ?? null,
+              catalogName: catalogPartnerById(houseOf(sub))?.name ?? 'Sonant',
+              humanMade: !!handoff?.humanMade,
+              stemsUrl: stems.stemsUrl,
+              noStems: stems.noStems,
+              splits: splitsBySubmission.get(sub.id) ?? null,
+              fileChanges: fileChanges.get(sub.id) ?? [],
+              catalogLink: catalogLinks[sub.id] ?? null,
+            }),
         rights: rightsList(lib?.rights),
         fileName: audioName,
         addedAt: sub.created_at,

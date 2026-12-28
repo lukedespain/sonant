@@ -1,5 +1,6 @@
 import { RIGHTS_LABELS, type TrackRights } from '@/lib/tracks';
 import type { StemsState } from '@/lib/submission-details';
+import type { RecordEntry } from '@/lib/track-record';
 
 /**
  * Everything a composer can see and edit about one track, in one shape, for
@@ -21,6 +22,10 @@ export type TrackInfo = {
   notes: string;
   stems: StemsState;
   stemsUrl: string | null;
+  /** Signed to a house: the link holds everything it uses, and every change to it is kept. */
+  signed?: boolean;
+  /** What happened to the track at the house, oldest first. The house sees this. */
+  record?: RecordEntry[];
   /** What the composer confirmed at upload, in words. */
   rights: string[];
   fileName: string | null;

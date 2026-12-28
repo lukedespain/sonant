@@ -11,6 +11,7 @@ import { BpmMenu, Dot, NO_BPM, bpmMatches, type Bpm, type Light } from '@/compon
 import TagPicker from '@/components/TagPicker';
 import { GENRE_OPTIONS, MOOD_OPTIONS, norm, titleCase } from '@/lib/sound';
 import type { TrackInfo } from '@/lib/track-info';
+import { hostOf, type RecordEntry } from '@/lib/track-record';
 import TrackArt from '@/components/TrackArt';
 import type { SplitsSummary } from '@/lib/splits';
 import SplitsTable, { codesLine, splitsState, writerNames } from '@/components/SplitsTable';
@@ -50,6 +51,8 @@ export type SubmissionItem = {
   info?: TrackInfo;
   /** Who wrote it and whether co-writers confirmed, once signed on. */
   splits?: SplitsSummary | null;
+  /** New files sent after signing on, oldest first. */
+  fileChanges?: RecordEntry[];
 };
 
 type Filter = 'all' | 'unsent' | 'review' | 'accepted' | 'closed';
@@ -689,7 +692,7 @@ function SubmissionQueue({ items, tracks, onOpen }: { items: SubmissionItem[]; t
 
 }
 
-export type Step = { label: string; detail?: string; state: 'done' | 'current' | 'upcoming' | 'stopped'; href?: string };
+export type Step = { label: string; detail?: string; state: 'done' | 'current' | 'upcoming' | 'stopped'; href?: string; hrefLabel?: string };
 
 export function stepsFor(sub: SubmissionItem): Step[] {
   if (isProject(sub)) {
@@ -739,6 +742,7 @@ export function stepsFor(sub: SubmissionItem): Step[] {
         : { label: 'Signed on', detail: 'You are on the roster.', state: 'done' },
     );
     if (!sub.needsSignature) {
+      steps.push(...recordSteps(sub.fileChanges ?? []));
       const house = sub.houseName || 'the house';
       steps.push(
         sub.catalogLink
@@ -750,25 +754,18 @@ export function stepsFor(sub: SubmissionItem): Step[] {
   return steps;
 }
 
-const LINK = /^https?:\/\/\S+$/;
-
-const LINK_HOSTS: [RegExp, string][] = [
-  [/(^|\.)disco\.ac$/, 'DISCO'],
-  [/(^|\.)google\.com$/, 'Google Drive'],
-  [/(^|\.)dropbox\.com$/, 'Dropbox'],
-  [/(^|\.)(wetransfer\.com|we\.tl)$/, 'WeTransfer'],
-  [/(^|\.)box\.com$/, 'Box'],
-];
-
-/** Where a stems link points, in words: "DISCO", "Google Drive", or the site. */
-export function hostOf(url: string) {
-  try {
-    const host = new URL(url).hostname.replace(/^www\./, '');
-    return LINK_HOSTS.find(([re]) => re.test(host))?.[1] ?? host;
-  } catch {
-    return url.replace(/^https?:\/\//, '');
-  }
+/** A track's record as timeline steps: the date first, then what was said about it. */
+export function recordSteps(record: RecordEntry[]): Step[] {
+  return record.map((r) => ({
+    label: r.label,
+    detail: [r.at ? shortDate(r.at) : '', r.detail ?? ''].filter(Boolean).join(' · ') || undefined,
+    state: r.state,
+    href: r.link?.href,
+    hrefLabel: r.link?.label,
+  }));
 }
+
+const LINK = /^https?:\/\/\S+$/;
 
 async function saveTrack(endpoint: string, body: Record<string, unknown>) {
   const res = await fetch(endpoint, {
@@ -784,7 +781,10 @@ async function saveTrack(endpoint: string, body: Record<string, unknown>) {
 export function StemsStrip({ info, onSaved }: { info: TrackInfo; onSaved?: () => void }) {
   const router = useRouter();
   const [editing, setEditing] = useState(false);
-  const [url, setUrl] = useState(info.stemsUrl ?? '');
+  // A signed track keeps its old link on record, so changing it starts from an empty box.
+  const replacing = !!info.signed && info.stems === 'link';
+  const [url, setUrl] = useState(replacing ? '' : (info.stemsUrl ?? ''));
+  const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -822,7 +822,7 @@ export function StemsStrip({ info, onSaved }: { info: TrackInfo; onSaved?: () =>
           </span>
           <span className="min-w-0">
             <span className="block text-[14px] font-medium">
-              {info.stems === 'link' ? 'Stems added' : info.stems === 'none' ? 'No stems needed' : 'Stems missing'}
+              {info.stems === 'link' ? (info.signed ? 'Files sent' : 'Stems added') : info.stems === 'none' ? 'No stems needed' : 'Stems missing'}
             </span>
             <span className="block text-[12px] text-[var(--text-muted)] truncate">
               {info.stems === 'link' && info.stemsUrl ? (
@@ -837,7 +837,7 @@ export function StemsStrip({ info, onSaved }: { info: TrackInfo; onSaved?: () =>
             </span>
           </span>
         </div>
-        {!editing && (!info.lockedNote || missing) && (
+        {!editing && (!info.lockedNote || missing || info.signed) && (
           <button type="button" onClick={() => setEditing(true)} className={btn(missing ? 'primary' : 'ghost', 'sm', 'shrink-0')}>
             {missing ? 'Add stems' : 'Change'}
           </button>
@@ -848,19 +848,32 @@ export function StemsStrip({ info, onSaved }: { info: TrackInfo; onSaved?: () =>
           <input
             value={url}
             onChange={(e) => setUrl(e.target.value.slice(0, 500))}
-            placeholder="https:// DISCO, Google Drive, Dropbox, or WeTransfer"
+            placeholder={replacing ? 'https:// Google Drive, Dropbox, DISCO, or Box' : 'https:// DISCO, Google Drive, Dropbox, or WeTransfer'}
             autoFocus
             className={`${inputClass} w-full`}
           />
-          <p className="mt-1.5 text-[12px] text-[var(--text-dim)]">A link to the WAV stems. Make sure anyone with the link can open it.</p>
+          <p className="mt-1.5 text-[12px] text-[var(--text-dim)]">
+            {replacing
+              ? 'One link to every file, not only the new ones: final mix, cutdowns, and stems. Make sure anyone with it can open it.'
+              : 'A link to the WAV stems. Make sure anyone with the link can open it.'}
+          </p>
+          {replacing && (
+            <input
+              value={note}
+              onChange={(e) => setNote(e.target.value.slice(0, 300))}
+              placeholder="What changed? Optional"
+              aria-label="What changed"
+              className={`${inputClass} w-full mt-3`}
+            />
+          )}
           <div className="mt-2.5 flex flex-wrap items-center gap-2">
-            <button type="button" disabled={busy || !LINK.test(url.trim())} onClick={() => void save({ stemsUrl: url.trim(), noStems: false })} className={btn('primary', 'sm')}>
+            <button type="button" disabled={busy || !LINK.test(url.trim())} onClick={() => void save({ stemsUrl: url.trim(), noStems: false, ...(note.trim() ? { filesNote: note.trim() } : {}) })} className={btn('primary', 'sm')}>
               {busy ? 'Saving…' : 'Save'}
             </button>
             <button type="button" disabled={busy} onClick={() => setEditing(false)} className={btn('ghost', 'sm')}>
               Cancel
             </button>
-            {info.stems !== 'none' && (
+            {info.stems !== 'none' && !replacing && (
               <button type="button" disabled={busy} onClick={() => void save({ noStems: true })} className="ml-auto text-[13px] text-[var(--text-muted)] hover:text-[var(--text-primary)]">
                 It has no stems
               </button>
@@ -1048,7 +1061,7 @@ export function Timeline({ steps }: { steps: Step[] }) {
               {step.detail && <p className="mt-0.5 text-[13px] text-[var(--text-muted)] leading-relaxed">{step.detail}</p>}
               {step.href && (
                 <a href={step.href} target="_blank" rel="noopener noreferrer" className="mt-1.5 inline-flex items-center gap-1 text-[13px] text-[var(--signal)] hover:underline">
-                  Hear it in the catalog <IconArrowUpRight size={12} />
+                  {step.hrefLabel ?? 'Hear it in the catalog'} <IconArrowUpRight size={12} />
                 </a>
               )}
             </div>

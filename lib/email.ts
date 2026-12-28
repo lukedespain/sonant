@@ -75,6 +75,38 @@ export async function sendNewSubmissionAlert(params: {
   });
 }
 
+// Sent to Luke when a composer changes the files on a track they already signed. Replying writes to the composer.
+export async function sendFilesChangedAlert(params: {
+  composerName: string;
+  composerEmail: string | null;
+  trackTitle: string;
+  houseName: string;
+  from: string | null;
+  to: string;
+  note: string;
+}) {
+  const e = escapeHtml;
+  const link = (url: string) => `<a href="${e(url)}" style="color: #0A0A0A; word-break: break-all;">${e(url)}</a>`;
+  return sendResend({
+    from: FROM,
+    to: LUKE,
+    ...(params.composerEmail ? { replyTo: params.composerEmail } : {}),
+    subject: `New files for ${params.trackTitle} from ${params.composerName}`,
+    html: `
+      <div style="font-family: Inter, Helvetica, Arial, sans-serif; color: #0A0A0A; line-height: 1.6; max-width: 520px;">
+        <p style="font-size: 13px; color: #6E6E6E; margin: 0 0 16px;">${e(params.houseName)} · Signed track</p>
+        <h2 style="font-weight: 600; font-size: 22px; letter-spacing: -0.02em; margin: 0 0 12px;">New files for ${e(params.trackTitle)}</h2>
+        <p style="margin: 0 0 16px;">${e(params.composerName)} changed the files link on this track after signing.</p>
+        ${params.note ? `<div style="border-left: 2px solid #0A0A0A; padding-left: 16px; margin: 0 0 20px;">${e(params.note)}</div>` : ''}
+        <p style="margin: 0 0 12px;"><span style="color: #6E6E6E; font-size: 13px;">New files</span><br>${link(params.to)}</p>
+        <p style="margin: 0 0 12px;"><span style="color: #6E6E6E; font-size: 13px;">Before</span><br>${params.from ? link(params.from) : 'No files'}</p>
+        <p style="margin: 24px 0;"><a href="${siteUrl()}/admin" style="display: inline-block; background: #0A0A0A; color: #FFFFFF; text-decoration: none; padding: 12px 20px; border-radius: 999px; font-weight: 500;">Open Sonant</a></p>
+        <p style="font-size: 13px; color: #6E6E6E; margin: 0;">Both links are kept in the track’s record.${params.composerEmail ? ` Replying to this email writes to ${e(params.composerEmail)}.` : ''}</p>
+      </div>
+    `,
+  });
+}
+
 // Sent when an admin moves a submission to a new stage.
 export async function sendDecisionEmail(params: {
   to: string;
