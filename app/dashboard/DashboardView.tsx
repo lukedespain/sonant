@@ -19,6 +19,8 @@ import { AppHeader, AppPage, btn, card, fieldLabel, inputClass } from '@/compone
 type Panel = 'name' | 'email' | 'password' | 'delete' | null;
 
 /** A track in My music, as the list shows it. */
+import type { VersionsInfo } from '@/lib/track-versions';
+
 export type LibraryRow = {
   id: string;
   title: string;
@@ -32,6 +34,8 @@ export type LibraryRow = {
   createdAt: string;
   /** Versions this track was sent as, so they show once, under the track. */
   submissionIds: string[];
+  /** Every version of the track, and where the next one can go. */
+  versions: VersionsInfo;
   /** Everything about the track, for the side panel. */
   info: TrackInfo;
 };

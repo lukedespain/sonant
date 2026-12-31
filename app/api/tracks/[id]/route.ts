@@ -8,6 +8,7 @@ import { readHandoffs } from '@/lib/handoff';
 import { catalogPartnerById } from '@/lib/partners';
 import { composerChangedFiles, managedBy } from '@/lib/signed-files';
 import { cleanFileNote } from '@/lib/track-files';
+import { versionsOf } from '@/lib/track-versions';
 
 /** What a house runs once a track is signed to it on exclusive terms. */
 const HOUSE_FIELDS = ['title', 'genres', 'moods', 'vocals', 'notes', 'bpm', 'key'];
@@ -118,7 +119,7 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
   const library = await readLibrary(admin, user.id);
   const track = library.find((t) => t.id === id);
   if (!track) return NextResponse.json({ error: 'Track not found.' }, { status: 404 });
-  await admin.storage.from(SUBMISSION_BUCKET).remove([track.storagePath]);
+  await admin.storage.from(SUBMISSION_BUCKET).remove(versionsOf(track).map((v) => v.storagePath));
   await writeLibrary(admin, user.id, library.filter((t) => t.id !== id));
   revalidatePath('/dashboard');
   return NextResponse.json({ success: true });

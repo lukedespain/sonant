@@ -21,6 +21,7 @@ export default function SendTrackButton({
   houseName,
   terms,
   profileReady,
+  label = 'Send',
 }: {
   trackId: string;
   trackTitle: string;
@@ -29,6 +30,7 @@ export default function SendTrackButton({
   houseName: string;
   terms: string[];
   profileReady: boolean;
+  label?: string;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -63,7 +65,7 @@ export default function SendTrackButton({
   return (
     <>
       <button type="button" onClick={() => setOpen(true)} className={btn('primary', 'sm')}>
-        Send
+        {label}
       </button>
       {open && (
         <Modal

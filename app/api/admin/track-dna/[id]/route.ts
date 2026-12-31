@@ -71,6 +71,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
         const { error } = await admin.storage.from(SUBMISSION_BUCKET).move(track.storagePath, newPath);
         if (error) return NextResponse.json({ error: 'Could not rename the track. Try another title.' }, { status: 500 });
         next.storagePath = newPath;
+        if (next.versions) next.versions = next.versions.map((v) => (v.storagePath === track.storagePath ? { ...v, storagePath: newPath } : v));
         // Each send keeps its own copy. Rename the ones that are still this file, not a later edit.
         for (const s of track.sent) {
           const { data: objects } = await admin.storage.from(SUBMISSION_BUCKET).list(s.submissionId, { limit: 20 });

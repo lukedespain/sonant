@@ -155,7 +155,7 @@ export default function UploadTrackButton({
   const input = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState(0);
-  const [options, setOptions] = useState<{ briefs: BriefOption[]; titles: string[]; profileReady: boolean } | null>(null);
+  const [options, setOptions] = useState<{ briefs: BriefOption[]; tracks: { id: string; title: string }[]; profileReady: boolean } | null>(null);
 
   const [file, setFile] = useState<File | null>(null);
   const [title, setTitle] = useState('');
@@ -182,7 +182,7 @@ export default function UploadTrackButton({
   }, [open, options]);
 
   const sending = !!brief && brief.kind === 'catalog' && send;
-  const duplicate = !!options?.titles.some((t) => t.trim().toLowerCase() === title.trim().toLowerCase());
+  const duplicate = options?.tracks.find((t) => t.title.trim().toLowerCase() === title.trim().toLowerCase());
   const stemsOk = !stemsUrl.trim() || /^https?:\/\/\S+$/.test(stemsUrl.trim());
   const isNeeded = (r: (typeof RIGHTS)[number]) => r.required === 'always' || (r.required === 'exclusive' && sending && !!brief?.exclusive);
   const rightsOk = RIGHTS.every((r) => rights[r.id] || !isNeeded(r));
@@ -349,7 +349,13 @@ export default function UploadTrackButton({
                   <span className={fieldLabel}>Track title</span>
                   <input value={title} onChange={(e) => setTitle(e.target.value.slice(0, 120))} placeholder="What the track is called" className={inputClass} />
                   {duplicate && (
-                    <span className="block mt-1.5 text-[12px] text-[var(--warning)]">You already have a track called this. Give this one its own name.</span>
+                    <span className="block mt-1.5 text-[12px] text-[var(--warning)]">
+                      You already have a track called this. If this is a new version of it,{' '}
+                      <Link href={`/dashboard#track-${duplicate.id}`} onClick={close} className="underline underline-offset-4">
+                        open the track
+                      </Link>{' '}
+                      and upload it there. If it is a different track, give it its own name.
+                    </span>
                   )}
                 </label>
                 <div>

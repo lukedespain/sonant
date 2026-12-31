@@ -15,6 +15,7 @@ import { readHandoffs, readRights } from '@/lib/handoff';
 import { catalogPartnerById } from '@/lib/partners';
 import { houseForBrief } from '@/lib/houses';
 import { loadLibrary, openSendsBesides } from '@/lib/tracks';
+import { currentVersion, supersededSends, versionOfSend, versionsInfo } from '@/lib/track-versions';
 import { loadCatalogueBriefs } from '@/lib/tc-briefs';
 import { trackFit } from '@/lib/fit';
 import type { LibraryRow } from './DashboardView';
@@ -152,6 +153,17 @@ export default async function DashboardPage({
 
   // Tracks in My music. Loaded first so an offer can reuse a track's stems link.
   const [library, requests] = await Promise.all([loadLibrary(admin, user.id), loadCatalogueBriefs(admin)]);
+  // Sends of a track that has been reworked say which version they were.
+  for (const t of library) {
+    const superseded = supersededSends(t.sent);
+    for (const s of t.sentTo) {
+      const item = submissions.find((x) => x.id === s.submissionId);
+      if (!item || s.project) continue;
+      if (currentVersion(t) > 1) item.version = versionOfSend(s);
+      item.superseded = s.status === 'not_accepted' && superseded.has(s.submissionId);
+      item.canRework = s.status === 'not_accepted' && !s.scouted && !item.superseded;
+    }
+  }
   const stemsBySubmission = new Map(
     library.flatMap((t) => (t.stemsUrl ? t.sent.map((x) => [x.submissionId, t.stemsUrl!] as const) : [])),
   );
@@ -197,6 +209,7 @@ export default async function DashboardPage({
       latest: latest ? { house: latest.houseName, status: latest.status, briefId: latest.briefId, briefTitle: latest.briefTitle, at: latest.at, project: latest.project } : null,
       createdAt: t.createdAt,
       submissionIds: t.sent.map((s) => s.submissionId),
+      versions: versionsInfo(t),
       info: {
         endpoint: `/api/tracks/${t.id}`,
         pageHref: `/tracks/${t.id}`,

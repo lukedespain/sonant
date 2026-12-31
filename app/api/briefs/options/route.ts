@@ -47,7 +47,7 @@ export async function GET() {
   ];
   return NextResponse.json({
     briefs,
-    titles: library.map((t) => t.title),
+    tracks: library.map((t) => ({ id: t.id, title: t.title })),
     profileReady: isSiteAdmin(user) || validateRights(readRights(user.user_metadata)) === null,
   });
 }

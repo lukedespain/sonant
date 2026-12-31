@@ -56,18 +56,27 @@ export async function sendNewSubmissionAlert(params: {
   trackName: string;
   briefTitle: string;
   houseName: string;
+  /** Above 1 when it is a rework of a track the brief already had. */
+  version?: number;
+  /** What the composer says changed. */
+  note?: string;
 }) {
   const e = escapeHtml;
+  const rework = (params.version ?? 1) > 1;
   return sendResend({
     from: FROM,
     to: LUKE,
     ...(params.composerEmail ? { replyTo: params.composerEmail } : {}),
-    subject: `New track from ${params.composerName}: ${params.trackName}`,
+    subject: rework
+      ? `New version from ${params.composerName}: ${params.trackName}, version ${params.version}`
+      : `New track from ${params.composerName}: ${params.trackName}`,
     html: `
       <div style="font-family: Inter, Helvetica, Arial, sans-serif; color: #0A0A0A; line-height: 1.6; max-width: 520px;">
         <p style="font-size: 13px; color: #6E6E6E; margin: 0 0 16px;">${e(params.houseName)} · Library brief</p>
-        <h2 style="font-weight: 600; font-size: 22px; letter-spacing: -0.02em; margin: 0 0 12px;">New track to review</h2>
-        <p style="margin: 0 0 16px;">${e(params.composerName)} sent <strong>${e(params.trackName)}</strong> to ${e(params.briefTitle)}.</p>
+        <h2 style="font-weight: 600; font-size: 22px; letter-spacing: -0.02em; margin: 0 0 12px;">${rework ? 'New version to review' : 'New track to review'}</h2>
+        <p style="margin: 0 0 16px;">${e(params.composerName)} sent ${rework ? `version ${params.version} of ` : ''}<strong>${e(params.trackName)}</strong> to ${e(params.briefTitle)}.</p>
+        ${params.note ? `<div style="border-left: 2px solid #0A0A0A; padding-left: 16px; margin: 0 0 20px;">${e(params.note)}</div>` : ''}
+        ${rework ? '<p style="font-size: 13px; color: #6E6E6E; margin: 0;">The earlier version and your notes on it are in the track panel.</p>' : ''}
         <p style="margin: 24px 0;"><a href="${siteUrl()}/admin" style="display: inline-block; background: #0A0A0A; color: #FFFFFF; text-decoration: none; padding: 12px 20px; border-radius: 999px; font-weight: 500;">Listen and decide</a></p>
         ${params.composerEmail ? `<p style="font-size: 13px; color: #6E6E6E; margin: 0;">Replying to this email writes to ${e(params.composerEmail)}.</p>` : ''}
       </div>

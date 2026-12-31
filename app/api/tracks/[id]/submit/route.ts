@@ -1,12 +1,11 @@
-import { NextResponse, after } from 'next/server';
+import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { isSiteAdmin } from '@/lib/admin';
 import { readRights, validateRights } from '@/lib/handoff';
-import { sendSubmissionReceivedEmail } from '@/lib/email';
 import { sendLibraryTrack } from '@/lib/tracks';
-import { alertNewSubmission } from '@/lib/submission-alert';
+import { emailTrackSent } from '@/lib/track-send-emails';
 
 /**
  * Send a track from My music to a library brief. The audio is copied into
@@ -32,29 +31,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const result = await sendLibraryTrack(admin, { userId: user.id, trackId, briefId, status: 'received' });
   if ('error' in result) return NextResponse.json({ error: result.error }, { status: 400 });
 
-  if (user.email) {
-    const to = user.email;
-    const send = () => sendSubmissionReceivedEmail({ to, projectName: result.briefTitle });
-    try {
-      after(send);
-    } catch {
-      void send();
-    }
-  }
-
-  const alert = () =>
-    alertNewSubmission(admin, {
-      userId: user.id,
-      email: user.email ?? null,
-      trackName: result.track.title,
-      briefTitle: result.briefTitle,
-      briefContent: result.briefContent,
-    });
-  try {
-    after(alert);
-  } catch {
-    void alert();
-  }
+  emailTrackSent(admin, user, result);
 
   revalidatePath('/dashboard');
   revalidatePath(`/tracks/${trackId}`);

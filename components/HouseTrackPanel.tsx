@@ -11,6 +11,7 @@ import PlayPauseIcon from '@/components/PlayPauseIcon';
 import TagPicker from '@/components/TagPicker';
 import { CatalogLinkField, HandoffPanel, status_ } from '@/components/AdminSubmissionCard';
 import { AboutTrack, StemsStrip, Timeline, recordSteps } from '@/components/SubmissionHistory';
+import { VersionList } from '@/components/tracks/TrackVersions';
 import { StatusPill, btn, textareaClass, type Tone } from '@/components/ui';
 import { IconArrowUpRight, IconBriefcase, IconBriefs, IconClose, IconDownload } from '@/components/shell/icons';
 import { catalogPartnerById } from '@/lib/partners';
@@ -198,6 +199,22 @@ export function HouseTrackPanel({ item, onClose, onChanged }: { item: ReviewItem
           ) : (
             <>
               <StemsStrip key={`stems:${item.dna.stemsUrl ?? ''}:${item.dna.stems}`} info={item.dna} onSaved={onChanged} />
+              {item.versions.length > 0 && (
+                <Section title="Versions">
+                  <VersionList
+                    title={item.trackTitle}
+                    brief={{ id: item.briefId, name: item.projectName }}
+                    rows={item.versions.map((v) => ({
+                      n: v.n,
+                      at: v.at,
+                      note: v.note,
+                      tag: v.current ? (undecided ? 'To review' : 'This one') : v.passed ? 'Passed' : null,
+                      source: v.audioUrl ? { url: v.audioUrl } : null,
+                      notes: v.feedback && !(v.current && undecided) ? [{ from: 'Your notes', text: v.feedback }] : [],
+                    }))}
+                  />
+                </Section>
+              )}
               <AboutTrack key={`dna:${JSON.stringify(item.dna)}`} info={item.dna} onSaved={onChanged} />
 
               {!!item.dna.record?.length && (
@@ -385,5 +402,5 @@ export default function HouseTrackHost() {
       document.body,
     );
   }
-  return <HouseTrackPanel key={`${open.item.id}:${open.item.status}:${open.item.catalogLink ?? ''}`} item={open.item} onClose={close} onChanged={() => void load(open.id)} />;
+  return <HouseTrackPanel key={`${open.item.id}:${open.item.status}:${open.item.catalogLink ?? ''}:${open.item.versions.length}`} item={open.item} onClose={close} onChanged={() => void load(open.id)} />;
 }

@@ -47,6 +47,8 @@ export function fileChangeEntries(changes: FileChange[]): RecordEntry[] {
  */
 export function buildRecord(input: {
   sentAt: string;
+  /** Each version the house has had, up to this one, when there is more than one. */
+  versions?: { n: number; at: string; note: string; feedback: string; passed: boolean; current: boolean }[];
   to: string;
   acceptedAt: string | null;
   declined: boolean;
@@ -59,7 +61,20 @@ export function buildRecord(input: {
   fileChanges: FileChange[];
   catalogLink: { url: string; at: string } | null;
 }): RecordEntry[] {
-  const done: RecordEntry[] = [{ at: input.sentAt, label: 'Sent in', detail: `To ${input.to}`, state: 'done' }];
+  const done: RecordEntry[] = input.versions?.length
+    ? input.versions.map((v, i) => ({
+        at: v.at,
+        label: `Version ${v.n} sent in`,
+        detail: [
+          i === 0 ? `To ${input.to}.` : '',
+          v.note ? `What changed: ${v.note}` : '',
+          v.current ? '' : v.passed ? (v.feedback ? 'Passed, with notes.' : 'Passed.') : 'Replaced before a decision.',
+        ]
+          .filter(Boolean)
+          .join(' '),
+        state: 'done' as const,
+      }))
+    : [{ at: input.sentAt, label: 'Sent in', detail: `To ${input.to}`, state: 'done' }];
   const open: RecordEntry[] = [];
   if (input.acceptedAt) done.push({ at: input.acceptedAt, label: `Accepted for ${input.catalogName}`, state: 'done' });
   if (input.declined) open.push({ at: null, label: 'Not accepted', state: 'stopped' });

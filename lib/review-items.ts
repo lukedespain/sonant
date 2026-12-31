@@ -13,6 +13,7 @@ import { stemsState } from '@/lib/submission-details';
 import { rightsList, type TrackInfo } from '@/lib/track-info';
 import { readFileChangesMany } from '@/lib/track-files';
 import { buildRecord } from '@/lib/track-record';
+import { supersededSends, versionOfSend, versionsOf } from '@/lib/track-versions';
 
 type Admin = ReturnType<typeof createAdminClient>;
 
@@ -26,10 +27,24 @@ export type ReviewSend = {
   isClient: boolean;
   /** Sonant sent the track to the house itself, not through one of the house's briefs. */
   scouted: boolean;
-  /** For a client project: the version that went, by its file name. */
+  /** The version that went: its file name on a client project, its number for a reworked track. */
   version: string | null;
   status: string;
   at: string;
+};
+
+/** One version of a track this brief has had, oldest first. */
+export type ReviewVersion = {
+  n: number;
+  at: string;
+  /** What the composer says changed. */
+  note: string;
+  /** What the house wrote about it. */
+  feedback: string;
+  /** The one this submission holds. */
+  current: boolean;
+  passed: boolean;
+  audioUrl: string | null;
 };
 
 /** One submitted track, with everything a house needs to judge and file it. */
@@ -67,6 +82,10 @@ export type ReviewItem = {
   sends: ReviewSend[];
   /** Sonant scouted it to the house rather than it coming in on one of the house's briefs. */
   scouted: boolean;
+  /** Every version this brief has had, when there is more than one. */
+  versions: ReviewVersion[];
+  /** Passed on, and a later version has come in since. */
+  superseded: boolean;
   /** The track's DNA, in the same shape composers see in My music. The house edits it once accepted. */
   dna: TrackInfo;
 };
@@ -259,7 +278,9 @@ export async function loadReviewItems(admin: Admin, opts: { ids?: string[]; part
   );
   const isScouted = (r: SubmissionRow) => houseOf(r) !== (briefMap[r.brief_id]?.catalogId ?? 'sonant');
   function sendsFor(sub: SubmissionRow): ReviewSend[] {
-    const ids = fromLibrary.get(sub.id)?.sent.map((s) => s.submissionId) ?? [sub.id];
+    const track = fromLibrary.get(sub.id);
+    const reworked = new Map((track?.versions?.length ? track.sent : []).filter((s) => !s.project).map((s) => [s.submissionId, `Version ${versionOfSend(s)}`]));
+    const ids = track?.sent.map((s) => s.submissionId) ?? [sub.id];
     return ids
       .map((id) => rowById.get(id))
       .filter((r): r is SubmissionRow => !!r && r.status !== 'withdrawn')
@@ -270,14 +291,43 @@ export async function loadReviewItems(admin: Admin, opts: { ids?: string[]; part
         briefName: isScouted(r) ? 'Scouted by Sonant' : (briefMap[r.brief_id]?.name ?? 'Untitled'),
         isClient: !!briefMap[r.brief_id]?.isClient,
         scouted: isScouted(r),
-        version: versionNames[r.id]?.replace(/\.[^/.]+$/, '') ?? null,
+        version: versionNames[r.id]?.replace(/\.[^/.]+$/, '') ?? reworked.get(r.id) ?? null,
         status: r.status,
         at: r.created_at,
       }))
       .sort((a, b) => b.at.localeCompare(a.at));
   }
 
+  // Versions the brief has had: earlier sends of the same track, and ones replaced while they waited.
+  async function versionsFor(sub: SubmissionRow): Promise<ReviewVersion[]> {
+    const track = fromLibrary.get(sub.id);
+    if (!track) return [];
+    const files = new Map(versionsOf(track).map((v) => [v.n, v]));
+    const held = track.sent
+      .filter((s) => !s.project && s.briefId === sub.brief_id)
+      .flatMap((s) => [
+        ...(s.earlier ?? []).map((e) => ({ n: e.version, at: e.at, feedback: e.feedback ?? '', current: false, passed: false })),
+        {
+          n: versionOfSend(s),
+          at: s.versionAt ?? s.at,
+          feedback: rowById.get(s.submissionId)?.feedback?.trim() ?? '',
+          current: s.submissionId === sub.id,
+          passed: rowById.get(s.submissionId)?.status === 'not_accepted',
+        },
+      ]);
+    if (held.length < 2) return [];
+    return Promise.all(
+      held.map(async (v) => {
+        const file = files.get(v.n);
+        const { data } = file ? await admin.storage.from(SUBMISSION_BUCKET).createSignedUrl(file.storagePath, 60 * 60 * 6) : { data: null };
+        return { ...v, note: file?.note ?? '', audioUrl: (v.current && audioBySubmission[sub.id]?.url) || (data?.signedUrl ?? null) };
+      }),
+    );
+  }
+  const versionsBySubmission = new Map(await Promise.all(scoped.map(async (sub) => [sub.id, await versionsFor(sub)] as const)));
+
   return scoped.map((sub) => {
+    const versions = versionsBySubmission.get(sub.id) ?? [];
     const brief = briefMap[sub.brief_id] ?? { isClient: false, name: 'Untitled', catalogId: 'sonant', genres: [], moods: [] };
     const delivery: 'upload' | 'disco' = sub.delivery === 'disco' ? 'disco' : 'upload';
     const signed = audioBySubmission[sub.id] ?? null;
@@ -320,6 +370,8 @@ export async function loadReviewItems(admin: Admin, opts: { ids?: string[]; part
       splits: summarizeSplits(splitsBySubmission.get(sub.id)),
       sends: sendsFor(sub),
       scouted,
+      versions,
+      superseded: sub.status === 'not_accepted' && !!lib && supersededSends(lib.sent).has(sub.id),
       dna: {
         endpoint: `/api/admin/track-dna/${sub.id}`,
         pageHref: null,
@@ -338,6 +390,7 @@ export async function loadReviewItems(admin: Admin, opts: { ids?: string[]; part
           ? undefined
           : buildRecord({
               sentAt: sub.created_at,
+              versions: versions.slice(0, versions.findIndex((v) => v.current) + 1),
               to: scouted ? 'the house, scouted by Sonant' : brief.name,
               acceptedAt: sub.status === 'accepted' ? readHandoffs(authUsers[sub.user_id]?.app_metadata)[sub.id]?.offeredAt || null : null,
               declined: sub.status === 'not_accepted',

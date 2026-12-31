@@ -18,7 +18,7 @@ export default async function SubmissionsTab({
 }) {
   const admin = createAdminClient();
   const scopedCards = await loadReviewItems(admin, { partnerId });
-  const catalogCards = scopedCards.filter((row) => !row.isClient);
+  const catalogCards = scopedCards.filter((row) => !row.isClient && !row.superseded);
   const clientCards = scopedCards.filter((row) => row.isClient);
   const visible = queue === 'client' ? clientCards : catalogCards;
 

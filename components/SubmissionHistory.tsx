@@ -53,6 +53,12 @@ export type SubmissionItem = {
   splits?: SplitsSummary | null;
   /** New files sent after signing on, oldest first. */
   fileChanges?: RecordEntry[];
+  /** Which version of the track this was, once there is more than one. */
+  version?: number;
+  /** Passed on, and a later version went to the same brief since. */
+  superseded?: boolean;
+  /** Passed on, and a new version can go back to the brief. */
+  canRework?: boolean;
 };
 
 type Filter = 'all' | 'unsent' | 'review' | 'accepted' | 'closed';
@@ -63,6 +69,7 @@ import PlayPauseIcon, { REVEAL } from '@/components/PlayPauseIcon';
 import type { LibraryRow } from '@/app/dashboard/DashboardView';
 import AddStemsDialog from '@/components/tracks/AddStemsDialog';
 import DeleteTrackButton from '@/components/tracks/DeleteTrackButton';
+import { ComposerVersions, NewVersionButton } from '@/components/tracks/TrackVersions';
 
 export { composerStatus, isProject };
 
@@ -599,7 +606,9 @@ function anchorFor(open: OpenTarget) {
  * Everything a composer sent, one row per send, grouped the way a house
  * sees its own queue: what needs them, what is with a house, and what was decided.
  */
-function SubmissionQueue({ items, tracks, onOpen }: { items: SubmissionItem[]; tracks: LibraryRow[]; onOpen: (t: OpenTarget) => void }) {
+function SubmissionQueue({ items: all, tracks, onOpen }: { items: SubmissionItem[]; tracks: LibraryRow[]; onOpen: (t: OpenTarget) => void }) {
+  // A rework shows once, as its latest version.
+  const items = all.filter((s) => !s.superseded);
   const parentOf = (id: string) => tracks.find((t) => t.submissionIds.includes(id))?.id ?? null;
   const group = (sub: SubmissionItem) => {
     if (sub.needsSignature || splitsState(sub.splits) === 'flagged') return 'you';
@@ -648,7 +657,7 @@ function SubmissionQueue({ items, tracks, onOpen }: { items: SubmissionItem[]; t
                   const play =
                     sub.delivery === 'disco'
                       ? null
-                      : { query: `submission=${encodeURIComponent(sub.id)}`, name: trackTitle(sub), briefId: sub.briefId, briefName: sub.briefCodename };
+                      : { query: `submission=${encodeURIComponent(sub.id)}`, name: artSeed, briefId: sub.briefId, briefName: sub.briefCodename };
                   return (
                     <div
                       key={sub.id}
@@ -667,8 +676,8 @@ function SubmissionQueue({ items, tracks, onOpen }: { items: SubmissionItem[]; t
                           className="min-w-0 flex-1 grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_110px_auto] gap-x-4 items-center text-left"
                         >
                           <span className="min-w-0">
-                            <span className="block text-[14px] font-medium truncate">{trackTitle(sub)}</span>
-                            <span className="block text-[12px] text-[var(--text-dim)] truncate">{kindLabel(sub)}</span>
+                            <span className="block text-[14px] font-medium truncate">{artSeed}</span>
+                            <span className="block text-[12px] text-[var(--text-dim)] truncate">{[sub.version ? `Version ${sub.version}` : null, kindLabel(sub)].filter(Boolean).join(' · ')}</span>
                           </span>
                           <span className="hidden md:block min-w-0 text-[14px] text-[var(--text-secondary)] truncate">{sub.briefCodename}</span>
                           <span className="hidden md:block text-[13px] text-[var(--text-muted)] tabular-nums">{shortDate(sub.createdAt)}</span>
@@ -732,7 +741,7 @@ export function stepsFor(sub: SubmissionItem): Step[] {
     sub.status === 'accepted'
       ? { label: 'Accepted into the catalog', state: 'done' }
       : sub.status === 'not_accepted'
-        ? { label: 'Not selected this time', detail: 'Read the notes, then try another brief.', state: 'stopped' }
+        ? { label: 'Not selected this time', detail: sub.canRework ? 'Read the notes, then send a new version or try another brief.' : 'Read the notes, then try another brief.', state: 'stopped' }
         : { label: 'Decision', state: 'upcoming' },
   );
   if (sub.status === 'accepted') {
@@ -1186,7 +1195,7 @@ function TrackSheet({
                     {sub.briefCodename}
                   </Link>
                   <p className="mt-0.5 text-[12px] text-[var(--text-dim)]">
-                    {kindLabel(sub)} · Sent {shortDate(sub.createdAt)}
+                    {kindLabel(sub)}{sub.version ? ` · Version ${sub.version}` : ''} · Sent {shortDate(sub.createdAt)}
                   </p>
                 </>
               ) : (
@@ -1196,6 +1205,7 @@ function TrackSheet({
           </div>
 
           {info && showStems && <StemsStrip info={info} />}
+          {track && <ComposerVersions info={track.versions} hideNotes={!!sub && track.versions.list.length === 1} onAdded={() => onPick(null)} />}
           {info && <AboutTrack info={info} />}
 
           <section className="mt-9">
@@ -1219,7 +1229,7 @@ function TrackSheet({
                         <span className="min-w-0">
                           <span className="block text-[14px] font-medium truncate">{s.briefCodename}</span>
                           <span className="block text-[12px] text-[var(--text-dim)] truncate">
-                            {s.houseName ?? 'Sonant'}{isProject(s) ? ' · Client project' : ''} · {shortDate(s.createdAt)}
+                            {s.houseName ?? 'Sonant'}{isProject(s) ? ' · Client project' : s.version ? ` · Version ${s.version}` : ''} · {shortDate(s.createdAt)}
                           </span>
                         </span>
                         <StatusPill tone={st.tone} pulse={st.pulse}>
@@ -1265,7 +1275,9 @@ function TrackSheet({
         </div>
 
         <div className="px-6 py-4 border-t border-[var(--border-base)] flex flex-wrap gap-2 shrink-0">
-          {sub?.needsSignature ? (
+          {track && sub?.canRework && !track.versions.lockedNote ? (
+            <NewVersionButton info={track.versions} onAdded={() => onPick(null)} className={btn('primary', 'md', 'flex-1')} />
+          ) : sub?.needsSignature ? (
             <button type="button" onClick={() => goToOffer(sub.id)} className={btn('accent', 'md', 'flex-1')}>
               Sign on to finish
             </button>

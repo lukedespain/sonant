@@ -8,7 +8,7 @@ import { postJson } from '@/lib/upload-client';
 import { btn } from '@/components/ui';
 import { AGREEMENTS } from '@/components/tracks/SendTrackButton';
 
-export type ExistingTrack = { id: string; title: string; tags: string[]; fit: string[]; scout?: boolean };
+export type ExistingTrack = { id: string; title: string; tags: string[]; fit: string[]; scout?: boolean; /** Set when the brief had an earlier version. */ version?: number | null };
 
 /** Send a track already in My music to this request: pick it, confirm the terms, send. */
 export default function SendExistingTrack({
@@ -127,7 +127,10 @@ export default function SendExistingTrack({
                 <li key={t.id}>
                   <button type="button" onClick={() => setPicked(t)} className="row-hover w-full text-left px-6 py-3 flex items-center justify-between gap-4">
                     <span className="min-w-0">
-                      <span className="block text-[14px] font-medium truncate">{t.title}</span>
+                      <span className="block text-[14px] font-medium truncate">
+                        {t.title}
+                        {t.version ? <span className="ml-2 text-[12px] font-normal text-[var(--signal)]">Version {t.version}</span> : null}
+                      </span>
                       <span className="block text-[12px] text-[var(--text-dim)] truncate">{t.tags.join(', ') || 'No tags yet'}</span>
                     </span>
                     {t.fit.length > 0 ? (

@@ -19,6 +19,7 @@ import HidePracticeButton from '@/components/HidePracticeButton';
 import { NavSection } from '@/components/shell/nav-section';
 import CommunityTracksSection from '@/components/CommunityTracksSection';
 import { loadLibrary } from '@/lib/tracks';
+import { currentVersion, sendMove, supersededSends } from '@/lib/track-versions';
 import { trackFit } from '@/lib/fit';
 import { vocalKind } from '@/lib/tc-briefs';
 import BriefPanel, { BriefPrimaryAction, summarizeMySends, type BriefPanelProps } from '@/components/BriefPanel';
@@ -163,21 +164,25 @@ export default async function BrowseBriefPage({ params, searchParams }: PageProp
   const title = brief.projectTitle || brief.codename;
 
   // Everything this composer sent here. A request takes many tracks, so the panel counts them.
+  // A rework of a track counts once, as its latest version.
+  const library = user && isFeatured ? await loadLibrary(admin, user.id) : [];
+  const superseded = new Set(library.flatMap((t) => [...supersededSends(t.sent)]));
   let submissionState: BriefPanelProps['submission'] = null;
   if (submission && user) {
     const { data: mine } = await admin.from('submissions').select('id, status').eq('brief_id', briefRow.id).eq('user_id', user.id);
     const handoffs = readHandoffs(user.app_metadata);
-    submissionState = summarizeMySends((mine ?? []) as { id: string; status: string }[], (id) => !!handoffs[id] && !handoffs[id].agreedAt);
+    submissionState = summarizeMySends(((mine ?? []) as { id: string; status: string }[]).filter((s) => !superseded.has(s.id) || s.status === 'accepted'), (id) => !!handoffs[id] && !handoffs[id].agreedAt);
   }
 
   // Tracks already in My music that could go to this request.
   const myTracks =
     user && isFeatured
-      ? (await loadLibrary(admin, user.id))
-          .filter((t) => !t.lockedTo && !t.sent.some((s) => s.briefId === briefRow.id))
+      ? library
+          .filter((t) => !t.lockedTo && sendMove(t, briefRow.id) !== 'none')
           .map((t) => ({
             id: t.id,
             title: t.title,
+            version: sendMove(t, briefRow.id) === 'new' ? null : currentVersion(t),
             tags: [...t.genres, ...t.moods].slice(0, 4),
             scout: !!t.scout,
             fit: trackFit(t, {

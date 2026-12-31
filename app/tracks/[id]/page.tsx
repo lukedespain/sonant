@@ -16,6 +16,8 @@ import BriefArt from '@/components/BriefArt';
 import SendTrackButton from '@/components/tracks/SendTrackButton';
 import DeleteTrackButton from '@/components/tracks/DeleteTrackButton';
 import TrackOptions from '@/components/tracks/TrackOptions';
+import { ComposerVersions } from '@/components/tracks/TrackVersions';
+import { currentVersion, sendMove, supersededSends, versionOfSend, versionsInfo } from '@/lib/track-versions';
 import { AppPage, StatusPill, btn, card } from '@/components/ui';
 import { SUBMISSION_BUCKET } from '@/lib/audio-upload';
 import { IconArrowUpRight, IconChevronLeft, IconDownload, IconLock } from '@/components/shell/icons';
@@ -91,7 +93,7 @@ export default async function TrackPage({
     // Exclusive means it lives in that catalog only, so Sonant stops pitching it elsewhere.
     return track.scout && partner.exclusive ? [...partner.terms, 'Sonant stops scouting it for you.'] : partner.terms;
   };
-  const sendButton = (b: BriefCard & { fit: string[] }) => (
+  const sendTo = (b: { id: string; title: string; house?: string }, label?: string) => (
     <SendTrackButton
       trackId={track.id}
       trackTitle={track.title}
@@ -100,8 +102,12 @@ export default async function TrackPage({
       houseName={b.house ?? 'the house'}
       terms={termsFor(b.house)}
       profileReady={profileReady}
+      label={label}
     />
   );
+  const sendButton = (b: BriefCard & { fit: string[] }) => sendTo(b);
+  const version = currentVersion(track);
+  const superseded = supersededSends(track.sent);
 
   // Open client projects this track is a version on, so the composer sees it is being worked on.
   const inProjects = [
@@ -173,6 +179,8 @@ export default async function TrackPage({
         locked={!!track.lockedTo}
       />
 
+      <ComposerVersions info={versionsInfo(track)} />
+
       {track.lockedTo && (
         <div className="mt-8 flex gap-3 rounded-2xl border border-[var(--signal-line)] bg-[var(--signal-soft)] px-5 py-4 text-[14px]">
           <span className="mt-0.5 text-[var(--signal)]">
@@ -206,6 +214,7 @@ export default async function TrackPage({
           <ul className={`${card} divide-y divide-[var(--border-base)] overflow-hidden`}>
             {track.sentTo.map((s) => {
               const st = composerStatus({ status: s.status, briefType: s.project ? 'client' : 'catalog' });
+              const move = s.project || superseded.has(s.submissionId) ? 'none' : sendMove(track, s.briefId);
               return (
                 <li key={s.submissionId} className="flex items-center justify-between gap-4 px-4 py-3">
                   <span className="min-w-0">
@@ -216,7 +225,8 @@ export default async function TrackPage({
                       {s.briefTitle}
                     </Link>
                     <span className="block text-[12px] text-[var(--text-dim)]">
-                      {s.houseName}{s.project ? ' · Client project' : ''} · {new Date(s.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}
+                      {s.houseName}{s.project ? ' · Client project' : version > 1 ? ` · Version ${versionOfSend(s)}` : ''} ·{' '}
+                      {new Date(s.versionAt ?? s.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })}
                     </span>
                   </span>
                   <span className="flex items-center gap-3 shrink-0">
@@ -235,6 +245,7 @@ export default async function TrackPage({
                     <StatusPill tone={st.tone} pulse={st.pulse}>
                       {st.label}
                     </StatusPill>
+                    {(move === 'resend' || move === 'replace') && !track.lockedTo && sendTo({ id: s.briefId, title: s.briefTitle, house: s.houseName }, `Send version ${version}`)}
                   </span>
                 </li>
               );

@@ -214,6 +214,7 @@ export default function AdminSubmissionCard({ item }: { item: ReviewItem }) {
 
   const composer = item.composerName || item.composerEmail;
   const undecided = !isDisco && !isDecided;
+  const version = item.versions.find((v) => v.current)?.n;
 
   async function pass() {
     if (!confirmPass) {
@@ -253,7 +254,10 @@ export default function AdminSubmissionCard({ item }: { item: ReviewItem }) {
           aria-label={`Open ${item.trackTitle}`}
         >
           <span className="min-w-0">
-            <span className="block text-[14px] font-medium truncate">{item.trackTitle}</span>
+            <span className="flex items-baseline gap-2 min-w-0">
+              <span className="text-[14px] font-medium truncate">{item.trackTitle}</span>
+              {version && <span className="shrink-0 text-[12px] text-[var(--signal)]">Version {version}</span>}
+            </span>
             <span className="block text-[12px] text-[var(--text-dim)] truncate">
               {[composer, item.composerInfo?.bpm ? `${item.composerInfo.bpm} BPM` : null, item.composerInfo?.key || null].filter(Boolean).join(' · ')}
             </span>

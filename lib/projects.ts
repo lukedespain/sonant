@@ -11,6 +11,7 @@ import { readVersionSource } from '@/lib/version-source';
 import { formatIsrc, readSplits, summarizeSplits, type SplitsSummary } from '@/lib/splits';
 import { readSubmissionDetails } from '@/lib/submission-details';
 import { loadLibrary, trackAudioUrl, type TrackView } from '@/lib/tracks';
+import { versionsOf } from '@/lib/track-versions';
 
 /**
  * Client projects are client briefs (brief_type 'client') that admins send to
@@ -394,7 +395,7 @@ export async function loadVersions(
         composerId: r.user_id,
         fromTrack: source ? { id: source.trackId, title: track?.title ?? source.trackTitle, audioUrl: track ? await trackAudioUrl(admin, track) : null } : null,
         // Sent as it is, the file keeps the track's own name; an edit is its own upload.
-        isEdit: !!source && (!track || file?.name !== track.storagePath.split('/').pop()),
+        isEdit: !!source && (!track || !versionsOf(track).some((v) => v.storagePath.split('/').pop() === file?.name)),
         laybackUrl: source?.laybackUrl ?? null,
         codes,
         details,

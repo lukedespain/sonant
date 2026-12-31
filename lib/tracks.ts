@@ -9,6 +9,7 @@ import { cleanBpm, cleanKey, removeSubmissionDetails, writeSubmissionDetails } f
 import { freshDownload } from '@/lib/storage-fresh';
 import { removeVersionSource, writeVersionSource } from '@/lib/version-source';
 import { isOpenCatalog } from '@/lib/open-catalog';
+import { MAX_VERSIONS, OPEN_STATUSES, acceptedSend, currentVersion, sendMove, versionOfSend, versionsOf, type TrackSend, type TrackVersion } from '@/lib/track-versions';
 
 type AdminClient = ReturnType<typeof createAdminClient>;
 
@@ -44,7 +45,10 @@ export const RIGHTS_LABELS: Record<keyof TrackRights, string> = {
 export type LibraryTrack = {
   id: string;
   title: string;
+  /** The current version's file. */
   storagePath: string;
+  /** Every version, oldest first, the current one last. Missing until there is a second. */
+  versions?: TrackVersion[];
   genres: string[];
   moods: string[];
   /** Null when it is not known yet, like a track brought over from an older submission. */
@@ -65,7 +69,7 @@ export type LibraryTrack = {
   rights?: TrackRights;
   createdAt: string;
   /** Every time this track went to a request, or was used as a version on a client project. */
-  sent: { submissionId: string; briefId: string; at: string; project?: boolean }[];
+  sent: TrackSend[];
 };
 
 const INDEX_BUCKET = 'community-tracks';
@@ -155,17 +159,18 @@ export async function checkWrittenTo(admin: AdminClient, briefId: string | null)
   return data.id as string;
 }
 
-export type SentStatus = {
-  submissionId: string;
-  briefId: string;
+export type SentStatus = TrackSend & {
   briefTitle: string;
   houseName: string;
   houseSlug: string;
   status: string;
-  at: string;
+  /** The note the house left with its decision. */
+  feedback: string;
   exclusive: boolean;
   /** A version on a client project, not a send to a library brief. */
   project: boolean;
+  /** Sonant sent it to the house itself, outside the house's briefs. */
+  scouted: boolean;
 };
 
 export type TrackView = LibraryTrack & {
@@ -185,12 +190,14 @@ export async function loadLibrary(admin: AdminClient, userId: string): Promise<T
     ...new Set(tracks.flatMap((t) => [...t.sent.map((s) => s.briefId), ...(t.writtenTo ? [t.writtenTo] : [])])),
   ];
   const [{ data: subs }, { data: briefs }] = await Promise.all([
-    ids.length ? admin.from('submissions').select('id, status').in('id', ids) : Promise.resolve({ data: [] }),
+    ids.length ? admin.from('submissions').select('id, status, feedback').in('id', ids) : Promise.resolve({ data: [] }),
     briefIds.length
       ? admin.from('briefs').select('id, user_id, brief_type, generated_content').in('id', briefIds)
       : Promise.resolve({ data: [] }),
   ]);
-  const statusById = new Map(((subs ?? []) as { id: string; status: string }[]).map((s) => [s.id, s.status]));
+  const rows = (subs ?? []) as { id: string; status: string; feedback: string | null }[];
+  const statusById = new Map(rows.map((s) => [s.id, s.status]));
+  const feedbackById = new Map(rows.map((s) => [s.id, s.feedback?.trim() ?? '']));
   const briefById = new Map(
     ((briefs ?? []) as { id: string; user_id: string | null; brief_type: string | null; generated_content: unknown }[]).map((b) => {
       const c = (b.generated_content ?? {}) as { projectTitle?: string; codename?: string };
@@ -203,6 +210,7 @@ export async function loadLibrary(admin: AdminClient, userId: string): Promise<T
           house: house.name,
           slug: house.slug,
           project: kind === 'client',
+          scouted: isOpenCatalog(b.generated_content),
           // A client picking a version is not a catalog signing, so it never locks the track.
           exclusive: kind === 'catalog' && !!catalogPartnerFromBrief(b.generated_content)?.exclusive,
         },
@@ -223,6 +231,8 @@ export async function loadLibrary(admin: AdminClient, userId: string): Promise<T
             houseSlug: b?.slug ?? 'sonant',
             exclusive: !!b?.exclusive,
             project: !!b?.project || !!s.project,
+            scouted: !!b?.scouted,
+            feedback: feedbackById.get(s.submissionId) ?? '',
             status: statusById.get(s.submissionId) ?? 'received',
           };
         });
@@ -239,24 +249,40 @@ export async function loadLibrary(admin: AdminClient, userId: string): Promise<T
 }
 
 /** A short-lived link to play a library track. */
-export async function trackAudioUrl(admin: AdminClient, track: LibraryTrack) {
+export async function trackAudioUrl(admin: AdminClient, track: Pick<LibraryTrack, 'storagePath'>) {
   const { data } = await admin.storage.from(SUBMISSION_BUCKET).createSignedUrl(track.storagePath, 60 * 60 * 6);
   return data?.signedUrl ?? null;
 }
 
+export type SentTrack = {
+  submissionId: string;
+  track: TrackView;
+  briefTitle: string;
+  briefContent: unknown;
+  version: number;
+  /** The brief had an earlier version of it before. */
+  rework: boolean;
+};
+
 /**
  * Copy a library track into a submission for one library brief. Used when a
  * composer presses Send, and when the Sonant team sends a scouted track.
+ *
+ * A brief that already has an earlier version gets the new one: in place of
+ * the one still waiting, or as a fresh submission if the house passed.
  */
 export async function sendLibraryTrack(
   admin: AdminClient,
   params: { userId: string; trackId: string; briefId: string; status: 'received' | 'sent_to_catalog'; byTeam?: boolean },
-): Promise<{ error: string } | { submissionId: string; track: TrackView; briefTitle: string; briefContent: unknown }> {
+): Promise<{ error: string } | SentTrack> {
   const views = await loadLibrary(admin, params.userId);
   const track = views.find((t) => t.id === params.trackId);
   if (!track) return { error: 'That track is not in My music.' };
   if (track.lockedTo) return { error: `This track is exclusive to ${track.lockedTo} now, so it cannot go anywhere else.` };
-  if (track.sent.some((s) => s.briefId === params.briefId)) return { error: 'This track already went to that brief. To send a new version, upload it from the brief.' };
+  const move = sendMove(track, params.briefId);
+  if (move === 'none' || (params.byTeam && move !== 'new')) {
+    return { error: 'That brief already has this track. To send a rework, upload a new version of it first.' };
+  }
 
   const { data: brief } = await admin
     .from('briefs')
@@ -264,6 +290,14 @@ export async function sendLibraryTrack(
     .eq('id', params.briefId)
     .maybeSingle();
   if (!brief || classifyBrief(brief) !== 'catalog') return { error: 'Tracks from My music go to library briefs only.' };
+  const c = (brief.generated_content ?? {}) as { projectTitle?: string; codename?: string };
+  const version = currentVersion(track);
+  const sent = { track, briefTitle: c.projectTitle || c.codename || 'a brief', briefContent: brief.generated_content, version };
+  if (move === 'replace') {
+    const waiting = track.sentTo.filter((s) => s.briefId === params.briefId && !s.project).at(-1)!;
+    const swapped = await replaceWaitingVersion(admin, { userId: params.userId, track, submissionId: waiting.submissionId });
+    return 'error' in swapped ? swapped : { ...sent, submissionId: waiting.submissionId, rework: true };
+  }
   if (isOpenCatalog(brief.generated_content) && !params.byTeam) return { error: 'That brief is not open.' };
 
   const submissionId = crypto.randomUUID();
@@ -289,19 +323,114 @@ export async function sendLibraryTrack(
       admin,
       params.userId,
       library.map((t) =>
-        t.id === params.trackId ? { ...t, sent: [...t.sent, { submissionId, briefId: params.briefId, at: new Date().toISOString() }] } : t,
+        t.id === params.trackId ? { ...t, sent: [...t.sent, { submissionId, briefId: params.briefId, at: new Date().toISOString(), ...(version > 1 ? { version } : {}) }] } : t,
       ),
     );
   } catch (error) {
     console.error('Recording library send failed', error);
   }
   await joinHouseForBrief(admin, params.userId, brief.generated_content);
-  const c = (brief.generated_content ?? {}) as { projectTitle?: string; codename?: string };
-  return { submissionId, track, briefTitle: c.projectTitle || c.codename || 'a brief', briefContent: brief.generated_content };
+  return { ...sent, submissionId, rework: move === 'resend' };
 }
 
-/** Statuses a send can still change from: the house has not decided yet. */
-const OPEN_STATUSES = ['received', 'pending', 'in_review', 'sent_to_catalog', 'feedback_ready'];
+/**
+ * Put the track's current version in place of an earlier one a house has not
+ * decided on yet. The submission stays the same one, so the house keeps a
+ * single track in its queue. The earlier version stays on the track.
+ */
+async function replaceWaitingVersion(
+  admin: AdminClient,
+  params: { userId: string; track: LibraryTrack; submissionId: string },
+): Promise<{ error: string } | { ok: true }> {
+  const { track, submissionId } = params;
+  const failed = { error: 'Could not send the new version. Try again.' };
+  const bucket = admin.storage.from(SUBMISSION_BUCKET);
+  const { data: row } = await admin.from('submissions').select('status, feedback').eq('id', submissionId).maybeSingle();
+  if (!row || !OPEN_STATUSES.includes(row.status as string)) {
+    return { error: 'The house just decided on the last version. Reload the page to see what they said.' };
+  }
+  const feedback = ((row.feedback as string | null) ?? '').trim();
+
+  const { data: before } = await bucket.list(submissionId, { limit: 20 });
+  const old = (before ?? []).filter((o) => o.name).map((o) => `${submissionId}/${o.name}`);
+  const dest = `${submissionId}/${track.storagePath.split('/').pop() ?? 'track.mp3'}`;
+  if (old.includes(dest)) return failed;
+  const { error: copyError } = await bucket.copy(track.storagePath, dest);
+  if (copyError) {
+    console.error('Copying a new version failed', copyError);
+    return failed;
+  }
+
+  // Record it before the old copy goes, so a failure here can be undone.
+  const version = currentVersion(track);
+  const at = new Date().toISOString();
+  try {
+    const library = await readLibrary(admin, params.userId);
+    await writeLibrary(
+      admin,
+      params.userId,
+      library.map((t) =>
+        t.id !== track.id
+          ? t
+          : {
+              ...t,
+              sent: t.sent.map((s) =>
+                s.submissionId !== submissionId
+                  ? s
+                  : {
+                      ...s,
+                      version,
+                      versionAt: at,
+                      earlier: [...(s.earlier ?? []), { version: versionOfSend(s), at: s.versionAt ?? s.at, ...(feedback ? { feedback } : {}) }],
+                    },
+              ),
+            },
+      ),
+    );
+  } catch (error) {
+    console.error('Recording a new version failed', error);
+    await bucket.remove([dest]);
+    return failed;
+  }
+  if (old.length) {
+    const { error } = await bucket.remove(old);
+    if (error) console.error('Removing the replaced version failed', submissionId, error);
+  }
+  // The note was about the earlier version, which now carries it.
+  if (feedback) await admin.from('submissions').update({ feedback: null }).eq('id', submissionId).in('status', OPEN_STATUSES);
+  return { ok: true };
+}
+
+/** Whether a track can take another version, or why not. */
+export function versionProblem(track: TrackView): string | null {
+  const taken = acceptedSend(track.sentTo);
+  if (taken) return `${taken.houseName} accepted this track, so its files change through the files link now.`;
+  if (versionsOf(track).length >= MAX_VERSIONS) return `A track holds ${MAX_VERSIONS} versions. Upload this one as a new track.`;
+  return null;
+}
+
+/** Add an uploaded file to a track as its new version. Nothing is sent. */
+export async function addTrackVersion(
+  admin: AdminClient,
+  params: { userId: string; trackId: string; storagePath: string; note: string },
+): Promise<{ error: string } | { version: number; already: boolean }> {
+  const track = (await loadLibrary(admin, params.userId)).find((t) => t.id === params.trackId);
+  if (!track) return { error: 'That track is not in My music.' };
+  const existing = versionsOf(track).find((v) => v.storagePath === params.storagePath);
+  if (existing) return { version: existing.n, already: true };
+  const problem = versionProblem(track);
+  if (problem) return { error: problem };
+
+  const n = currentVersion(track) + 1;
+  const added: TrackVersion = { n, storagePath: params.storagePath, at: new Date().toISOString(), ...(params.note ? { note: params.note } : {}) };
+  const library = await readLibrary(admin, params.userId);
+  await writeLibrary(
+    admin,
+    params.userId,
+    library.map((t) => (t.id === track.id ? { ...t, storagePath: added.storagePath, versions: [...versionsOf(t), added] } : t)),
+  );
+  return { version: n, already: false };
+}
 
 export type OtherSend = { submissionId: string; briefTitle: string; houseName: string };
 

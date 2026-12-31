@@ -4,10 +4,11 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { SUBMISSION_BUCKET } from '@/lib/audio-upload';
 import { readLibrary, trackAudioUrl } from '@/lib/tracks';
 import { submissionFileName } from '@/lib/submission-files';
+import { versionsOf } from '@/lib/track-versions';
 
 /**
  * A short-lived link to play one of your own tracks: a track in My music
- * (?track=) or a version you sent (?submission=). Only your own.
+ * (?track=, and &version= for an earlier one) or a version you sent (?submission=). Only your own.
  */
 export async function GET(req: Request) {
   const supabase = await createClient();
@@ -31,7 +32,9 @@ export async function GET(req: Request) {
   const trackId = params.get('track');
   if (trackId) {
     const track = (await readLibrary(admin, user.id)).find((t) => t.id === trackId);
-    const url = track ? (download ? await sign(track.storagePath) : await trackAudioUrl(admin, track)) : null;
+    const wanted = params.get('version');
+    const file = track && (wanted ? versionsOf(track).find((v) => String(v.n) === wanted) : track);
+    const url = file ? (download ? await sign(file.storagePath) : await trackAudioUrl(admin, file)) : null;
     return url ? NextResponse.json({ url }) : NextResponse.json({ error: 'That track was not found.' }, { status: 404 });
   }
 
