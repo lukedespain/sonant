@@ -58,7 +58,7 @@ export type LibraryTrack = {
   writtenTo?: string | null;
   /** The composer is happy for the Sonant team to pitch it to houses. */
   scout?: boolean;
-  /** A DISCO, Drive, Dropbox, or WeTransfer link to the stems. */
+  /** A DISCO, Drive, or Dropbox link to the stems. */
   stemsUrl?: string;
   /** The composer says there are no stems, like a solo piano piece. */
   noStems?: boolean;

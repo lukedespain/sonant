@@ -8,6 +8,7 @@ import TagPicker from '@/components/TagPicker';
 import { postJson, putToSignedUrl } from '@/lib/upload-client';
 import { MAX_AUDIO_BYTES, MAX_AUDIO_LABEL } from '@/lib/audio-upload';
 import { GENRE_OPTIONS, MOOD_OPTIONS } from '@/lib/sound';
+import { temporaryLinkProblem } from '@/lib/files-link';
 import { btn, fieldLabel, inputClass, textareaClass } from '@/components/ui';
 import { IconCheck, IconClose, IconEye, IconSearch, IconUpload } from '@/components/shell/icons';
 import type { BriefOption } from '@/app/api/briefs/options/route';
@@ -183,7 +184,8 @@ export default function UploadTrackButton({
 
   const sending = !!brief && brief.kind === 'catalog' && send;
   const duplicate = options?.tracks.find((t) => t.title.trim().toLowerCase() === title.trim().toLowerCase());
-  const stemsOk = !stemsUrl.trim() || /^https?:\/\/\S+$/.test(stemsUrl.trim());
+  const stemsLinkProblem = temporaryLinkProblem(stemsUrl);
+  const stemsOk = !stemsUrl.trim() || (/^https?:\/\/\S+$/.test(stemsUrl.trim()) && !stemsLinkProblem);
   const isNeeded = (r: (typeof RIGHTS)[number]) => r.required === 'always' || (r.required === 'exclusive' && sending && !!brief?.exclusive);
   const rightsOk = RIGHTS.every((r) => rights[r.id] || !isNeeded(r));
   const profileBlocked = sending && !!options && !options.profileReady;
@@ -421,13 +423,15 @@ export default function UploadTrackButton({
                 <input
                   value={stemsUrl}
                   onChange={(e) => setStemsUrl(e.target.value.slice(0, 500))}
-                  placeholder="https:// DISCO, Google Drive, Dropbox, or WeTransfer link to the stems"
+                  placeholder="https:// DISCO, Google Drive, or Dropbox link to the stems"
                   className={inputClass}
                 />
                 <span className="block mt-2 text-[13px] text-[var(--text-muted)] leading-relaxed">
                   Make sure anyone with the link can open it. Houses ask for stems when they accept a track, and this fills that in for you. You can also add it later on the track page.
                 </span>
-                {!stemsOk && <span className="block mt-1.5 text-[12px] text-[var(--signal)]">Paste a full link, starting with https://</span>}
+                {!stemsOk && (
+                  <span role="alert" className="block mt-1.5 text-[12px] text-[var(--signal)]">{stemsLinkProblem ?? 'Paste a full link, starting with https://'}</span>
+                )}
               </label>
             )}
 

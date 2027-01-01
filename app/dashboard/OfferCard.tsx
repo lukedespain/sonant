@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import RightsFields from '@/components/RightsFields';
 import { PRO_OPTIONS, validateRights, type RightsInfo } from '@/lib/handoff';
 import { MAX_COWRITERS, type SavedCollaborator } from '@/lib/splits';
+import { temporaryLinkProblem } from '@/lib/files-link';
 import { StatusPill, btn, fieldLabel, inputClass } from '@/components/ui';
 import { IconCheck, IconClose, IconPlus } from '@/components/shell/icons';
 
@@ -268,7 +269,8 @@ export default function OfferCard({
   const splitsDone =
     yourShare > 0 && cowriters.every((c) => c.name.trim() && /\S+@\S+\.\S+/.test(c.email) && Number(c.share) > 0);
   const infoDone = validateRights(rights) === null && !editingInfo && splitsDone;
-  const stemsDone = noStems || /^https?:\/\/\S+/.test(stemsUrl);
+  const stemsProblem = noStems ? null : temporaryLinkProblem(stemsUrl);
+  const stemsDone = noStems || (/^https?:\/\/\S+/.test(stemsUrl) && !stemsProblem);
 
   return (
     <form
@@ -367,7 +369,7 @@ export default function OfferCard({
 
         <Step n={3} title="Your stems" done={stemsDone}>
           <label htmlFor={`stems-${offer.submissionId}`} className="block text-[14px] text-[var(--text-muted)] leading-relaxed mb-3">
-            A DISCO, Google Drive, Dropbox, or WeTransfer link to the WAV stems. Make sure anyone with the link can open it.
+            A DISCO, Google Drive, or Dropbox link to the WAV stems. Make sure anyone with the link can open it.
           </label>
           {!noStems && (
             <input
@@ -380,6 +382,7 @@ export default function OfferCard({
               className={inputClass}
             />
           )}
+          {stemsProblem && <span role="alert" className="block mt-1.5 text-[12px] text-[var(--signal)]">{stemsProblem}</span>}
           <label className="mt-3 flex items-start gap-3 cursor-pointer text-[14px] text-[var(--text-muted)]">
             <input type="checkbox" checked={noStems} onChange={(e) => setNoStems(e.target.checked)} className={check} />
             <span>This track has no stems, like a solo piano piece. The full mix is all there is.</span>

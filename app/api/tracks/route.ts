@@ -3,6 +3,7 @@ import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { MAX_AUDIO_BYTES, SUBMISSION_BUCKET } from '@/lib/audio-upload';
+import { temporaryLinkProblem } from '@/lib/files-link';
 import { checkWrittenTo, cleanTrackDetails, libraryPrefix, readLibrary, writeLibrary } from '@/lib/tracks';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -29,6 +30,8 @@ export async function POST(req: Request) {
   }
   const details = cleanTrackDetails(body);
   if (!details.title) return NextResponse.json({ error: 'Give the track a title.' }, { status: 400 });
+  const linkProblem = temporaryLinkProblem(details.stemsUrl);
+  if (linkProblem) return NextResponse.json({ error: linkProblem }, { status: 400 });
 
   const admin = createAdminClient();
   const library = await readLibrary(admin, user.id);

@@ -67,6 +67,7 @@ import { composerStatus, isProject } from '@/lib/submission-status';
 import { useAudioPlayer } from '@/contexts/AudioPlayerContext';
 import PlayPauseIcon, { REVEAL } from '@/components/PlayPauseIcon';
 import type { LibraryRow } from '@/app/dashboard/DashboardView';
+import { temporaryLinkProblem } from '@/lib/files-link';
 import AddStemsDialog from '@/components/tracks/AddStemsDialog';
 import DeleteTrackButton from '@/components/tracks/DeleteTrackButton';
 import { ComposerVersions, NewVersionButton } from '@/components/tracks/TrackVersions';
@@ -793,6 +794,7 @@ export function StemsStrip({ info, onSaved }: { info: TrackInfo; onSaved?: () =>
   // A signed track keeps its old link on record, so changing it starts from an empty box.
   const replacing = !!info.signed && info.stems === 'link';
   const [url, setUrl] = useState(replacing ? '' : (info.stemsUrl ?? ''));
+  const linkProblem = temporaryLinkProblem(url);
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -857,10 +859,11 @@ export function StemsStrip({ info, onSaved }: { info: TrackInfo; onSaved?: () =>
           <input
             value={url}
             onChange={(e) => setUrl(e.target.value.slice(0, 500))}
-            placeholder={replacing ? 'https:// Google Drive, Dropbox, DISCO, or Box' : 'https:// DISCO, Google Drive, Dropbox, or WeTransfer'}
+            placeholder={replacing ? 'https:// Google Drive, Dropbox, DISCO, or Box' : 'https:// DISCO, Google Drive, or Dropbox'}
             autoFocus
             className={`${inputClass} w-full`}
           />
+          {linkProblem && <span role="alert" className="block mt-1.5 text-[12px] text-[var(--signal)]">{linkProblem}</span>}
           <p className="mt-1.5 text-[12px] text-[var(--text-dim)]">
             {replacing
               ? 'One link to every file, not only the new ones: final mix, cutdowns, and stems. Make sure anyone with it can open it.'
@@ -876,7 +879,7 @@ export function StemsStrip({ info, onSaved }: { info: TrackInfo; onSaved?: () =>
             />
           )}
           <div className="mt-2.5 flex flex-wrap items-center gap-2">
-            <button type="button" disabled={busy || !LINK.test(url.trim())} onClick={() => void save({ stemsUrl: url.trim(), noStems: false, ...(note.trim() ? { filesNote: note.trim() } : {}) })} className={btn('primary', 'sm')}>
+            <button type="button" disabled={busy || !LINK.test(url.trim()) || !!linkProblem} onClick={() => void save({ stemsUrl: url.trim(), noStems: false, ...(note.trim() ? { filesNote: note.trim() } : {}) })} className={btn('primary', 'sm')}>
               {busy ? 'Saving…' : 'Save'}
             </button>
             <button type="button" disabled={busy} onClick={() => setEditing(false)} className={btn('ghost', 'sm')}>

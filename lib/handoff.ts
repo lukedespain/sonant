@@ -3,6 +3,8 @@
 // because only the service role can write app_metadata: an agreement cannot be
 // forged from the browser.
 
+import { temporaryLinkProblem } from '@/lib/files-link';
+
 export type RightsInfo = {
   legalName: string;
   pro: string;
@@ -76,7 +78,8 @@ export function normalizeRights(rights: RightsInfo): RightsInfo {
 export function validateStemsUrl(raw: string): string | null {
   try {
     const url = new URL(raw.trim());
-    return url.protocol === 'https:' || url.protocol === 'http:' ? null : 'Paste a full link that starts with https://';
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') return 'Paste a full link that starts with https://';
+    return temporaryLinkProblem(raw);
   } catch {
     return 'Paste a full link that starts with https://';
   }

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Modal from '@/components/Modal';
 import { btn, inputClass } from '@/components/ui';
+import { temporaryLinkProblem } from '@/lib/files-link';
 
 const LINK = /^https?:\/\/\S+$/;
 
@@ -25,7 +26,8 @@ export default function AddStemsDialog({
   const [none, setNone] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const ok = none || LINK.test(url.trim());
+  const linkProblem = temporaryLinkProblem(url);
+  const ok = none || (LINK.test(url.trim()) && !linkProblem);
 
   async function save() {
     setBusy(true);
@@ -73,10 +75,11 @@ export default function AddStemsDialog({
             <input
               value={url}
               onChange={(e) => setUrl(e.target.value.slice(0, 500))}
-              placeholder="https:// DISCO, Google Drive, Dropbox, or WeTransfer"
+              placeholder="https:// DISCO, Google Drive, or Dropbox"
               autoFocus
               className={`${inputClass} w-full`}
             />
+            {linkProblem && <span role="alert" className="block mt-1.5 text-[12px] text-[var(--signal)]">{linkProblem}</span>}
             <span className="block mt-1.5 text-[12px] text-[var(--text-dim)]">Make sure anyone with the link can open it.</span>
           </label>
         )}

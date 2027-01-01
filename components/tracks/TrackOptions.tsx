@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { btn, card, inputClass } from '@/components/ui';
+import { temporaryLinkProblem } from '@/lib/files-link';
 import { IconEye } from '@/components/shell/icons';
 
 async function patch(trackId: string, body: Record<string, unknown>) {
@@ -39,6 +40,7 @@ export default function TrackOptions({
   const [editing, setEditing] = useState(false);
   const [link, setLink] = useState('');
   const [stems, setStems] = useState(stemsUrl);
+  const stemsProblem = temporaryLinkProblem(stems);
   const [editingStems, setEditingStems] = useState(false);
   const [title, setTitle] = useState(initialTitle);
   const [editingTitle, setEditingTitle] = useState(false);
@@ -139,13 +141,17 @@ export default function TrackOptions({
             Stems{!stemsUrl && !noStems && !editingStems && <span className="ml-2 text-[var(--signal)]">Missing</span>}
           </p>
           {editingStems ? (
-            <input
-              value={stems}
-              onChange={(e) => setStems(e.target.value.slice(0, 500))}
-              placeholder="https://… folder of WAV stems"
-              autoFocus
-              className={`${inputClass} mt-1.5 sm:w-80`}
-            />
+            <>
+              <input
+                value={stems}
+                onChange={(e) => setStems(e.target.value.slice(0, 500))}
+                placeholder="https:// DISCO, Google Drive, or Dropbox"
+                aria-label="Link to the stems"
+                autoFocus
+                className={`${inputClass} mt-1.5 sm:w-80`}
+              />
+              {stemsProblem && <span role="alert" className="block mt-1.5 text-[12px] text-[var(--signal)] sm:max-w-80">{stemsProblem}</span>}
+            </>
           ) : stemsUrl ? (
             <a href={stemsUrl} target="_blank" rel="noopener noreferrer" className="block text-[14px] font-medium truncate max-w-[18rem] hover:underline underline-offset-4">
               {stemsUrl.replace(/^https?:\/\//, '')}
@@ -159,7 +165,7 @@ export default function TrackOptions({
         <div className="flex gap-2 shrink-0">
           {editingStems ? (
             <>
-              <button type="button" disabled={busy || (locked && !stems.trim())} onClick={() => run({ stemsUrl: stems }, () => setEditingStems(false))} className={btn('primary', 'sm')}>
+              <button type="button" disabled={busy || !!stemsProblem || (locked && !stems.trim())} onClick={() => run({ stemsUrl: stems }, () => setEditingStems(false))} className={btn('primary', 'sm')}>
                 Save
               </button>
               <button type="button" onClick={() => setEditingStems(false)} className={btn('ghost', 'sm')}>

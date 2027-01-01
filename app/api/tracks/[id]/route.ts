@@ -3,6 +3,7 @@ import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { SUBMISSION_BUCKET } from '@/lib/audio-upload';
+import { temporaryLinkProblem } from '@/lib/files-link';
 import { checkWrittenTo, cleanTrackDetails, readLibrary, writeLibrary, type LibraryTrack } from '@/lib/tracks';
 import { readHandoffs } from '@/lib/handoff';
 import { catalogPartnerById } from '@/lib/partners';
@@ -64,6 +65,8 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     if (typeof body.stemsUrl === 'string' && body.stemsUrl.trim() && !clean.stemsUrl) {
       return NextResponse.json({ error: 'Paste a full link, starting with https://' }, { status: 400 });
     }
+    const linkProblem = temporaryLinkProblem(clean.stemsUrl);
+    if (linkProblem) return NextResponse.json({ error: linkProblem }, { status: 400 });
     next.stemsUrl = clean.stemsUrl;
     if (clean.stemsUrl) next.noStems = false;
   }
